@@ -1,3 +1,4 @@
+import { BangDemo } from "../gd/Bang";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -225,7 +226,26 @@ function NguoiDungTab({ user }: { user: AppUser }) {
         {query.isError && <p className="py-8 text-center text-sm text-red-600">{t("users.loadError")}</p>}
         {query.data && (
           <>
-            <Table columns={columns} rows={query.data.items} rowKey={(r) => r.email} />
+            <BangDemo<AdminUserRow>
+              id="nguoi-dung"
+              tieuDe={t("users.tabUsers", "Tài khoản")}
+              dong={query.data.items}
+              khoa={(r) => r.email}
+              tenFile="nguoi-dung"
+              noq
+              cot={[
+                { k: "user", l: t("users.col.user"), t: "text", m: "title", v: (r) => `${r.ten ?? ""} ${r.email}`, x: (r) => r.email, r: columns[0].render! },
+                { k: "ten", l: t("users.col.name", "Họ tên"), t: "text", xls: true, v: (r) => r.ten ?? "" },
+                { k: "vai_tro", l: t("users.col.role"), t: "set", m: "badge", v: (r) => r.vai_tro ?? t("users.col.unassigned"), r: columns[1].render! },
+                { k: "trang_thai_duyet", l: t("users.col.approval"), t: "set", m: "meta", v: (r) => DUYET_LABEL[r.trang_thai_duyet] ?? r.trang_thai_duyet, r: columns[2].render! },
+                { k: "xem_tat_ca", l: t("users.col.seeAllCases"), t: "set", v: (r) => (!r.vai_tro || !KTV_LIKE.includes(r.vai_tro) ? (r.vai_tro ? t("users.col.available") : "") : r.xem_tat_ca ? t("users.col.onViewOnly") : t("users.col.offOwnCases")), r: columns[3].render! },
+                { k: "bi_khoa", l: t("users.col.status"), t: "set", m: "meta", v: (r) => (r.bi_khoa ? t("users.col.locked") : t("users.col.active")), r: columns[4].render! },
+                { k: "last_login", l: t("users.col.lastLogin"), t: "date", v: (r) => r.last_login ?? "", r: columns[5].render! },
+                { k: "created_at", l: t("users.col.createdAt"), t: "date", v: (r) => r.created_at, r: columns[6].render! },
+                { k: "action", l: "", r: columns[7].render! },
+              ]}
+              anMacDinh={["ten"]}
+            />
             <Pager page={page} total={query.data.total} onPage={setPage} />
           </>
         )}
@@ -358,7 +378,22 @@ function EtxNhanSuTab() {
         {query.isError && <p className="py-8 text-center text-sm text-red-600">{t("users.etx.loadError")}</p>}
         {query.data && (
           <>
-            <Table columns={columns} rows={query.data.items} rowKey={(r) => r.ma_nhan_su} />
+            <BangDemo<EtxNhanSuRow>
+              id="nhan-su-etx"
+              tieuDe={t("users.tabEtx", "Nhân sự ETX")}
+              dong={query.data.items}
+              khoa={(r) => r.ma_nhan_su}
+              tenFile="nhan-su-etx"
+              noq
+              cot={[
+                { k: "ma_nhan_su", l: t("users.etx.col.code"), t: "text", m: "meta" },
+                { k: "ho_ten", l: t("users.etx.col.fullName"), t: "text", m: "title" },
+                { k: "chuc_danh", l: t("users.etx.col.title"), t: "set", m: "sub", v: (r) => r.chuc_danh ?? "" },
+                { k: "gmail", l: t("users.etx.col.gmail"), t: "text", m: "sub", v: (r) => r.gmail ?? "" },
+                { k: "trang_thai_lam_viec", l: t("users.etx.col.workStatus"), t: "set", m: "badge", v: (r) => TRANG_THAI_LAM_VIEC_LABEL[r.trang_thai_lam_viec], r: columns[4].render! },
+                { k: "lien_ket", l: t("users.etx.col.linkedAccount"), t: "set", v: (r) => r.lien_ket_vai_tro ?? (r.lien_ket_trang_thai_duyet ? t("users.etx.noRole") : t("users.etx.noAccount")), r: columns[5].render! },
+              ]}
+            />
             <Pager page={page} total={query.data.total} onPage={setPage} />
           </>
         )}

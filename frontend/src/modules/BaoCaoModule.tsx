@@ -1,3 +1,4 @@
+import { BangDemo } from "../gd/Bang";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -340,8 +341,8 @@ function SlaTyLeTable({ buckets, tongDaKetThuc, tongDangXuLy, onCell }: {
   ];
   const pct = (n: number, tong: number) => (tong > 0 ? Math.round((n / tong) * 1000) / 10 : 0);
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-line">
-      <table className="w-full min-w-[620px] border-collapse text-xs">
+    <div className="tw keep" style={{ marginTop: 16 }}>
+      <table className="tbl" style={{ minWidth: 620 }}>
         <thead>
           <tr className="border-b border-line bg-surface-2 text-left font-semibold text-ink-soft">
             <th className="whitespace-nowrap px-2.5 py-2">{t("report.sla.statusCol")}</th>
@@ -990,51 +991,28 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
               </div>
             )}
 
-            <div className="flex flex-col gap-2 md:hidden">
-              {tnRows.length === 0 && <p className="py-4 text-center text-sm text-ink-soft">{t("common.noData")}</p>}
-              {(xemHetNgay ? ngayMoiTruoc : ngayMoiTruoc.slice(0, 5)).map((r) => <TheoNgayCard key={r.ngay} r={r} onDrill={onDrillNgay} />)}
-              {ngayMoiTruoc.length > 5 && (
-                <button type="button" onClick={() => setXemHetNgay((v) => !v)} className="rounded-lg py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-soft">
-                  {xemHetNgay ? t("report.collapse") : t("report.showMoreDays", { n: ngayMoiTruoc.length - 5 })}
-                </button>
-              )}
-            </div>
-            <div className="hidden overflow-x-auto rounded-xl border border-line md:block">
-              <table className="w-full min-w-[980px] border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-line bg-surface-2 text-left font-semibold text-ink-soft">
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.date")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: SERIES[0] }} />{t("report.dailyCol.newCases")}</span></th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.oldPendingUnreceived")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.oldPendingReceived")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: SERIES[1] }} />{t("report.dailyCol.received")}</span></th>
-                    <th className="whitespace-nowrap px-2.5 py-2"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: SERIES[2] }} />{t("report.dailyCol.closed")}</span></th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.avgHourReceive")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.avgHourProcess")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.receiveRate")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.unreceived")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.dailyCol.remaining")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tnRows.map((r) => (
-                    <tr key={r.ngay} className="border-b border-line text-ink-body last:border-0 hover:bg-accent-soft/50">
-                      <td className="whitespace-nowrap px-2.5 py-2 font-semibold text-ink">{dmy(r.ngay)}</td>
-                      <td className="px-2.5 py-2 font-semibold text-ink"><DrillNum onClick={onDrillNgay("moi", r)}><So v={r.ca_moi} /></DrillNum></td>
-                      <td className="px-2.5 py-2"><So v={r.ton_cu_chua_tiep_nhan} /></td>
-                      <td className="px-2.5 py-2"><So v={r.ton_cu_da_tiep_nhan} /></td>
-                      <td className="px-2.5 py-2"><DrillNum onClick={onDrillNgay("tn", r)}><So v={r.da_tiep_nhan} /></DrillNum></td>
-                      <td className="px-2.5 py-2"><DrillNum onClick={onDrillNgay("dong", r)}><So v={r.da_dong} /></DrillNum></td>
-                      <td className="px-2.5 py-2">{r.tb_gio_tiep_nhan ?? <span className="text-ink-faint">—</span>}</td>
-                      <td className="px-2.5 py-2">{r.tb_gio_xu_ly ?? <span className="text-ink-faint">—</span>}</td>
-                      <td className="px-2.5 py-2"><TyLePill v={r.ty_le_tiep_nhan} /></td>
-                      <td className="px-2.5 py-2">{r.cho_tiep_nhan ? <b className="text-red-600"><DrillNum onClick={onDrillNgay("cho", r)}>{r.cho_tiep_nhan}</DrillNum></b> : <So v={r.cho_tiep_nhan} />}</td>
-                      <td className="px-2.5 py-2">{r.con_ton != null ? <b className="text-brand-700"><DrillNum onClick={onDrillNgay("ton", r)}>{r.con_ton}</DrillNum></b> : <So v={null} />}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <BangDemo<TheoNgayRow>
+              id="bao-cao-theo-ngay"
+              tieuDe={t("report.dailyTitle", "Theo ngày")}
+              dong={ngayMoiTruoc}
+              khoa={(r) => r.ngay}
+              noq
+              tenFile="bao-cao-theo-ngay"
+              trong={t("common.noData")}
+              cot={[
+                { k: "ngay", l: t("report.dailyCol.date"), t: "date", m: "title", r: (r) => <b>{dmy(r.ngay)}</b>, x: (r) => dmy(r.ngay) },
+                { k: "ca_moi", l: t("report.dailyCol.newCases"), t: "num", al: "r", m: "amt", r: (r) => <DrillNum onClick={onDrillNgay("moi", r)}><So v={r.ca_moi} /></DrillNum> },
+                { k: "ton_cu_chua_tiep_nhan", l: t("report.dailyCol.oldPendingUnreceived"), t: "num", al: "r", r: (r) => <So v={r.ton_cu_chua_tiep_nhan} /> },
+                { k: "ton_cu_da_tiep_nhan", l: t("report.dailyCol.oldPendingReceived"), t: "num", al: "r", r: (r) => <So v={r.ton_cu_da_tiep_nhan} /> },
+                { k: "da_tiep_nhan", l: t("report.dailyCol.received"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={onDrillNgay("tn", r)}><So v={r.da_tiep_nhan} /></DrillNum> },
+                { k: "da_dong", l: t("report.dailyCol.closed"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={onDrillNgay("dong", r)}><So v={r.da_dong} /></DrillNum> },
+                { k: "tb_gio_tiep_nhan", l: t("report.dailyCol.avgHourReceive"), t: "num", al: "r", r: (r) => r.tb_gio_tiep_nhan ?? "—" },
+                { k: "tb_gio_xu_ly", l: t("report.dailyCol.avgHourProcess"), t: "num", al: "r", r: (r) => r.tb_gio_xu_ly ?? "—" },
+                { k: "ty_le_tiep_nhan", l: t("report.dailyCol.receiveRate"), t: "num", al: "r", r: (r) => <TyLePill v={r.ty_le_tiep_nhan} /> },
+                { k: "cho_tiep_nhan", l: t("report.dailyCol.unreceived"), t: "num", al: "r", m: "meta", r: (r) => (r.cho_tiep_nhan ? <b style={{ color: "var(--coral-600)" }}><DrillNum onClick={onDrillNgay("cho", r)}>{r.cho_tiep_nhan}</DrillNum></b> : <So v={r.cho_tiep_nhan} />) },
+                { k: "con_ton", l: t("report.dailyCol.remaining"), t: "num", al: "r", r: (r) => (r.con_ton != null ? <b style={{ color: "var(--tim-2)" }}><DrillNum onClick={onDrillNgay("ton", r)}>{r.con_ton}</DrillNum></b> : <So v={null} />) },
+              ]}
+            />
           </>
         )}
       </Card>
@@ -1052,50 +1030,36 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
         {theoNguoiTnQuery.isLoading && <p className="py-4 text-center text-sm text-ink-soft">{t("common.loading")}</p>}
         {nguoiTn && (
           <>
-            <div className="flex flex-col gap-2 md:hidden">
-              <TheoNguoiTnCard ten={t("report.wholeSystem")} v={nguoiTn.tong} tong max={Math.max(1, nguoiTn.tong.tong_tiep_nhan)}
-                onDrill={onDrillTn(null, t("report.wholeSystem"))} />
-              {nguoiTn.rows.map((r) => <TheoNguoiTnCard key={r.email} ten={r.ten || r.email} v={r} max={maxTn} onDrill={onDrillTn(r.email, r.ten || r.email)} />)}
-            </div>
-            <div className="hidden overflow-x-auto rounded-xl border border-line md:block">
-              <table className="w-full min-w-[820px] border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-line bg-surface-2 text-left font-semibold text-ink-soft">
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.receiver")}</th>
-                    <th className="w-[28%] whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.composition")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.tuMo")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.nguonKhac")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.tonCu")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.totalReceived")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.receiveRate")}</th>
-                    <th className="whitespace-nowrap px-2.5 py-2">{t("report.byReceiverCol.avgHourReceive")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[{ key: "__tong__", ten: t("report.wholeSystem"), v: nguoiTn.tong, tong: true },
-                    ...nguoiTn.rows.map((r) => ({ key: r.email, ten: r.ten || r.email, v: r as TheoNguoiTnSo, tong: false }))].map((x) => {
-                    const dTn = onDrillTn(x.tong ? null : x.key, x.ten);
-                    return (
-                    <tr key={x.key} className={`border-b border-line text-ink-body last:border-0 ${x.tong ? "bg-accent-soft font-semibold text-ink" : "hover:bg-accent-soft/50"}`}>
-                      <td className="whitespace-nowrap px-2.5 py-2 font-semibold text-ink">{x.ten}</td>
-                      <td className="px-2.5 py-2">
-                        <InlineStackedBar parts={tnParts(x.v, t)} max={x.tong ? Math.max(1, x.v.tong_tiep_nhan) : maxTn} />
-                      </td>
-                      <td className="px-2.5 py-2"><DrillNum onClick={dTn("tu_mo", x.v.tu_mo)}><So v={x.v.tu_mo} /></DrillNum></td>
-                      <td className="px-2.5 py-2"><DrillNum onClick={dTn("nguon_khac", x.v.tu_nguon_khac)}><So v={x.v.tu_nguon_khac} /></DrillNum></td>
-                      <td className="px-2.5 py-2"><DrillNum onClick={dTn("ton_cu", x.v.ton_cu)}><So v={x.v.ton_cu} /></DrillNum></td>
-                      <td className="px-2.5 py-2 text-sm font-bold text-ink"><DrillNum onClick={dTn("", x.v.tong_tiep_nhan)}>{x.v.tong_tiep_nhan}</DrillNum></td>
-                      <td className="px-2.5 py-2"><TyLePill v={x.v.ty_le} /></td>
-                      <td className="px-2.5 py-2">{fmtGio(x.v.tb_gio_tiep_nhan, t)}</td>
-                    </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {nguoiTn.rows.length === 0 && (
-              <p className="py-2 text-center text-sm text-ink-soft">{t("report.noOneReceived")}</p>
-            )}
+            <BangDemo<TheoNguoiTnRow>
+              id="bao-cao-theo-nguoi-tn"
+              tieuDe={t("report.cardTitle.byReceiver")}
+              dong={nguoiTn.rows}
+              khoa={(r) => r.email}
+              noq
+              tenFile="bao-cao-theo-nguoi-tiep-nhan"
+              trong={t("report.noOneReceived")}
+              cot={[
+                { k: "ten", l: t("report.byReceiverCol.receiver"), t: "text", m: "title", v: (r) => r.ten || r.email, r: (r) => <b>{r.ten || r.email}</b> },
+                { k: "cc", l: t("report.byReceiverCol.composition"), r: (r) => <div style={{ minWidth: 160 }}><InlineStackedBar parts={tnParts(r, t)} max={maxTn} /></div> },
+                { k: "tu_mo", l: t("report.byReceiverCol.tuMo"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={onDrillTn(r.email, r.ten || r.email)("tu_mo", r.tu_mo)}><So v={r.tu_mo} /></DrillNum> },
+                { k: "tu_nguon_khac", l: t("report.byReceiverCol.nguonKhac"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={onDrillTn(r.email, r.ten || r.email)("nguon_khac", r.tu_nguon_khac)}><So v={r.tu_nguon_khac} /></DrillNum> },
+                { k: "ton_cu", l: t("report.byReceiverCol.tonCu"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={onDrillTn(r.email, r.ten || r.email)("ton_cu", r.ton_cu)}><So v={r.ton_cu} /></DrillNum> },
+                { k: "tong_tiep_nhan", l: t("report.byReceiverCol.totalReceived"), t: "num", al: "r", m: "amt", r: (r) => <b><DrillNum onClick={onDrillTn(r.email, r.ten || r.email)("", r.tong_tiep_nhan)}>{r.tong_tiep_nhan}</DrillNum></b> },
+                { k: "ty_le", l: t("report.byReceiverCol.receiveRate"), t: "num", al: "r", r: (r) => <TyLePill v={r.ty_le} /> },
+                { k: "tb_gio_tiep_nhan", l: t("report.byReceiverCol.avgHourReceive"), t: "num", al: "r", r: (r) => fmtGio(r.tb_gio_tiep_nhan, t) },
+              ]}
+              chanCot={() => {
+                const v = nguoiTn.tong; const d = onDrillTn(null, t("report.wholeSystem"));
+                return {
+                  tu_mo: <DrillNum onClick={d("tu_mo", v.tu_mo)}>{v.tu_mo}</DrillNum>,
+                  tu_nguon_khac: <DrillNum onClick={d("nguon_khac", v.tu_nguon_khac)}>{v.tu_nguon_khac}</DrillNum>,
+                  ton_cu: <DrillNum onClick={d("ton_cu", v.ton_cu)}>{v.ton_cu}</DrillNum>,
+                  tong_tiep_nhan: <b><DrillNum onClick={d("", v.tong_tiep_nhan)}>{v.tong_tiep_nhan}</DrillNum></b>,
+                  ty_le: <TyLePill v={v.ty_le} />,
+                  tb_gio_tiep_nhan: fmtGio(v.tb_gio_tiep_nhan, t),
+                };
+              }}
+            />
           </>
         )}
       </Card>
@@ -1161,12 +1125,12 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
             <button
               type="button"
               onClick={() => setMoBangTocDo((v) => !v)}
-              className="mb-2 w-full rounded-lg border border-line-strong py-2.5 text-sm font-semibold text-ink-body hover:bg-accent-soft hover:text-accent-ink md:hidden"
+              className="btn md:hidden" style={{ width: "100%", marginBottom: 8 }}
             >
               {moBangTocDo ? t("report.hideDetailTable") : t("report.showDetailTable")}
             </button>
-            <div className={`${moBangTocDo ? "block" : "hidden"} overflow-x-auto rounded-xl border border-line md:block`}>
-              <table className="w-full min-w-[720px] border-collapse text-sm lg:text-xs">
+            <div className={`${moBangTocDo ? "block" : "hidden"} tw keep md:block`}>
+              <table className="tbl" style={{ minWidth: 720 }}>
                 <thead>
                   <tr className="border-b border-line bg-surface-2 text-left font-semibold text-ink-soft">
                     <th className="sticky left-0 whitespace-nowrap bg-surface-2 px-2 py-2">{t("report.periodCol")}</th>

@@ -1,3 +1,4 @@
+import { BangDemo } from "../gd/Bang";
 import { Fragment } from "react";
 import { useThanhTren } from "../gd/ThanhTren";
 import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
@@ -338,45 +339,26 @@ function OptionsPanel({ nhom }: { nhom: SettingsNhom }) {
 
       {listQuery.isLoading && <p className="py-4 text-sm text-ink-soft">{t("common.loading")}</p>}
       {listQuery.data && (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-line bg-surface-2 text-left text-xs font-semibold text-ink-soft">
-              <th className="px-2 py-2">{t("settings.col.value")}</th>
-              {nhom === "van_de_dau_vao" && <th className="px-2 py-2">{t("settings.col.belongsTo")}</th>}
-              <th className="px-2 py-2">{t("settings.col.status")}</th>
-              <th className="px-2 py-2 text-right">{t("settings.col.action")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-2 py-6 text-center text-ink-soft">{t("settings.noValues")}</td>
-              </tr>
-            )}
-            {rows.map((o) => {
-              const on = !!o.active;
-              return (
-                <tr key={o.id} className="border-b border-line last:border-0">
-                  <td className="px-2 py-2">{o.gia_tri}</td>
-                  {nhom === "van_de_dau_vao" && <td className="px-2 py-2 text-ink-soft">{o.parent ?? "—"}</td>}
-                  <td className="px-2 py-2">
-                    <span className={`text-xs ${on ? "text-green-700" : "text-ink-faint"}`}>{on ? t("settings.active") : t("settings.hidden")}</span>
-                  </td>
-                  <td className="px-2 py-2 text-right">
-                    <Btn
-                      size="sm"
-                      variant="secondary"
-                      disabled={toggleMutation.isPending}
-                      onClick={() => toggleMutation.mutate({ id: o.id, active: !on })}
-                    >
-                      {on ? t("settings.hide") : t("settings.unhide")}
-                    </Btn>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <BangDemo<OptRow>
+          id={`cau-hinh-${nhom}`}
+          tieuDe={TABS_LABEL[nhom]}
+          dong={rows}
+          khoa={(o) => String(o.id)}
+          tenFile={`cau-hinh-${nhom}`}
+          noq
+          trong={t("settings.noValues")}
+          cot={[
+            { k: "gia_tri", l: t("settings.col.value"), t: "text", m: "title" },
+            ...(nhom === "van_de_dau_vao" ? [{ k: "parent", l: t("settings.col.belongsTo"), t: "set" as const, m: "sub" as const, v: (o: OptRow) => o.parent ?? "" }] : []),
+            { k: "active", l: t("settings.col.status"), t: "set", m: "badge", v: (o) => (o.active ? t("settings.active") : t("settings.hidden")),
+              r: (o) => <span className={`badge ${o.active ? "b-ok" : ""}`}>{o.active ? t("settings.active") : t("settings.hidden")}</span> },
+            { k: "act", l: "", al: "r", r: (o) => (
+              <button type="button" className="btn sm" disabled={toggleMutation.isPending} onClick={() => toggleMutation.mutate({ id: o.id, active: !o.active })}>
+                {o.active ? t("settings.hide") : t("settings.unhide")}
+              </button>
+            ) },
+          ]}
+        />
       )}
     </Card>
   );

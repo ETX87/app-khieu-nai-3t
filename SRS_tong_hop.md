@@ -35,7 +35,7 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 ## 5. Yêu cầu chung
 
 - Đa ngôn ngữ VI / EN / ID; mọi thời gian giờ Việt Nam.
-- Mọi bảng dữ liệu: lọc + sắp xếp theo từng cột, ẩn/hiện cột, xuất Excel đủ cột; điện thoại hiện dạng thẻ (v1.092: danh sách Phản ánh).
+- Mọi bảng dữ liệu: lọc + sắp xếp theo từng cột, ẩn/hiện cột, xuất Excel đủ cột; điện thoại hiện dạng thẻ (v1.093: mọi bảng danh sách — Phản ánh, Báo cáo, Người dùng, Cấu hình; bảng tổng hợp có dòng nhóm giữ dạng pivot). Menu Phản ánh có các góc nhìn: Chờ tiếp nhận, Đang xử lý, Chờ chốt, Tất cả tồn, Quá hạn giải trình, Chờ TN CSKH, Chờ đồng bộ CRM, ID CRM sai, Mã P chưa lấy dữ liệu, Chờ đánh giá phân loại, Cắm cờ, Ca của tôi, Đã kết thúc, Hủy, Tất cả.
 - Giao diện kiểu Apple, khung 3 cột (nav tím thương hiệu · menu phụ · nội dung); điện thoại 1 cột, popup thành tấm trượt từ đáy, không tràn ngang.
 - Dữ liệu CRM / Lada tự đồng bộ theo giờ cho ca tồn (không phụ thuộc người bấm).
 - Báo cáo đọc khối lượng lớn phải có index phù hợp (lịch sử ca hàng triệu dòng).

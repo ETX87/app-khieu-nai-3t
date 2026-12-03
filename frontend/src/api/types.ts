@@ -187,6 +187,9 @@ export interface KhieuNaiStats {
   ton_crm_sai: number;
   cho_tn_cskh: number;
   qua_han_giai_trinh: number;
+  ton_ma_p_loi?: number;
+  ton_cho_phan_loai?: number;
+  ton_cam_co?: number;
   theoNhomVanDe: { nhom_van_de: string; so_luong: number }[];
   thang: string;
 }

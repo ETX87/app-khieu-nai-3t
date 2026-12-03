@@ -1,3 +1,5 @@
+import { BangDemo } from "../gd/Bang";
+import { taoCotPhanAnh } from "./KhieuNaiModule";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -29,7 +31,7 @@ export interface DrillState {
   mocTon?: string[]; // loc them theo moc ton ngay trong popup (chon nhieu)
 }
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 500; // v1.093 bang Excel loc theo cot tren cac ca da tai
 
 interface ListResponse {
   items: KhieuNai[];
@@ -61,6 +63,7 @@ export function BaoCaoDrillModal({
   onOpenDetail: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const cotPA = taoCotPhanAnh(t);
   const { spec, variant, page } = state;
   const mocTon = state.mocTon ?? [];
   const params: Record<string, string> = {
@@ -170,24 +173,18 @@ export function BaoCaoDrillModal({
       {query.isError && <p className="py-8 text-center text-sm text-red-600">{t("list.loadError")}</p>}
       {query.data && (
         <>
-          <div className="flex flex-col gap-2 md:hidden">
-            {query.data.items.length === 0 && <p className="py-8 text-center text-sm text-ink-soft">{t("common.noData")}</p>}
-            {query.data.items.map((r) => <KhieuNaiCard key={r.id} kn={r} onClick={() => onOpenDetail(r.id)} />)}
-          </div>
-          <div className="hidden md:block">
-            <Table
-              columns={columns}
-              rows={query.data.items}
-              rowKey={(r) => r.id}
-              onRowClick={(r) => onOpenDetail(r.id)}
-              emptyText={t("common.noData")}
-              nowrap
-              resizeKey="bao-cao-ds-ca"
-              rowClassName={(r) =>
-                `${MUC_DO_CARD_BG[mucDoTone(r.muc_do)]} ${MUC_DO_CARD_HOVER_BG[mucDoTone(r.muc_do)]} ${vipGlowClass(r.phan_loai_kh)} ${r.trang_thai === "Huy" ? "line-through opacity-60" : ""}`
-              }
-            />
-          </div>
+          <BangDemo
+            id="bao-cao-ds-ca"
+            tieuDe={t("list.title")}
+            cot={cotPA.cot}
+            anMacDinh={cotPA.anMacDinh}
+            dong={query.data.items}
+            khoa={(r) => r.id}
+            bam={(r) => onOpenDetail(r.id)}
+            max={500}
+            tenFile="bao-cao-danh-sach-ca"
+            trong={t("common.noData")}
+          />
           <div className="mt-3"><LoiIconLegend /></div>
           {totalPages > 1 && (
             <div className="mt-4 flex items-center justify-between text-sm text-ink-soft">

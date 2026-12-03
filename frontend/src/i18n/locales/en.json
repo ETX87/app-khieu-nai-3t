@@ -1298,7 +1298,10 @@
     "menu": {
       "dangTon": "Đang tồn",
       "daDong": "Đã đóng",
-      "tatCa": "Tất cả phản ánh"
+      "tatCa": "Tất cả phản ánh",
+      "maP": "Mã P chưa lấy dữ liệu",
+      "choPhanLoai": "Chờ đánh giá phân loại",
+      "camCo": "Cắm cờ"
     },
     "bang": {
       "ngayTiepNhan": "Ngày tiếp nhận",

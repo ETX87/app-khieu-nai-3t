@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.093: Mọi bảng sang bảng Excel dùng chung + menu "Cần chú ý" đủ mục (bước 2/5 hoàn tất)
+
+**Đã làm:**
+- Server: tham số `goc` cho `GET /khieu-nai` (map = mã P chưa lấy dữ liệu, cdg = chờ đánh giá phân loại, co = đang cắm cờ; chỉ ca tồn) + 3 số đếm tương ứng trong `/stats` (`ton_ma_p_loi`, `ton_cho_phan_loai`, `ton_cam_co`). Menu Phản ánh thêm 3 mục này (số = số dòng khi bấm).
+- Bộ cột bảng Phản ánh tách thành `taoCotPhanAnh()` dùng chung; bảng danh sách ca trong Báo cáo (drill) dùng BangDemo (tải tối đa 500 ca/trang).
+- Người dùng (tài khoản + ETX nhân sự), Cấu hình (danh sách giá trị), Báo cáo (theo ngày, theo người tiếp nhận + dòng tổng toàn hệ thống) sang BangDemo: lọc/sắp xếp theo cột, Cột ▾, ↓ Excel, thẻ trên điện thoại.
+- 2 bảng tổng hợp có dòng nhóm (SLA theo khoảng ngày, tốc độ xử lý theo kỳ) giữ cấu trúc, đổi sang khung `.tw/.tbl` (bỏ viền 1px).
+
+**Kiểm thử:** tsc + build sạch; API `goc` khớp số đếm (local); Playwright 1440/390 Báo cáo, Người dùng, Cấu hình — 0 lỗi console.
+
+**Còn dở:** bước 3 (Trang chủ "Việc của tôi" + tìm nhanh), bước 4 (dọn kiểu cũ), bước 5 (so ảnh).
+
 ## 03/12/2026 — v1.092: Danh sách Phản ánh = bảng Excel dùng chung + menu theo demo (bước 2/5)
 
 **Đã làm:**

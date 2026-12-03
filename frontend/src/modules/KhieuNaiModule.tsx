@@ -90,6 +90,7 @@ interface Filters {
   choTnCskh: boolean;
   quaHanGiaiTrinh: boolean;
   caCuaToi: boolean;
+  goc: string; // v1.093 "" | map (ma P loi) | cdg (cho phan loai) | co (cam co)
   nguoiTaoVaiTro: string;
   tonToiThieu: string;
   thangDong: string; // "YYYY-MM" - loc theo thang cua ngay_ket_thuc
@@ -160,7 +161,7 @@ function getTrangThaiQuickOptions(t: (k: string) => string) {
 
 const EMPTY_FILTERS: Filters = {
   trangThai: "", nguon: "", loaiKh: "", mucDo: "", nhomVanDe: "", nhomYeuCau: "", tuNgay: "", denNgay: "",
-  chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, caCuaToi: false, nguoiTaoVaiTro: "", tonToiThieu: "", thangDong: "", mocTon: [],
+  chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, caCuaToi: false, goc: "", nguoiTaoVaiTro: "", tonToiThieu: "", thangDong: "", mocTon: [],
   tinh: "", quanHuyen: "", loi: "", q: "", sort: "ngay_tiep_nhan|desc", pageSize: "200",
 };
 
@@ -219,6 +220,58 @@ function chiBao(r: KhieuNai, t: (k: string) => string): { text: string; tone: "a
     return { text: t("list.indicator.awaitingReview"), tone: "amber" };
   }
   return null;
+}
+
+// v1.093: bo cot bang Excel dung chung cho moi bang phan anh (Phan anh / Trang chu / Bao cao - danh sach ca)
+export function taoCotPhanAnh(t: (k: string, o?: Record<string, unknown>) => string): { cot: CotBang<KhieuNai>[]; anMacDinh: string[] } {
+  const ms = (v: string | null | undefined) => (v ? new Date(v.replace(" ", "T") + "Z").getTime() : 0);
+  const gioXl = (r: KhieuNai) => Math.max(0, Math.round(((r.trang_thai === "Da ket thuc" && r.ngay_ket_thuc ? ms(r.ngay_ket_thuc) : Date.now() + 7 * 3_600_000) - ms(r.ngay_tiep_nhan)) / 3_600_000));
+  const ktvTxt = (r: KhieuNai) => !r.id_crm_karofi ? t("list.notApplicable") : r.ngay_ktv_hoan_thanh ? `${t("list.done")} · ${fmtVN.date(r.ngay_ktv_hoan_thanh)}`
+    : laIdCrmSai(r) ? t("list.crmIdWrong") : daDongBo(r) ? t("list.ktvInProgress") : t("list.pendingSync");
+  const cot: CotBang<KhieuNai>[] = [
+    {
+      k: "id", l: t("list.col.idModelLada"), t: "text", m: "title",
+      v: (r) => [r.id, r.model, r.id_lada, r.ma_phieu].filter(Boolean).join(" "), x: (r) => r.id,
+      r: (r) => (
+        <div style={{ lineHeight: 1.25 }}>
+          <b className="tnum">{r.id}</b>{r.cam_co === "Co do" ? <span className="co do"> ⚑</span> : r.cam_co === "Co vang" ? <span className="co vang"> ⚑</span> : null}
+          <div className="muted" style={{ fontSize: 12 }}>{[r.model, r.id_lada].filter(Boolean).join(" · ") || "—"}</div>
+        </div>
+      ),
+    },
+    {
+      k: "khach", l: t("list.col.customerProvince"), t: "text", m: "sub",
+      v: (r) => [r.ten_khach, r.tinh_moi || r.tinh].filter(Boolean).join(" "), x: (r) => r.ten_khach,
+      r: (r) => (
+        <div style={{ lineHeight: 1.25, maxWidth: 230 }}>
+          {maPhieuLoi(r) && <span className="badge b-err" style={{ marginRight: 4 }} title={t("taoNhanh.listMaPSai")}>{r.ma_phieu} ⚠</span>}
+          {isVipKh(r.phan_loai_kh) && <span className="badge b-vio" style={{ marginRight: 4 }}>VIP</span>}
+          <span>{r.ten_khach ?? "—"}</span>
+          <div className="muted" style={{ fontSize: 12 }}>{r.tinh_moi || r.tinh || "—"}</div>
+        </div>
+      ),
+    },
+    { k: "nguon", l: t("list.col.source"), t: "set", m: "meta", v: (r) => (r.nguon ? (NGUON_LABEL[r.nguon] ?? r.nguon) : "") },
+    { k: "muc_do", l: t("list.col.severity"), t: "set", m: "meta", v: (r) => r.muc_do ?? "", r: (r) => (r.muc_do ? <span className={`md ${mucDoTone(r.muc_do)}`}>{r.muc_do}</span> : "—") },
+    { k: "nhom_van_de", l: t("list.col.issueGroup"), t: "set", v: (r) => r.nhom_van_de ?? "" },
+    { k: "trang_thai", l: t("list.col.status"), t: "set", m: "badge", v: (r) => STATUS_LABEL[r.trang_thai] ?? r.trang_thai, r: (r) => <StatusBadge trangThai={r.trang_thai} /> },
+    { k: "loi", l: t("list.col.loi"), r: (r) => <LoiIcons r={r} dash />, x: (r) => [r.loi_nha_san_xuat, r.loi_lap_dat, r.loi_thai_do_ktv, r.loi_quy_trinh_nskx].map((v) => v ?? "").join(" / ") },
+    { k: "gio_xu_ly", l: t("list.col.processingHours"), t: "num", al: "r", m: "amt", v: gioXl, r: (r) => <span className="tnum">{fmtVN.gioXuLy(r.ngay_tiep_nhan, r.trang_thai === "Da ket thuc" ? r.ngay_ket_thuc : null)}</span> },
+    { k: "moc_ton", l: t("list.col.mocTon"), t: "set", v: (r) => t(`list.mocTon.${mocTonCua(r).key}`), r: (r) => <MocTonBadge r={r} /> },
+    { k: "chi_bao", l: t("list.col.indicator"), t: "set", v: (r) => chiBao(r, t)?.text ?? "", r: (r) => { const cb = chiBao(r, t); return cb ? <Badge tone={cb.tone}>{cb.text}</Badge> : "—"; } },
+    { k: "cap_nhat", l: t("list.col.updated"), t: "date", v: (r) => r.ngay_thay_doi, r: (r) => <span className="muted" title={r.ngay_thay_doi}>{fmtVN.relative(r.ngay_thay_doi)}</span> },
+    { k: "ktv", l: t("list.col.ktvDone"), t: "set", v: ktvTxt, r: (r) => { const s = ktvTxt(r); return <span style={{ color: !r.id_crm_karofi ? "var(--ink4)" : r.ngay_ktv_hoan_thanh ? "var(--teal-600)" : laIdCrmSai(r) ? "var(--coral-600)" : undefined }}>{s}</span>; } },
+    // cot an mac dinh - van xuat Excel day du (bat lai o "Cot ▾")
+    { k: "ngay_tiep_nhan", l: t("gd.bang.ngayTiepNhan"), t: "date", xls: true, v: (r) => r.ngay_tiep_nhan, x: (r) => r.ngay_tiep_nhan },
+    { k: "sdt", l: t("gd.bang.sdt"), t: "text", xls: true, v: (r) => r.sdt_khach ?? "" },
+    { k: "phu_trach", l: t("gd.bang.phuTrach"), t: "set", xls: true, v: (r) => r.nguoi_phu_trach ?? "" },
+    { k: "id_crm", l: t("gd.bang.idCrm"), t: "text", xls: true, v: (r) => r.id_crm_karofi ?? "" },
+    { k: "van_de", l: t("gd.bang.vanDe"), t: "set", xls: true, v: (r) => r.van_de_dau_vao ?? "" },
+    { k: "ket_luan", l: t("gd.bang.ketLuan"), t: "set", xls: true, v: (r) => r.ket_luan_khieu_nai ?? "" },
+    { k: "ngay_ket_thuc", l: t("gd.bang.ngayKetThuc"), t: "date", xls: true, v: (r) => r.ngay_ket_thuc ?? "" },
+  ];
+  const anMacDinh = ["ngay_tiep_nhan", "sdt", "phu_trach", "id_crm", "van_de", "ket_luan", "ngay_ket_thuc"];
+  return { cot, anMacDinh };
 }
 
 export function KhieuNaiModule({
@@ -389,6 +442,7 @@ export function KhieuNaiModule({
       if (f.chuaDongBo) p.set("chua_dong_bo", f.chuaDongBo);
       if (f.choTnCskh) p.set("cho_tn_cskh", "1");
       if (f.quaHanGiaiTrinh) p.set("qua_han_giai_trinh", "1");
+      if (f.goc) p.set("goc", f.goc);
       if (f.caCuaToi) p.set("nguoi_phu_trach", user.email);
       if (f.nguoiTaoVaiTro) p.set("nguoi_tao_vai_tro", f.nguoiTaoVaiTro);
       if (f.tonToiThieu) p.set("ton_toi_thieu_ngay", f.tonToiThieu);
@@ -442,53 +496,7 @@ export function KhieuNaiModule({
 
   // v1.092: bang Excel dung chung (BangDemo cua kit): bam ten cot = sap xep, pheu = loc theo cot (dem gia tri), Cot ▾, ↓ Excel du cot,
   // dien thoai tu thanh the .mcard. Loc theo cot chay tren cac ca da tai (toi da 500 / trang server).
-  const ms = (v: string | null | undefined) => (v ? new Date(v.replace(" ", "T") + "Z").getTime() : 0);
-  const gioXl = (r: KhieuNai) => Math.max(0, Math.round(((r.trang_thai === "Da ket thuc" && r.ngay_ket_thuc ? ms(r.ngay_ket_thuc) : Date.now() + 7 * 3_600_000) - ms(r.ngay_tiep_nhan)) / 3_600_000));
-  const ktvTxt = (r: KhieuNai) => !r.id_crm_karofi ? t("list.notApplicable") : r.ngay_ktv_hoan_thanh ? `${t("list.done")} · ${fmtVN.date(r.ngay_ktv_hoan_thanh)}`
-    : laIdCrmSai(r) ? t("list.crmIdWrong") : daDongBo(r) ? t("list.ktvInProgress") : t("list.pendingSync");
-  const cot: CotBang<KhieuNai>[] = [
-    {
-      k: "id", l: t("list.col.idModelLada"), t: "text", m: "title",
-      v: (r) => [r.id, r.model, r.id_lada, r.ma_phieu].filter(Boolean).join(" "), x: (r) => r.id,
-      r: (r) => (
-        <div style={{ lineHeight: 1.25 }}>
-          <b className="tnum">{r.id}</b>{r.cam_co === "Co do" ? <span className="co do"> ⚑</span> : r.cam_co === "Co vang" ? <span className="co vang"> ⚑</span> : null}
-          <div className="muted" style={{ fontSize: 12 }}>{[r.model, r.id_lada].filter(Boolean).join(" · ") || "—"}</div>
-        </div>
-      ),
-    },
-    {
-      k: "khach", l: t("list.col.customerProvince"), t: "text", m: "sub",
-      v: (r) => [r.ten_khach, r.tinh_moi || r.tinh].filter(Boolean).join(" "), x: (r) => r.ten_khach,
-      r: (r) => (
-        <div style={{ lineHeight: 1.25, maxWidth: 230 }}>
-          {maPhieuLoi(r) && <span className="badge b-err" style={{ marginRight: 4 }} title={t("taoNhanh.listMaPSai")}>{r.ma_phieu} ⚠</span>}
-          {isVipKh(r.phan_loai_kh) && <span className="badge b-vio" style={{ marginRight: 4 }}>VIP</span>}
-          <span>{r.ten_khach ?? "—"}</span>
-          <div className="muted" style={{ fontSize: 12 }}>{r.tinh_moi || r.tinh || "—"}</div>
-        </div>
-      ),
-    },
-    { k: "nguon", l: t("list.col.source"), t: "set", m: "meta", v: (r) => (r.nguon ? (NGUON_LABEL[r.nguon] ?? r.nguon) : "") },
-    { k: "muc_do", l: t("list.col.severity"), t: "set", m: "meta", v: (r) => r.muc_do ?? "", r: (r) => (r.muc_do ? <span className={`md ${mucDoTone(r.muc_do)}`}>{r.muc_do}</span> : "—") },
-    { k: "nhom_van_de", l: t("list.col.issueGroup"), t: "set", v: (r) => r.nhom_van_de ?? "" },
-    { k: "trang_thai", l: t("list.col.status"), t: "set", m: "badge", v: (r) => STATUS_LABEL[r.trang_thai] ?? r.trang_thai, r: (r) => <StatusBadge trangThai={r.trang_thai} /> },
-    { k: "loi", l: t("list.col.loi"), r: (r) => <LoiIcons r={r} dash />, x: (r) => [r.loi_nha_san_xuat, r.loi_lap_dat, r.loi_thai_do_ktv, r.loi_quy_trinh_nskx].map((v) => v ?? "").join(" / ") },
-    { k: "gio_xu_ly", l: t("list.col.processingHours"), t: "num", al: "r", m: "amt", v: gioXl, r: (r) => <span className="tnum">{fmtVN.gioXuLy(r.ngay_tiep_nhan, r.trang_thai === "Da ket thuc" ? r.ngay_ket_thuc : null)}</span> },
-    { k: "moc_ton", l: t("list.col.mocTon"), t: "set", v: (r) => t(`list.mocTon.${mocTonCua(r).key}`), r: (r) => <MocTonBadge r={r} /> },
-    { k: "chi_bao", l: t("list.col.indicator"), t: "set", v: (r) => chiBao(r, t)?.text ?? "", r: (r) => { const cb = chiBao(r, t); return cb ? <Badge tone={cb.tone}>{cb.text}</Badge> : "—"; } },
-    { k: "cap_nhat", l: t("list.col.updated"), t: "date", v: (r) => r.ngay_thay_doi, r: (r) => <span className="muted" title={r.ngay_thay_doi}>{fmtVN.relative(r.ngay_thay_doi)}</span> },
-    { k: "ktv", l: t("list.col.ktvDone"), t: "set", v: ktvTxt, r: (r) => { const s = ktvTxt(r); return <span style={{ color: !r.id_crm_karofi ? "var(--ink4)" : r.ngay_ktv_hoan_thanh ? "var(--teal-600)" : laIdCrmSai(r) ? "var(--coral-600)" : undefined }}>{s}</span>; } },
-    // cot an mac dinh - van xuat Excel day du (bat lai o "Cot ▾")
-    { k: "ngay_tiep_nhan", l: t("gd.bang.ngayTiepNhan"), t: "date", xls: true, v: (r) => r.ngay_tiep_nhan, x: (r) => r.ngay_tiep_nhan },
-    { k: "sdt", l: t("gd.bang.sdt"), t: "text", xls: true, v: (r) => r.sdt_khach ?? "" },
-    { k: "phu_trach", l: t("gd.bang.phuTrach"), t: "set", xls: true, v: (r) => r.nguoi_phu_trach ?? "" },
-    { k: "id_crm", l: t("gd.bang.idCrm"), t: "text", xls: true, v: (r) => r.id_crm_karofi ?? "" },
-    { k: "van_de", l: t("gd.bang.vanDe"), t: "set", xls: true, v: (r) => r.van_de_dau_vao ?? "" },
-    { k: "ket_luan", l: t("gd.bang.ketLuan"), t: "set", xls: true, v: (r) => r.ket_luan_khieu_nai ?? "" },
-    { k: "ngay_ket_thuc", l: t("gd.bang.ngayKetThuc"), t: "date", xls: true, v: (r) => r.ngay_ket_thuc ?? "" },
-  ];
-  const anMacDinh = ["ngay_tiep_nhan", "sdt", "phu_trach", "id_crm", "van_de", "ket_luan", "ngay_ket_thuc"];
+  const { cot, anMacDinh } = taoCotPhanAnh(t);
   // chon nhieu chi giu ca du dieu kien dong ca hang loat (toi da 100 / lan - gioi han backend)
   const doiChon = (sel: Set<string | number>) => {
     const duoc = new Set((query.data?.items ?? []).filter(duocDongCaHangLoat).map((r) => r.id));
@@ -504,7 +512,7 @@ export function KhieuNaiModule({
   const totalPages = Math.max(1, Math.ceil(total / pageSizeN));
 
   const activeFilterCount =
-    [f.trangThai, f.nguon, f.loaiKh, f.mucDo, f.nhomVanDe, f.nhomYeuCau, f.tuNgay, f.denNgay, f.chuaDongBo, f.nguoiTaoVaiTro, f.tonToiThieu, f.thangDong, f.tinh, f.quanHuyen, f.loi, f.q].filter(Boolean).length +
+    [f.trangThai, f.nguon, f.loaiKh, f.mucDo, f.nhomVanDe, f.nhomYeuCau, f.tuNgay, f.denNgay, f.chuaDongBo, f.nguoiTaoVaiTro, f.tonToiThieu, f.thangDong, f.tinh, f.quanHuyen, f.loi, f.q, f.goc].filter(Boolean).length +
     (f.choTnCskh ? 1 : 0) + (f.quaHanGiaiTrinh ? 1 : 0) + (f.caCuaToi ? 1 : 0) + (f.mocTon.length ? 1 : 0);
 
   const handleSort = (field: string) => {
@@ -532,7 +540,7 @@ export function KhieuNaiModule({
   // v1.092 menu cot 2 theo demo: DANG TON -> CAN CHU Y -> DA DONG; moi muc = 1 "goc nhin" (dat lai cac dieu kien goc nhin khac,
   // giu bo loc nang cao + nguon / loai khach) -> so tren menu = so dong khi bam. Da ket thuc / Huy / Tat ca khong ghi so
   // (thong ke chi tinh phan da dong trong thang hien tai, de khong lech voi danh sach toan bo lich su).
-  const VIEW0 = { trangThai: "", chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, caCuaToi: false };
+  const VIEW0 = { trangThai: "", chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, caCuaToi: false, goc: "" };
   type View = Partial<typeof VIEW0>;
   const xem = (v: View) => { setF((p) => ({ ...p, ...VIEW0, ...v })); setPage(1); };
   const dangXem = (v: View) => (Object.keys(VIEW0) as (keyof typeof VIEW0)[]).every((k) => f[k] === ({ ...VIEW0, ...v })[k]);
@@ -552,6 +560,9 @@ export function KhieuNaiModule({
       {muc("tn", t("home.stat.pendingTnCskh"), { choTnCskh: true }, nStat(stats?.cho_tn_cskh), "tim")}
       {muc("crm", t("home.stat.pendingSyncCrm"), { chuaDongBo: "cho" }, nStat(stats?.ton_cho_dong_bo), "cam")}
       {muc("sai", t("home.stat.crmIdWrong"), { chuaDongBo: "sai" }, nStat(stats?.ton_crm_sai), "do")}
+      {muc("map", t("gd.menu.maP"), { goc: "map" }, nStat(stats?.ton_ma_p_loi), "do")}
+      {muc("cdg", t("gd.menu.choPhanLoai"), { goc: "cdg" }, nStat(stats?.ton_cho_phan_loai), "tim")}
+      {muc("co", t("gd.menu.camCo"), { goc: "co" }, nStat(stats?.ton_cam_co))}
       {muc("toi", t("list.myCases"), { caCuaToi: true }, null)}
       <NhomMenu>{t("gd.menu.daDong")}</NhomMenu>
       {muc("kt", t("list.statusOption.daKetThuc"), { trangThai: "Da ket thuc" }, null)}
@@ -573,6 +584,7 @@ export function KhieuNaiModule({
   if (f.loaiKh) chips.push({ k: "lk", l: LOAI_KH_QUICK_OPTIONS.find((o) => o.value === f.loaiKh)?.label ?? f.loaiKh, bo: () => set("loaiKh", "") });
   if (f.caCuaToi) chips.push({ k: "ct", l: t("list.myCases"), bo: () => set("caCuaToi", false) });
   if (f.chuaDongBo) chips.push({ k: "crm", l: CRM_TRANG_THAI_OPTIONS.find((o) => o.value === f.chuaDongBo)?.label ?? f.chuaDongBo, bo: () => set("chuaDongBo", "") });
+  if (f.goc) chips.push({ k: "goc", l: t(`gd.menu.${({ map: "maP", cdg: "choPhanLoai", co: "camCo" } as Record<string, string>)[f.goc] ?? "tatCa"}`), bo: () => set("goc", "") });
   if (f.choTnCskh) chips.push({ k: "tn", l: t("list.waitingTnCskhClose"), bo: () => set("choTnCskh", false) });
   if (f.quaHanGiaiTrinh) chips.push({ k: "qh", l: t("list.overdueExplain"), bo: () => set("quaHanGiaiTrinh", false) });
   if (f.mucDo) chips.push({ k: "md", l: f.mucDo, bo: () => set("mucDo", "") });

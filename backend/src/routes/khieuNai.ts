@@ -427,6 +427,9 @@ app.get("/", async (c) => {
   else if (chuaDongBo === "cho") conditions.push(`${TON_CRM_SQL} AND ${CRM_CHO_SQL}`);
   else if (chuaDongBo === "sai") conditions.push(`${TON_CRM_SQL} AND ${CRM_SAI_SQL}`);
   else if (chuaDongBo === "da") conditions.push(`${TON_CRM_SQL} AND ${CRM_DA_SQL}`);
+  // v1.093 goc nhin menu "Can chu y" (giong demo): ca ton co ma P chua lay du lieu / cho phan loai / dang cam co
+  const goc = c.req.query("goc");
+  if (goc && GOC_SQL[goc]) conditions.push(`${TON_SQL} AND ${GOC_SQL[goc]}`);
   const choTnCskh = c.req.query("cho_tn_cskh");
   if (choTnCskh === "1") {
     conditions.push(
@@ -533,6 +536,14 @@ app.get("/", async (c) => {
 
 // GET /api/khieu-nai/stats - so lieu that cho Trang chu (khong phai du lieu mau/gia lap) - dat
 // TRUOC "/:id" vi Hono khop route theo thu tu, dat sau se bi "/:id" nuot mat "stats" lam id.
+// v1.093: dieu kien "goc nhin" dung chung cho GET /khieu-nai?goc= va /stats (so tren menu = so dong khi bam)
+const TON_SQL = "trang_thai NOT IN ('Da ket thuc', 'Huy')";
+const GOC_SQL: Record<string, string> = {
+  map: "(ma_phieu IS NOT NULL AND ma_phieu != '' AND COALESCE(ma_phieu_tra_cuu, '') != 'OK')",
+  cdg: "(nhom_van_de = 'Chờ đánh giá' OR van_de_dau_vao = 'Chờ đánh giá')",
+  co: "(cam_co IN ('Co do', 'Co vang'))",
+};
+
 app.get("/stats", async (c) => {
   const user = c.get("user");
   // NV Sale/Tong dai vien (KTV cu) chi thay so lieu cua chinh minh (item 12), giong pham vi danh sach.
@@ -579,11 +590,15 @@ app.get("/stats", async (c) => {
                        WHERE t.khieu_nai_id = khieu_nai.id AND t.ly_do_xu_ly_cham IS NOT NULL),
                       ngay_tiep_nhan
                     ), '+24 hours')
-             THEN 1 ELSE 0 END) as qua_han_giai_trinh
+             THEN 1 ELSE 0 END) as qua_han_giai_trinh,
+       SUM(CASE WHEN ${TON_SQL} AND ${GOC_SQL.map} THEN 1 ELSE 0 END) as ton_ma_p_loi,
+       SUM(CASE WHEN ${TON_SQL} AND ${GOC_SQL.cdg} THEN 1 ELSE 0 END) as ton_cho_phan_loai,
+       SUM(CASE WHEN ${TON_SQL} AND ${GOC_SQL.co} THEN 1 ELSE 0 END) as ton_cam_co
      FROM khieu_nai ${where}`,
   ).bind(...binds).first<{
     tong: number; cho_tiep_nhan: number; dang_xu_ly: number; cho_chot_ket_thuc: number; da_ket_thuc: number; huy: number;
     ton_dong_crm: number; ton_cho_dong_bo: number; ton_crm_sai: number; cho_tn_cskh: number; qua_han_giai_trinh: number;
+    ton_ma_p_loi: number; ton_cho_phan_loai: number; ton_cam_co: number;
   }>();
 
   const { results: theoNhomVanDe } = await c.env.DB.prepare(
