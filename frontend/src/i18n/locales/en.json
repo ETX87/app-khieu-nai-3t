@@ -1313,6 +1313,17 @@
       "ngayKetThuc": "Ngày kết thúc",
       "chiCaDuDk": "Chỉ chọn được ca đủ điều kiện đóng ca hàng loạt",
       "toiDa100": "Tối đa 100 ca mỗi lần đóng"
+    },
+    "home": {
+      "viecCuaToi": "Việc của tôi",
+      "xinChao": "Xin chào {{ten}} · {{vai}}",
+      "chiXem": "Chỉ xem",
+      "chiXemMoTa": "Xem phản ánh và báo cáo, không thao tác",
+      "viecToi": "Việc tôi {{n}}",
+      "khongCoViec": "Không có việc",
+      "viecMoTa": "{{t}} · cũ nhất {{id}}",
+      "moCaDau": "Mở ca đầu tiên",
+      "moViec": "Mở việc của tôi"
     }
   }
 }

@@ -165,3 +165,10 @@
 @media (max-width:979px){.gd-p .dt-only{display:none}}
 @media (max-width:979px){.gd .app.tabdup .top .tabs{display:none}}
 .gd-p .tbar .sec,.gd-p .sec{color:var(--tim-2)}
+/* v1.094 Trang chu: bang hero theo demo */
+.gd-p .hero{border-radius:22px;padding:22px 24px;background:linear-gradient(120deg,var(--tim-2) 0%,var(--brand) 45%,#8b53fb 100%);color:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgba(91,33,219,.25)}
+.gd-p .hero h2{margin:0;font-size:22px;letter-spacing:-.02em;color:#fff}
+.gd-p .hero p{margin:2px 0 0;opacity:.85;font-size:13.5px}
+.gd-p .hero .sp{flex:1}
+.gd-p .hero .btn{background:#fff;color:var(--tim-2);font-weight:700}
+@media (max-width:979px){.gd-p .hero{padding:16px}.gd-p .hero h2{font-size:18px}}

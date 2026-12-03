@@ -3,6 +3,17 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.094: Trang chủ theo demo — "Việc của tôi" + hero + bảng Excel (bước 3/5)
+
+**Đã làm:**
+- Cột 2 (menu phụ) Trang chủ: "Trang chủ" / "Việc của tôi" (số ca theo vai trò). "Việc của tôi" là trang riêng: bảng Excel đủ cột, tối đa 500 ca.
+- Trang chủ: băng hero tím (tiêu đề + "Tạo phản ánh mới"), nút chọn nguồn dạng seg (Mọi nguồn/NSKX/3T/PLP), 10 KPI, bảng "Việc của tôi" (6 cột: mã, khách, mức độ, trạng thái, số giờ xử lý, chỉ báo; tối đa 8 dòng; nút Đồng bộ ca tồn CRM nằm trên thanh bảng), thanh nhóm vấn đề kiểu demo, bảng "Phản ánh đang xử lý" (lọc theo nguồn đang chọn, khớp KPI).
+- Thanh việc ghim đáy theo vai trò: "Việc tôi N · cũ nhất <mã>" → Mở ca đầu tiên; không có việc → Tạo phản ánh; Viewer → Xem báo cáo.
+- Việc của tôi tải tối đa 200 ca/vai trò (trước 10–20); vai trò khác: ca mình phụ trách còn tồn (`chua_dong=1`).
+- Ô tìm trên thanh trên: gõ là lọc mọi bảng đang mở, Enter mở danh sách Phản ánh đã tìm (đã có từ v1.090, giữ nguyên).
+
+**Kiểm thử:** tsc + build sạch; Playwright 1440/390 Trang chủ + Việc của tôi — 0 lỗi console.
+
 ## 03/12/2026 — v1.093: Mọi bảng sang bảng Excel dùng chung + menu "Cần chú ý" đủ mục (bước 2/5 hoàn tất)
 
 **Đã làm:**

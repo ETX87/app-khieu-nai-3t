@@ -1,3 +1,6 @@
+import type { ModuleKey } from "../layout/navConfig";
+import { BangDemo } from "../gd/Bang";
+import { taoCotPhanAnh } from "./KhieuNaiModule";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
@@ -30,7 +33,7 @@ interface ListResponse {
 interface HomeProps {
   user: AppUser;
   onOpenList: (filter: { trang_thai?: string; chua_dong_bo?: string; cho_tn_cskh?: boolean; qua_han_giai_trinh?: boolean; q?: string }) => void;
-  onOpenModule: (m: "trang-chu" | "khieu-nai" | "settings" | "users") => void;
+  onOpenModule: (m: ModuleKey) => void;
 }
 
 export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
@@ -62,8 +65,8 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
   });
 
   const activeQuery = useQuery({
-    queryKey: ["khieu-nai", { trang_thai: "Dang xu ly", page: 1, home: true }],
-    queryFn: () => api.get<ListResponse>("/khieu-nai?trang_thai=Dang+xu+ly&page=1&pageSize=5"),
+    queryKey: ["khieu-nai", { trang_thai: "Dang xu ly", page: 1, home: true, nguon }],
+    queryFn: () => api.get<ListResponse>(`/khieu-nai?trang_thai=Dang+xu+ly&page=1&pageSize=200${nguon ? `&nguon=${encodeURIComponent(nguon)}` : ""}`),
   });
 
   const pendingUsersQuery = useQuery({
@@ -78,12 +81,12 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
   const myQuery = useQuery({
     queryKey: ["khieu-nai", "viec-cua-toi", role, user.email],
     queryFn: () => {
-      if (role === "QL") return api.get<ListResponse>("/khieu-nai?trang_thai=Cho+chot+ket+thuc&pageSize=10");
-      if (role === "TN CSKH") return api.get<ListResponse>("/khieu-nai?trang_thai=Dang+xu+ly&pageSize=20");
+      if (role === "QL") return api.get<ListResponse>("/khieu-nai?trang_thai=Cho+chot+ket+thuc&pageSize=200");
+      if (role === "TN CSKH") return api.get<ListResponse>("/khieu-nai?trang_thai=Dang+xu+ly&pageSize=200");
       if (role === "CSKH" || role === "Admin")
-        return api.get<ListResponse>("/khieu-nai?trang_thai=Cho+tiep+nhan&pageSize=20");
+        return api.get<ListResponse>("/khieu-nai?trang_thai=Cho+tiep+nhan&pageSize=200");
       return api.get<ListResponse>(
-        `/khieu-nai?nguoi_phu_trach=${encodeURIComponent(user.email)}&pageSize=10`,
+        `/khieu-nai?nguoi_phu_trach=${encodeURIComponent(user.email)}&chua_dong=1&pageSize=200`,
       );
     },
   });
@@ -165,52 +168,98 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
   const maxNhom = Math.max(1, ...(s?.theoNhomVanDe.map((x) => x.so_luong) ?? [1]));
 
   // v1.090 giao dien Apple: thanh tren (tieu de) + menu phu cot 2 (loi tat sang danh sach da loc) + thanh viec ghim day (Tao phan anh).
-  useThanhTren({ tieuDe: t("nav.trangChu"), phu: t("home.heroTitle") }, [t], !detailId);
+  // v1.094 theo demo: cot 2 = Trang chu / Viec cua toi (so ca); "Viec cua toi" = trang rieng chi co bang viec theo vai tro.
+  const [xem, setXem] = useState<"tc" | "viec">("tc");
+  const { cot: cotPA, anMacDinh } = taoCotPhanAnh(t);
+  const cotViec = cotPA.filter((c) => ["id", "khach", "muc_do", "trang_thai", "gio_xu_ly", "chi_bao"].includes(c.k));
+  useThanhTren(
+    xem === "viec"
+      ? { tieuDe: t("gd.home.viecCuaToi"), phu: myTitle }
+      : { tieuDe: t("nav.trangChu"), phu: t("gd.home.xinChao", { ten: user.ten || user.email, vai: user.vai_tro ?? "" }) },
+    [t, xem, myTitle], !detailId,
+  );
   useMenuPhu(() => (
     <>
       {canCreate && <button className="btn pri sm new" style={{ margin: "4px 6px 8px", width: "calc(100% - 12px)" }} onClick={() => setChonCachTao(true)}>{t("home.createNew")}</button>}
-      <NhomMenu>{t("gd.nhomTrangThai")}</NhomMenu>
-      <MucMenu label={t("home.stat.total")} n={s ? s.tong ?? 0 : null} onClick={() => onOpenList({})} />
-      <MucMenu label={t("home.stat.pending")} n={s ? s.cho_tiep_nhan ?? 0 : null} mau="do" onClick={() => onOpenList({ trang_thai: "Cho tiep nhan" })} />
-      <MucMenu label={t("home.stat.processing")} n={s ? s.dang_xu_ly ?? 0 : null} onClick={() => onOpenList({ trang_thai: "Dang xu ly" })} />
-      <MucMenu label={t("home.stat.pendingClose")} n={s ? s.cho_chot_ket_thuc ?? 0 : null} mau="cam" onClick={() => onOpenList({ trang_thai: "Cho chot ket thuc" })} />
-      <MucMenu label={t("home.stat.done")} n={s ? s.da_ket_thuc ?? 0 : null} onClick={() => onOpenList({ trang_thai: "Da ket thuc" })} />
-      <MucMenu label={t("home.stat.cancelled")} n={s ? s.huy ?? 0 : null} onClick={() => onOpenList({ trang_thai: "Huy" })} />
-      <NhomMenu>{t("gd.nhomChuY")}</NhomMenu>
-      <MucMenu label={t("home.stat.pendingSyncCrm")} n={s ? s.ton_cho_dong_bo ?? 0 : null} mau="cam" onClick={() => onOpenList({ chua_dong_bo: "cho" })} />
-      <MucMenu label={t("home.stat.crmIdWrong")} n={s ? s.ton_crm_sai ?? 0 : null} mau="do" onClick={() => onOpenList({ chua_dong_bo: "sai" })} />
-      <MucMenu label={t("home.stat.pendingTnCskh")} n={s ? s.cho_tn_cskh ?? 0 : null} mau="tim" onClick={() => onOpenList({ cho_tn_cskh: true })} />
-      <MucMenu label={t("home.stat.overdueExplain")} n={s ? s.qua_han_giai_trinh ?? 0 : null} mau="do" onClick={() => onOpenList({ qua_han_giai_trinh: true })} />
+      <MucMenu label={t("nav.trangChu")} on={xem === "tc"} onClick={() => setXem("tc")} />
+      <MucMenu label={t("gd.home.viecCuaToi")} n={myQuery.data ? myItems.length : null} mau={myItems.length ? "do" : ""} on={xem === "viec"} onClick={() => setXem("viec")} />
     </>
-  ), [s, canCreate, t]);
+  ), [xem, myItems.length, !!myQuery.data, canCreate, t]);
+
+  const bangViec = (
+    <BangDemo
+      id="viec-cua-toi"
+      tieuDe={t("home.myWork", { title: myTitle })}
+      cot={xem === "viec" ? cotPA : cotViec}
+      anMacDinh={xem === "viec" ? anMacDinh : []}
+      dong={myItems}
+      khoa={(r) => r.id}
+      bam={(r) => setDetailId(r.id)}
+      max={xem === "viec" ? 500 : 8}
+      tenFile="viec-cua-toi"
+      trong={myQuery.isLoading ? t("common.loading") : t("home.noMyWork")}
+      congCu={coTheDongBoTon ? (
+        <button type="button" className="btn sm xls" disabled={!!dongBo || (s?.ton_dong_crm ?? 0) === 0} onClick={() => void chayDongBoTon()} title={t("home.syncTooltip")}>
+          {dongBo
+            ? dongBo.tong ? t("home.syncingDetail", { luot: dongBo.luot, xong: dongBo.xong, tong: dongBo.tong }) : t("home.syncingShort", { luot: dongBo.luot })
+            : t("home.syncPending", { n: s?.ton_dong_crm ?? 0 })}
+        </button>
+      ) : undefined}
+    />
+  );
+  const k0 = myItems[0];
 
   return (
     <>
       {detailId && <KhieuNaiDetail id={detailId} user={user} onClose={closeDetail} onNavigate={setDetailId} onChanged={() => { statsQuery.refetch(); activeQuery.refetch(); }} />}
       <div className="gd-p trang" style={detailId ? { display: "none" } : undefined}>
-      {canCreate && (
-        <ThanhViec buoc={t("nav.trangChu")} vaiTro={user.vai_tro ?? undefined} moTa={t("home.heroSubtitle")}
-          chinh={{ label: t("home.createNew"), onClick: () => setChonCachTao(true) }}
-          phu={[{ label: t("nav.phanAnh"), onClick: () => onOpenList({}) }]} />
+      {/* thanh viec: viec cua toi theo vai tro (demo) */}
+      {user.vai_tro === "Viewer" ? (
+        <ThanhViec buoc={t("gd.home.chiXem")} vaiTro="Viewer" moTa={t("gd.home.chiXemMoTa")} chinh={{ label: <>{t("nav.baoCao")} ›</>, onClick: () => onOpenModule("bao-cao") }} />
+      ) : (
+        <ThanhViec
+          buoc={k0 ? t("gd.home.viecToi", { n: myItems.length }) : t("gd.home.khongCoViec")}
+          vaiTro={user.vai_tro ?? undefined}
+          moTa={k0 ? t("gd.home.viecMoTa", { t: myTitle, id: k0.id }) : t("home.noMyWork")}
+          chinh={k0 ? { label: <>{t("gd.home.moCaDau")} ›</>, onClick: () => setDetailId(k0.id) } : canCreate ? { label: <>{t("home.createNew")} ›</>, onClick: () => setChonCachTao(true) } : null}
+          phu={[
+            ...(canCreate && k0 ? [{ label: t("home.createNew"), onClick: () => setChonCachTao(true) }] : []),
+            ...(xem === "tc" ? [{ label: t("gd.home.moViec"), onClick: () => setXem("viec") }] : [{ label: t("nav.trangChu"), onClick: () => setXem("tc") }]),
+            { label: t("nav.phanAnh"), onClick: () => onOpenList({}) },
+          ]}
+        />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-ink-soft">
-          {t("home.statsLabel")}{" "}
-          <b className="text-ink">
-            {thang
-              ? t("home.monthRange", { m: thang.slice(5), y: thang.slice(0, 4) })
-              : t("home.currentMonthRange", { m: s ? s.thang.slice(5) : "...", y: s ? s.thang.slice(0, 4) : "" })}
-          </b>
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterSelect
-            className="inp inp-sm"
-            value={nguon} onChange={setNguon} allLabel={t("home.allSources")} options={NGUON_OPTIONS}
-          />
-          <ThangFilter value={thang} onChange={setThang} />
-        </div>
+      {xem === "viec" ? (
+        <div className="card" style={{ padding: "14px 16px" }}>{bangViec}</div>
+      ) : (
+      <>
+      <div className="hero">
+        <div><h2>{t("home.heroTitle")}</h2><p>{t("home.heroSubtitle")}</p></div>
+        <span className="sp" />
+        {canCreate && <button type="button" className="btn" onClick={() => setChonCachTao(true)}>{t("home.createNew")}</button>}
       </div>
+
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <div className="seg">
+          {[{ value: "", label: t("home.allSources") }, ...NGUON_OPTIONS].map((o) => (
+            <button key={o.value || "all"} type="button" className={nguon === o.value ? "on" : ""} onClick={() => setNguon(o.value)}>{o.label}</button>
+          ))}
+        </div>
+        <ThangFilter value={thang} onChange={setThang} />
+        <span className="muted" style={{ fontSize: 12.5 }}>
+          {t("home.statsLabel")}{" "}
+          <b>{thang ? t("home.monthRange", { m: thang.slice(5), y: thang.slice(0, 4) }) : t("home.currentMonthRange", { m: s ? s.thang.slice(5) : "...", y: s ? s.thang.slice(0, 4) : "" })}</b>
+        </span>
+      </div>
+
+      {user.vai_tro === "Admin" && (pendingUsersQuery.data ?? 0) > 0 && (
+        <div className="bn tim">
+          <b>{t("home.pendingUsers", { count: pendingUsersQuery.data })}</b>
+          <span className="sp" />
+          <button type="button" onClick={() => onOpenModule("users")}>{t("home.openUsers")}</button>
+        </div>
+      )}
 
       <div className="kpis">
         <StatCard label={t("home.stat.total")} value={s?.tong ?? 0} tone="brand" icon="tong" onClick={() => onOpenList({})} />
@@ -225,114 +274,39 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
         <StatCard label={t("home.stat.overdueExplain")} value={s?.qua_han_giai_trinh ?? 0} tone="red" icon="quaHan" onClick={() => onOpenList({ qua_han_giai_trinh: true })} />
       </div>
 
-      {user.vai_tro === "Admin" && (pendingUsersQuery.data ?? 0) > 0 && (
-        <button
-          type="button"
-          onClick={() => onOpenModule("users")}
-          className="bn"
-          style={{ border: 0, textAlign: "left", cursor: "pointer" }}
-        >
-          <span>{t("home.pendingUsers", { count: pendingUsersQuery.data })}</span>
-          <span className="sp" />
-          <b style={{ fontSize: 12.5 }}>{t("home.openUsers")}</b>
-        </button>
-      )}
+      <div className="card" style={{ padding: "14px 16px" }}>{bangViec}</div>
 
-      <Card
-        title={t("home.myWork", { title: myTitle })}
-        actions={
-          coTheDongBoTon ? (
-            <Btn
-              size="sm"
-              variant="secondary"
-              disabled={!!dongBo || (s?.ton_dong_crm ?? 0) === 0}
-              onClick={() => void chayDongBoTon()}
-              className="relative overflow-hidden"
-              title={t("home.syncTooltip")}
-            >
-              {dongBo && dongBo.tong > 0 && (
-                <span className="absolute inset-y-0 left-0 bg-brand-100 transition-[width]" style={{ width: `${(dongBo.xong / dongBo.tong) * 100}%` }} />
-              )}
-              <span className="relative">
-                {dongBo
-                  ? dongBo.tong
-                    ? t("home.syncingDetail", { luot: dongBo.luot, xong: dongBo.xong, tong: dongBo.tong })
-                    : t("home.syncingShort", { luot: dongBo.luot })
-                  : t("home.syncPending", { n: s?.ton_dong_crm ?? 0 })}
-              </span>
-            </Btn>
-          ) : undefined
-        }
-      >
-        {myQuery.isLoading && <p className="py-4 text-center text-sm text-ink-soft">{t("common.loading")}</p>}
-        {myQuery.data && myItems.length === 0 && (
-          <p className="py-4 text-center text-sm text-ink-soft">{t("home.noMyWork")}</p>
-        )}
-        <div className="flex flex-col gap-2">
-          {myItems.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => setDetailId(r.id)}
-              className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3.5 py-3 text-left text-base transition-colors hover:bg-accent-soft lg:py-2.5 lg:text-sm"
-            >
-              <span className="min-w-0 flex-1 truncate">
-                <span className="font-mono text-xs text-ink-soft">{r.id}</span> · {r.ten_khach ?? "—"} ·{" "}
-                {r.van_de_dau_vao ?? r.nhom_van_de ?? "—"}
-              </span>
-              <span className="shrink-0 text-xs text-ink-soft">{fmtVN.relative(r.ngay_thay_doi)}</span>
-              <StatusBadge trangThai={r.trang_thai} />
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title={t("home.processingTitle")} className="lg:col-span-2">
-          {activeQuery.isLoading && <p className="py-6 text-center text-sm text-ink-soft">{t("common.loading")}</p>}
-          {activeQuery.data && (
-            <>
-              <div className="flex flex-col gap-2 md:hidden">
-                {activeQuery.data.items.length === 0 && (
-                  <p className="py-6 text-center text-sm text-ink-soft">{t("home.noProcessing")}</p>
-                )}
-                {activeQuery.data.items.map((r) => (
-                  <KhieuNaiCard key={r.id} kn={r} onClick={() => setDetailId(r.id)} />
-                ))}
-              </div>
-              <div className="hidden md:block">
-                <Table
-                  columns={columns}
-                  rows={activeQuery.data.items}
-                  rowKey={(r) => r.id}
-                  onRowClick={(r) => setDetailId(r.id)}
-                  emptyText={t("home.noProcessing")}
-                  resizeKey="trang-chu"
-                />
-              </div>
-            </>
-          )}
-        </Card>
-
-        <Card title={t("home.byGroupTitle")}>
-          {(s?.theoNhomVanDe.length ?? 0) === 0 && <p className="text-sm text-ink-soft">{t("common.noData")}</p>}
-          <div className="space-y-2">
+      <div className="card">
+        <h3>{t("home.byGroupTitle")}<span className="sp" /></h3>
+        {(s?.theoNhomVanDe.length ?? 0) === 0 ? <div className="empty">{t("common.noData")}</div> : (
+          <div className="bars">
             {s?.theoNhomVanDe.map((row) => (
-              <div key={row.nhom_van_de}>
-                <div className="mb-0.5 flex items-center justify-between text-xs text-ink-soft">
-                  <span className="truncate">{row.nhom_van_de}</span>
-                  <span className="font-medium text-ink">{row.so_luong}</span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-brand-50">
-                  <div
-                    className="h-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-400"
-                    style={{ width: `${(row.so_luong / maxNhom) * 100}%` }}
-                  />
-                </div>
-              </div>
+              <button key={row.nhom_van_de} type="button" className="bar" style={{ border: 0, background: "none", padding: 0, cursor: "pointer", textAlign: "left" }} onClick={() => onOpenList({})}>
+                <span title={row.nhom_van_de} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.nhom_van_de}</span>
+                <div className="tr"><i style={{ width: `${(row.so_luong / maxNhom) * 100}%`, background: row.nhom_van_de === "Chờ đánh giá" ? "#af52de" : "var(--brand)" }} /></div>
+                <span className="v">{row.so_luong}</span>
+              </button>
             ))}
           </div>
-        </Card>
+        )}
       </div>
+
+      <div className="card" style={{ padding: "14px 16px" }}>
+        <BangDemo
+          id="dang-xu-ly"
+          tieuDe={t("home.processingTitle")}
+          cot={cotPA}
+          anMacDinh={anMacDinh}
+          dong={activeQuery.data?.items ?? []}
+          khoa={(r) => r.id}
+          bam={(r) => setDetailId(r.id)}
+          max={10}
+          tenFile="dang-xu-ly"
+          trong={activeQuery.isLoading ? t("common.loading") : t("home.noProcessing")}
+        />
+      </div>
+      </>
+      )}
 
       <ChonCachTaoModal
         open={chonCachTao}
