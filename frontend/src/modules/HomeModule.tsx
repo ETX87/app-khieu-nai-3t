@@ -165,7 +165,7 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
   const maxNhom = Math.max(1, ...(s?.theoNhomVanDe.map((x) => x.so_luong) ?? [1]));
 
   // v1.090 giao dien Apple: thanh tren (tieu de) + menu phu cot 2 (loi tat sang danh sach da loc) + thanh viec ghim day (Tao phan anh).
-  useThanhTren({ tieuDe: t("nav.trangChu"), phu: t("home.heroTitle") }, [t]);
+  useThanhTren({ tieuDe: t("nav.trangChu"), phu: t("home.heroTitle") }, [t], !detailId);
   useMenuPhu(() => (
     <>
       {canCreate && <button className="btn pri sm new" style={{ margin: "4px 6px 8px", width: "calc(100% - 12px)" }} onClick={() => setChonCachTao(true)}>{t("home.createNew")}</button>}
@@ -185,7 +185,9 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
   ), [s, canCreate, t]);
 
   return (
-    <div className="gd-p trang">
+    <>
+      {detailId && <KhieuNaiDetail id={detailId} user={user} onClose={closeDetail} onNavigate={setDetailId} onChanged={() => { statsQuery.refetch(); activeQuery.refetch(); }} />}
+      <div className="gd-p trang" style={detailId ? { display: "none" } : undefined}>
       {canCreate && (
         <ThanhViec buoc={t("nav.trangChu")} vaiTro={user.vai_tro ?? undefined} moTa={t("home.heroSubtitle")}
           chinh={{ label: t("home.createNew"), onClick: () => setChonCachTao(true) }}
@@ -394,20 +396,8 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
         />
       </Modal>
 
-      <Modal open={!!detailId} onClose={closeDetail} width="full">
-        {detailId && (
-          <KhieuNaiDetail
-            id={detailId}
-            user={user}
-            onClose={closeDetail}
-            onNavigate={setDetailId}
-            onChanged={() => {
-              statsQuery.refetch();
-              activeQuery.refetch();
-            }}
-          />
-        )}
-      </Modal>
+      
     </div>
+    </>
   );
 }

@@ -19,7 +19,7 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 | Trang chủ | Số ca theo trạng thái, việc của tôi |
 | Phản ánh (danh sách) | Lọc nhanh ở menu cột 2 (trạng thái kèm số, cần chú ý, nguồn, Thường / VIP / VIP > 6H); bộ lọc nâng cao trong tấm ≡ Bộ lọc (nhóm yêu cầu, nhiều mốc tồn, địa bàn…); chip đang lọc; bảng kéo đổi độ rộng cột (lưu trên máy), mỗi dòng gọn 1 dòng; icon theo loại lỗi; thanh việc ghim đáy (Tạo phản ánh / Đóng ca hàng loạt) |
 | Tạo phản ánh | Chọn **Tạo nhanh bằng mã P** (mã P + mô tả + ≤ 10 ảnh / ≤ 3 video, còn lại tự điền) hoặc **Tạo đầy đủ** (tra ID CRM / ID Lada / ID truy xuất / mã P để điền sẵn; nhớ Nguồn chọn gần nhất; đính kèm ảnh / video) |
-| Chi tiết phản ánh | Popup ~95% màn hình (điện thoại toàn màn), dải luồng xử lý 5 bước: thông tin ca + CRM, tiến trình / giải trình, đánh giá 4 lỗi + kết luận, đánh giá QL, đính kèm, lịch sử; nút theo vai trò (Tiếp nhận, Đóng ca, Chốt, Hủy, Mở lại, Đồng bộ CRM) |
+| Chi tiết phản ánh | Trang trong cột nội dung (‹ quay lại, ‹ › chuyển ca), dải luồng 6 mốc C1–C6 có ngày/người/hạn (bấm mốc lọc tiến trình), thanh việc ghim đáy theo bước hiện tại: thông tin ca + CRM, tiến trình / giải trình, đánh giá 4 lỗi + kết luận, đánh giá QL, đính kèm, lịch sử; nút theo vai trò (Tiếp nhận, Đóng ca, Chốt, Hủy, Mở lại, Đồng bộ CRM) |
 | Báo cáo | Tổng quan tháng, Vận hành hằng ngày, Tốc độ xử lý, SLA, trùng lặp, chốt lỗi; bấm số → danh sách ca |
 | Cấu hình | Danh mục lựa chọn, kết nối Google Drive, ngày nghỉ |
 | Người dùng | Duyệt tài khoản, vai trò, "xem tất cả" cho NV Sale / Tổng đài viên, đồng bộ ETX |

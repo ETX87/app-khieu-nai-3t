@@ -1224,6 +1224,76 @@
       "danhGia": "Đánh giá lỗi",
       "dongCa": "TN CSKH đóng ca",
       "chot": "QL chốt kết thúc"
+    },
+    "ct": {
+      "hetDs": "Hết danh sách",
+      "caTruoc": "‹ Ca trước",
+      "caSau": "Ca sau ›",
+      "daTiepNhan": "Đã tiếp nhận — bạn là người phụ trách",
+      "coMoTa": "Ca được cắm cờ theo dõi đặc biệt.",
+      "daHuy": "Đã hủy",
+      "chiXemCa": "Vai trò của bạn: chỉ xem ca này.",
+      "ghiChu": "+ Ghi chú",
+      "camCo": "⚑ Cắm cờ",
+      "suaThongTin": "Sửa thông tin đầu vào",
+      "phuTrach": "Phụ trách",
+      "xong": "Xong",
+      "thuGon": "▴ Thu gọn",
+      "xemChiTiet": "▾ Xem chi tiết",
+      "locMoc": "Lọc {{m}}",
+      "buoc": {
+        "tiepNhan": "Bước 2 · Tiếp nhận",
+        "giaiTrinh": "Bước 3 · Giải trình",
+        "phanLoai": "Bước 3 · Phân loại",
+        "danhGia": "Bước 4 · Đánh giá",
+        "chotThang": "Bước 6 · Chốt thẳng",
+        "dongCa": "Bước 5 · Đóng ca",
+        "choDongCa": "Bước 5 · Chờ đóng ca",
+        "chot": "Bước 6 · Chốt kết thúc",
+        "choQl": "Chờ QL chốt",
+        "daKetThuc": "Đã kết thúc",
+        "daHuy": "Đã hủy"
+      },
+      "msg": {
+        "tiepNhan": "Chờ {{h}} giờ — tiếp nhận để thành người phụ trách",
+        "giaiTrinh": "Quá hạn giải trình lý do chậm — ca bị khoá tới khi thêm ghi chú",
+        "phanLoai": "Ca tạo nhanh — phân loại Nhóm vấn đề trước khi đóng ca",
+        "danhGia": "Đã đánh giá {{n}}/5 mục — cần đủ 4 lỗi + kết luận để đóng ca",
+        "chotThang": "Đủ đánh giá — QL được chốt thẳng, bỏ qua bước Đóng ca",
+        "dongCa": "Đủ 4 lỗi + kết luận — đóng ca gửi QL chốt",
+        "choDongCa": "Đã đủ đánh giá — chờ TN CSKH đóng ca",
+        "sanSangChot": "Đánh giá QL: {{v}} — sẵn sàng chốt",
+        "canDgQl": "Cần nhập Đánh giá QL trước khi chốt",
+        "choQl": "Ca đã đóng — chờ QL chốt kết thúc",
+        "daChot": "Chốt {{d}} bởi {{ai}}"
+      },
+      "nut": {
+        "tiepNhan": "✓ Tiếp nhận phản ánh",
+        "xemTienTrinh": "Xem tiến trình",
+        "ghiChuGiaiTrinh": "+ Ghi chú giải trình",
+        "xemKetLuan": "Xem kết luận",
+        "chotKetThuc": "Chốt kết thúc",
+        "xemLichSu": "Xem lịch sử"
+      },
+      "moc": {
+        "c1": "Tạo phản ánh",
+        "c2": "CSKH tiếp nhận",
+        "c3": "Xử lý · giải trình 24h",
+        "c4": "Đánh giá 4 lỗi + KL",
+        "c5": "TN CSKH đóng ca",
+        "c6": "QL chốt kết thúc"
+      },
+      "tg": {
+        "cho": "Chờ {{h}}h",
+        "quaHanGt": "Quá hạn GT",
+        "hanGt": "Hạn GT {{d}}",
+        "ghiChu": "{{n}} ghi chú",
+        "nLoi": "{{n}} lỗi",
+        "khongLoi": "Không lỗi",
+        "daDong": "Đã đóng",
+        "sanSangChot": "Sẵn sàng chốt",
+        "choDgQl": "Chờ đánh giá QL"
+      }
     }
   }
 }

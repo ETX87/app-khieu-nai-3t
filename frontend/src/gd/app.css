@@ -132,15 +132,35 @@
 .gd-p .hang>.chips{min-width:0}
 .gd .ttl small{margin-left:8px;font-size:12.5px;font-weight:500;color:var(--ink5)}
 .gd-p .inp.inp-sm{width:auto;max-width:100%}
-/* dai luong xu ly trong man chi tiet phan anh */
-.gd-p .flow.luong{grid-auto-columns:minmax(70px,1fr);overflow:visible}
-.gd-p .flow.luong .st{cursor:default}
-.gd-p .flow.luong .lb{margin-top:5px;font-size:11.5px;line-height:1.25;color:var(--ink6);font-weight:500}
-.gd-p .flow.luong .st.cur .lb{color:var(--amber-600);font-weight:650}
-.gd-p .flow.luong .st.done .lb{color:var(--teal-600)}
-.gd-p .flow.luong .lb2{font-size:10.5px;color:var(--ink4)}
-.gd-p .flow.luong .st.huy .dot{background:var(--coral-100);border-color:var(--coral-500);color:var(--coral-600)}
-.gd-p .flow.luong .st.huy .lb{color:var(--coral-600);font-weight:650}
-.gd-p .flow.luong .st.done .dot{background:var(--teal-500);border-color:var(--teal-500);color:#fff}
-.gd-p .flow.luong .st.cur .dot{border-color:var(--amber-500);color:var(--amber-600);background:var(--amber-100)}
+/* ---------- v1.091 man chi tiet phan anh (trang cot 3, theo demo) ---------- */
+.gd-p .dtl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.gd-p .dtl>*{min-width:0}
+@media (max-width:1280px){.gd-p .dtl{grid-template-columns:minmax(0,1fr)}}
+.gd-p .fhead{flex-wrap:wrap;row-gap:6px}
+.gd-p .bn.xam{background:var(--s100);color:var(--ink6)}
+.gd-p .md{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:650;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.gd-p .md::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.gd-p .md.violet{background:var(--violet-100);color:var(--violet-700)}.gd-p .md.red{background:var(--coral-100);color:var(--coral-600)}
+.gd-p .md.green{background:var(--teal-100);color:var(--teal-600)}.gd-p .md.blue{background:var(--ocean-100);color:var(--ocean-700)}
+.gd-p .md.gray{background:var(--s100);color:var(--ink6)}
+.gd-p .co{font-weight:800;font-size:13px}.gd-p .co.do{color:var(--coral-600)}.gd-p .co.vang{color:#c99700}
+.gd-p .tra{background:var(--s100);border-radius:14px;padding:12px 14px;font-size:13px}
+.gd-p button.tra.lq{display:flex;gap:8px;align-items:center;width:100%;border:0;margin-top:6px;text-align:left;cursor:pointer;font:inherit;font-size:13px;color:inherit}
+.gd-p button.tra.lq:hover{background:var(--brand-soft)}
+.gd-p .tra.lq .lq-vd{color:var(--ink6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+/* hang nhan trai - gia tri phai (ReadField) */
+.gd-p .rf{display:flex;gap:14px;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid #f0f0f3;font-size:13.5px}
+.gd-p .rf:last-child{border-bottom:0}
+.gd-p .rf-l{color:var(--ink6);white-space:nowrap;flex:none}
+.gd-p .rf-v{text-align:right;font-weight:500;overflow-wrap:anywhere;min-width:0;white-space:pre-wrap}
+.gd-p .rf-v.trong{color:var(--ink4);font-weight:400}
+.gd-p .box .bx{padding:4px 18px 8px}
+/* noi dung tab (CRM / thong tin khac / ket luan) - luoi nhieu cot cu -> 1 danh sach doc trong .box */
+.gd-p .dsd{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:4px 16px 8px}
+.gd-p .dsd .grid{display:block}
+.gd-p .dsd p.uppercase{margin:12px 0 2px;font-size:12px;letter-spacing:.06em;color:var(--tim-2)}
+/* nhom o nhap trong tam sua (thay fieldset co vien) */
+.gd-p fieldset.nhom{border:0;margin:0 0 16px;padding:0;min-width:0}
+.gd-p fieldset.nhom>legend{padding:0;margin-bottom:8px;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tim-2)}
+@media (max-width:979px){.gd-p .dt-only{display:none}}
 @media (max-width:979px){.gd .app.tabdup .top .tabs{display:none}}

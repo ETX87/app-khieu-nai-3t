@@ -704,7 +704,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
     { k: "van-hanh", l: t("report.tabDaily") },
     { k: "toc-do", l: t("report.tabSpeed") },
   ];
-  useThanhTren({ tieuDe: t("report.pageTitle"), tabs: TABS_BC, tab, onTab: (k) => setTab(k as typeof tab) }, [tab, t]);
+  useThanhTren({ tieuDe: t("report.pageTitle"), tabs: TABS_BC, tab, onTab: (k) => setTab(k as typeof tab) }, [tab, t], !detailId);
   useMenuPhu(() => (
     <>
       <NhomMenu>{t("report.pageTitle")}</NhomMenu>
@@ -713,7 +713,9 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
   ), [tab, t]);
 
   return (
-    <div className="gd-p trang">
+    <>
+      {detailId && <KhieuNaiDetail id={detailId} user={user} onClose={() => setDetailId(null)} onNavigate={setDetailId} onChanged={() => { slaQuery.refetch(); trungLapQuery.refetch(); chotLoiQuery.refetch(); queryClient.invalidateQueries({ queryKey: ["bao-cao-drill"] }); }} />}
+      <div className="gd-p trang" style={detailId ? { display: "none" } : undefined}>
       <div className="bn tim"><span>{t("report.pageSub")}</span><span className="sp" /><span style={{ fontSize: 12.5 }}>{t("report.drill.hint")}</span></div>
 
       {/* ============ TAB: TONG QUAN THEO THANG ============ */}
@@ -1231,20 +1233,8 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
         <BaoCaoDrillModal state={drill} open={!detailId} onChange={setDrill} onClose={() => setDrill(null)} onOpenDetail={setDetailId} />
       )}
 
-      <Modal open={!!detailId} onClose={() => setDetailId(null)} width="full">
-        {detailId && (
-          <KhieuNaiDetail
-            id={detailId}
-            user={user}
-            onClose={() => setDetailId(null)}
-            onNavigate={setDetailId}
-            onChanged={() => {
-              slaQuery.refetch(); trungLapQuery.refetch(); chotLoiQuery.refetch();
-              queryClient.invalidateQueries({ queryKey: ["bao-cao-drill"] });
-            }}
-          />
-        )}
-      </Modal>
+      
     </div>
+    </>
   );
 }

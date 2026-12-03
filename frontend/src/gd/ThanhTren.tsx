@@ -34,12 +34,13 @@ interface KhungCtx {
 }
 export const KhungCtx = createContext<KhungCtx>({ datTren: () => {}, q: "", datQ: () => {}, datDock: () => {}, toast: () => {} });
 
-/** trang dang ky thanh tren; deps = gia tri lam doi cau hinh (tab dang chon, so dem...) */
-export function useThanhTren(cfg: CauHinhTren, deps: unknown[]) {
+/** trang dang ky thanh tren; deps = gia tri lam doi cau hinh (tab dang chon, so dem...).
+ *  bat=false: nhuong thanh tren cho trang con dang mo (vd chi tiet phan anh trong cung module) - bat lai thi dang ky lai. */
+export function useThanhTren(cfg: CauHinhTren, deps: unknown[], bat = true) {
   const { datTren } = useContext(KhungCtx);
   const ref = useRef(cfg); ref.current = cfg;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { datTren({ ...ref.current }); }, deps);
+  useEffect(() => { if (bat) datTren({ ...ref.current }); }, [...deps, bat]);
   useEffect(() => () => datTren(null), [datTren]);
 }
 export const useTimKiem = () => useContext(KhungCtx).q;

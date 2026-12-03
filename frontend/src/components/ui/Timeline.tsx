@@ -1,5 +1,3 @@
-import { Badge } from "./Badge";
-
 export type TimelineTone = "blue" | "violet" | "teal" | "amber" | "green" | "red" | "gray";
 
 export interface TimelineEvent {
@@ -12,43 +10,30 @@ export interface TimelineEvent {
   summary: string;
 }
 
-const DOT_CLASSES: Record<TimelineTone, string> = {
-  blue: "bg-blue-500", violet: "bg-violet-500", teal: "bg-teal-500",
-  amber: "bg-amber-500", green: "bg-green-500", red: "bg-red-500", gray: "bg-gray-400",
-};
-const BORDER_CLASSES: Record<TimelineTone, string> = {
-  blue: "border-blue-200", violet: "border-violet-200", teal: "border-teal-200",
-  amber: "border-amber-200", green: "border-green-200", red: "border-red-200", gray: "border-line",
+// v1.091 giao dien Apple: moi moc = cham mau + tieu de dam + gio/nguoi xam + noi dung (.ev cua demo)
+const DOT: Record<TimelineTone, string> = {
+  blue: "#0071e3", violet: "#6d32e8", teal: "#2fb350", amber: "#ff9500", green: "#1d8a3c", red: "#d70015", gray: "#aeaeb2",
 };
 
-// Học theo giao diện timeline "GT tồn" bên hệ dvbh (CaseDetail.tsx): mỗi mốc = chấm màu + badge
-// loại + thời gian/người thao tác + nội dung, kèm dòng "cách mốc trước X ngày" so với mốc kế tiếp
+// Học theo giao diện timeline "GT tồn" bên hệ dvbh (CaseDetail.tsx): kèm dòng "cách mốc trước X ngày" so với mốc kế tiếp
 // (giúp thấy ngay khoảng trống xử lý giữa 2 lần chăm sóc).
 export function Timeline({ events }: { events: TimelineEvent[] }) {
-  if (events.length === 0) return <p className="text-xs text-ink-faint">—</p>;
+  if (events.length === 0) return <div className="empty" style={{ padding: 20 }}>—</div>;
   return (
     <div>
       {events.map((e, i) => {
         const next = events[i + 1];
         const gapDays = next ? (e.sortMs - next.sortMs) / 86_400_000 : null;
         return (
-          <div key={e.key} className="pb-3 last:pb-0">
-            <div className={`relative border-l-2 pl-4 ${BORDER_CLASSES[e.tone]}`}>
-              <div className={`absolute -left-[5px] top-1 h-2 w-2 rounded-full ${DOT_CLASSES[e.tone]}`} />
-              <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
-                <Badge tone={e.tone}>{e.badge}</Badge>
-                <span className="text-xs text-ink-soft">
-                  {e.time}
-                  {e.actor ? ` · ${e.actor}` : ""}
-                </span>
-              </div>
-              <div className="whitespace-pre-wrap text-sm text-ink">{e.summary}</div>
+          <div key={e.key} className="ev">
+            <i style={{ background: DOT[e.tone] }} />
+            <div style={{ minWidth: 0 }}>
+              <b>{e.badge}</b> <span className="w tnum">{e.time}{e.actor ? ` · ${e.actor}` : ""}</span>
+              <div style={{ color: "var(--ink6)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{e.summary}</div>
+              {gapDays !== null && gapDays > 0.05 && (
+                <div className="w" style={{ marginTop: 3 }}>↳ cách mốc trước <b>{gapDays.toFixed(1)} ngày</b></div>
+              )}
             </div>
-            {gapDays !== null && gapDays > 0.05 && (
-              <div className="pl-4 pt-1.5 text-[11px] text-ink-faint">
-                ↳ cách mốc trước <strong className="text-ink-soft">{gapDays.toFixed(1)} ngày</strong>
-              </div>
-            )}
           </div>
         );
       })}

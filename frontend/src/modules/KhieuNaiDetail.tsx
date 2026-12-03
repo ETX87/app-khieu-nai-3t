@@ -5,17 +5,18 @@ import { api, ApiError } from "../api/client";
 import type { AppUser, DanhGia3, KhieuNai, KhieuNaiDinhKem, LichSu, TienTrinh } from "../api/types";
 import { fmtVN, translateDanhGia } from "../lib/formatVN";
 import { LoiIcons } from "../lib/loiIcons";
-import { mucDoTone, MUC_DO_BG, camCoBorderClass, sortMucDoOptions } from "../lib/severity";
+import { mucDoTone, sortMucDoOptions } from "../lib/severity";
 import { useCreateSettingsOption, useSettingsOptions } from "../api/useSettingsOptions";
 import { Btn } from "../components/ui/Btn";
 import { Modal } from "../components/ui/Modal";
 import { Field, Input, Textarea } from "../components/ui/Input";
 import { Select } from "../components/ui/Select";
 import { Combobox } from "../components/ui/Combobox";
-import { StatusBadge } from "../components/ui/Badge";
+import { StatusBadge, STATUS_LABEL } from "../components/ui/Badge";
 import { useToast } from "../components/ui/Toast";
 import { Timeline, type TimelineEvent } from "../components/ui/Timeline";
-import { Tabs, type TabItem } from "../components/ui/Tabs";
+import { TamTruot, useThanhTren } from "../gd/ThanhTren";
+import { ThanhViec, type ViecPhu } from "../components/ThanhViec";
 import { NGUON_OPTIONS, NGUON_LABEL } from "./KhieuNaiForm";
 import { CRM_SAI_SAU_GIO, chuanHoaIdCrm, laChoCrmMoi, laIdCrmSai } from "../lib/crm";
 import {
@@ -136,233 +137,11 @@ function giaiTrinhDvbhEvents(t: TFn, kn: KhieuNai): TimelineEvent[] {
 
 function ReadField({ label, value }: { label: string; value: string | number | null | undefined }) {
   const empty = value === null || value === undefined || value === "";
+  // v1.091: hang danh sach kieu iOS (nhan trai xam - gia tri phai dam), thay o "NHAN HOA / gia tri" cu
   return (
-    <div className="leading-tight">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint lg:text-[11px]">{label}</p>
-      <p className={`text-base lg:text-[13px] ${empty ? "text-ink-faint" : "text-ink"}`}>{empty ? "—" : value}</p>
-    </div>
-  );
-}
-
-// ---------- Bố cục Chi tiết: vùng dữ liệu có màu, ô dữ liệu khoá nổi bật ----------
-
-const ICON: Record<string, ReactNode> = {
-  doc: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2h9l5 5v15H6z" /><path d="M15 2v5h5M9 13h6M9 17h6" /></svg>,
-  log: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 8v4l3 2" /><circle cx="12" cy="12" r="9" /></svg>,
-  sync: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" /></svg>,
-  swap: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>,
-  scale: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v18M5 7h14M7 7l-3 6a3 3 0 0 0 6 0zM17 7l-3 6a3 3 0 0 0 6 0z" /></svg>,
-  check: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6 9 17l-5-5" /></svg>,
-  media: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="m3 15 5-5 4 4 3-3 6 6" /><circle cx="8" cy="9" r="1.5" /></svg>,
-};
-
-type Accent = "slate" | "violet" | "teal" | "amber" | "rose" | "green";
-// Mỗi vùng dữ liệu = 1 màu riêng: viền trái đậm + thanh tiêu đề tô nền màu nhạt
-// + icon nền màu. Thân vùng để trắng để các ô nhập (nền lõm) nổi bật lên trên đó.
-const ZONE_ACCENT: Record<Accent, { bar: string; head: string; chip: string; ring: string }> = {
-  slate: { bar: "border-l-slate-500", head: "bg-slate-50 text-slate-800 border-slate-200", chip: "bg-slate-600 text-white", ring: "ring-slate-200" },
-  violet: { bar: "border-l-violet-500", head: "bg-violet-50 text-violet-800 border-violet-200", chip: "bg-violet-600 text-white", ring: "ring-violet-200" },
-  teal: { bar: "border-l-teal-500", head: "bg-teal-50 text-teal-800 border-teal-200", chip: "bg-teal-600 text-white", ring: "ring-teal-200" },
-  amber: { bar: "border-l-amber-500", head: "bg-amber-50 text-amber-900 border-amber-200", chip: "bg-amber-500 text-white", ring: "ring-amber-200" },
-  rose: { bar: "border-l-rose-500", head: "bg-rose-50 text-rose-800 border-rose-200", chip: "bg-rose-600 text-white", ring: "ring-rose-200" },
-  green: { bar: "border-l-green-600", head: "bg-green-50 text-green-800 border-green-200", chip: "bg-green-600 text-white", ring: "ring-green-200" },
-};
-
-function Zone({
-  accent, icon, title, actions, children, collapsible, defaultOpen = true,
-}: {
-  accent: Accent;
-  icon: ReactNode;
-  title: string;
-  actions?: ReactNode;
-  children: ReactNode;
-  collapsible?: boolean;
-  defaultOpen?: boolean;
-}) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(defaultOpen);
-  const a = ZONE_ACCENT[accent];
-  return (
-    <section className={`overflow-hidden rounded-lg border border-l-4 border-line ${a.bar} bg-surface shadow-card ring-1 ring-inset ${a.ring}`}>
-      <header className={`flex items-center gap-2 border-b px-3 py-2 lg:py-1.5 ${a.head}`}>
-        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${a.chip}`}>{icon}</span>
-        <h3 className="text-sm font-bold uppercase tracking-wide lg:text-[13px]">{title}</h3>
-        <div className="ml-auto flex items-center gap-1.5">
-          {actions}
-          {collapsible && (
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="rounded px-2 py-1 text-sm font-semibold opacity-80 hover:bg-black/5 hover:opacity-100 lg:px-0 lg:py-0 lg:text-xs"
-            >
-              {open ? t("detail.zone.collapse") : t("detail.zone.expand")}
-            </button>
-          )}
-        </div>
-      </header>
-      {open && <div className="px-3 py-3 lg:py-2.5">{children}</div>}
-    </section>
-  );
-}
-
-const TILE_TONE: Record<string, string> = {
-  gray: "bg-surface-2 text-ink ring-line",
-  blue: "bg-blue-50 text-blue-800 ring-blue-200",
-  violet: "bg-violet-50 text-violet-800 ring-violet-200",
-  amber: "bg-amber-50 text-amber-900 ring-amber-200",
-  red: "bg-red-50 text-red-800 ring-red-200",
-  green: "bg-green-50 text-green-800 ring-green-200",
-};
-function KeyTile({
-  label, value, tone = "gray", strong, mono,
-}: {
-  label: string;
-  value: string | null | undefined;
-  tone?: keyof typeof TILE_TONE;
-  strong?: boolean;
-  mono?: boolean;
-}) {
-  const empty = !value || value === "";
-  return (
-    <div className={`rounded-lg px-2.5 py-1.5 ring-1 ring-inset lg:py-1 ${TILE_TONE[tone] ?? TILE_TONE.gray} ${empty ? "opacity-45" : ""}`}>
-      <span className="block text-xs font-medium uppercase leading-none tracking-wide opacity-70 lg:text-[10px]">{label}</span>
-      <span className={`block leading-tight ${strong ? "text-base font-semibold lg:text-sm" : "text-base font-medium lg:text-[13px]"} ${mono ? "font-mono" : ""}`}>
-        {empty ? "—" : value}
-      </span>
-    </div>
-  );
-}
-
-function NextStepChip({ kn }: { kn: KhieuNai }) {
-  const { t } = useTranslation();
-  let text = "";
-  let cls = "bg-gray-100 text-ink-soft";
-  if (kn.trang_thai === "Dang xu ly") {
-    const du =
-      kn.loi_nha_san_xuat !== "Chua danh gia" &&
-      kn.loi_lap_dat !== "Chua danh gia" &&
-      kn.loi_thai_do_ktv !== "Chua danh gia" &&
-      kn.loi_quy_trinh_nskx !== "Chua danh gia" &&
-      (kn.ket_luan_khieu_nai ?? "Chua danh gia") !== "Chua danh gia";
-    if (du) { text = t("detail.nextStep.tnCskhDongCa"); cls = "bg-blue-100 text-blue-800"; }
-    else { text = t("detail.nextStep.danhGiaDu4Loi"); cls = "bg-amber-100 text-amber-900"; }
-  } else if (kn.trang_thai === "Cho chot ket thuc") {
-    text = t("detail.nextStep.qlChotKetThuc"); cls = "bg-violet-100 text-violet-800";
-  } else if (kn.trang_thai === "Da ket thuc") {
-    text = t("detail.nextStep.daHoanTat"); cls = "bg-green-100 text-green-800";
-  } else if (kn.trang_thai === "Huy") {
-    text = kn.ly_do_huy ? t("detail.nextStep.daHuyWithReason", { reason: kn.ly_do_huy }) : t("detail.nextStep.daHuy"); cls = "bg-gray-200 text-ink-soft";
-  } else if (kn.trang_thai === "Cho tiep nhan") {
-    text = t("detail.nextStep.cskhTiepNhan"); cls = "bg-red-100 text-red-800";
-  }
-  return <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${cls}`}>{text}</span>;
-}
-
-function FlagBadge({ value }: { value: string | null | undefined }) {
-  const { t } = useTranslation();
-  if (value === "Co do") return <span className="rounded-lg bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{t("detail.flag.coDo")}</span>;
-  if (value === "Co vang") return <span className="rounded-lg bg-amber-500 px-2 py-0.5 text-xs font-bold text-white">{t("detail.flag.coVang")}</span>;
-  return null;
-}
-
-function CamCoButtons({ kn, canEdit, onSaved }: { kn: KhieuNai; canEdit: boolean; onSaved: () => void }) {
-  const { t } = useTranslation();
-  const { showToast } = useToast();
-  const m = useMutation({
-    mutationFn: (v: string) => api.patch(`/khieu-nai/${kn.id}`, { cam_co: v }),
-    onSuccess: (_d, v) => {
-      showToast(v === "Khong co" ? t("detail.camCo.toastBoCo") : t("detail.camCo.toastCamCo"), "success");
-      onSaved();
-    },
-    onError: (e) => showToast(e instanceof ApiError ? t("detail.camCo.toastErrorCode", { code: e.code }) : t("detail.camCo.toastErrorDefault"), "error"),
-  });
-  const cur = kn.cam_co ?? "Khong co";
-  if (!canEdit) return <FlagBadge value={cur} />;
-
-  const base = "rounded-lg px-2 py-0.5 text-xs font-semibold ring-1 ring-inset transition-colors disabled:opacity-50";
-  return (
-    <span className="flex items-center gap-1">
-      <span className="text-xs font-medium text-ink-soft">{t("detail.camCo.label")}</span>
-      <button
-        type="button"
-        disabled={m.isPending}
-        onClick={() => m.mutate("Co vang")}
-        className={`${base} ${cur === "Co vang" ? "bg-amber-500 text-white ring-amber-500" : "bg-white text-amber-700 ring-amber-400 hover:bg-amber-50"}`}
-      >
-        {t("detail.camCo.vang")}
-      </button>
-      <button
-        type="button"
-        disabled={m.isPending}
-        onClick={() => m.mutate("Co do")}
-        className={`${base} ${cur === "Co do" ? "bg-red-600 text-white ring-red-600" : "bg-white text-red-700 ring-red-400 hover:bg-red-50"}`}
-      >
-        {t("detail.camCo.do")}
-      </button>
-      {cur !== "Khong co" && (
-        <button
-          type="button"
-          disabled={m.isPending}
-          onClick={() => m.mutate("Khong co")}
-          className={`${base} bg-white text-ink-soft ring-line hover:bg-surface-2`}
-        >
-          {t("detail.camCo.bo")}
-        </button>
-      )}
-    </span>
-  );
-}
-
-type WarnTone = "red" | "amber" | "gray";
-interface WarnItem {
-  tone: WarnTone;
-  content: ReactNode;
-}
-const WARN_BG: Record<WarnTone, string> = {
-  red: "bg-red-50 text-red-900",
-  amber: "bg-amber-50 text-amber-900",
-  gray: "bg-gray-100 text-ink-soft",
-};
-const WARN_BELL_CLS: Record<WarnTone, string> = {
-  red: "bg-red-100 text-red-700 ring-red-300",
-  amber: "bg-amber-100 text-amber-800 ring-amber-300",
-  gray: "bg-gray-100 text-ink-soft ring-line",
-};
-
-// Gop tat ca banner canh bao (cho tiep nhan / chua du dieu kien dong ca / qua han giai trinh /
-// da dong ca) vao 1 icon (!) thu gon tren thanh tieu de - bam moi mo popover xem chi tiet, thay
-// vi de nhieu dai mau chiem het chieu cao header nhu truoc.
-function WarningBell({ warnings }: { warnings: WarnItem[] }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  if (warnings.length === 0) return null;
-  const worst: WarnTone = warnings.some((w) => w.tone === "red")
-    ? "red"
-    : warnings.some((w) => w.tone === "amber")
-      ? "amber"
-      : "gray";
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        title={t("detail.warningBell.title")}
-        className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold ring-1 ring-inset ${WARN_BELL_CLS[worst]}`}
-      >
-        ⚠ {warnings.length}
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full z-40 mt-1 w-[22rem] max-w-[90vw] overflow-hidden rounded-lg border border-line bg-white shadow-lg">
-            {warnings.map((w, i) => (
-              <div key={i} className={`px-3 py-2 text-xs ${i > 0 ? "border-t border-line" : ""} ${WARN_BG[w.tone]}`}>
-                {w.content}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+    <div className="rf">
+      <span className="rf-l">{label}</span>
+      <span className={`rf-v${empty ? " trong" : ""}`}>{empty ? "—" : value}</span>
     </div>
   );
 }
@@ -399,16 +178,16 @@ function MaPhieuBanner({ kn, canSync, onSaved }: { kn: KhieuNai; canSync: boolea
   });
   const lyDo = { SAI: "MA_PHIEU_KHONG_CO", CHO: "MA_PHIEU_CHUA_LEN_LADA", LOI: "MA_PHIEU_LOI" }[kn.ma_phieu_tra_cuu ?? ""] ?? "MA_PHIEU_LOI";
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
-      <span className="font-semibold">⚠ {t("taoNhanh.bannerMaPhieu", { ma: kn.ma_phieu ?? "" })}</span>
-      <span>{t(`taoNhanh.canhBao.${lyDo}`)}</span>
+    <div className="bn red">
+      <span><b>⚠ {t("taoNhanh.bannerMaPhieu", { ma: kn.ma_phieu ?? "" })}</b> {t(`taoNhanh.canhBao.${lyDo}`)}</span>
       {canSync && (
-        <div className="ml-auto flex items-center gap-1.5">
-          <Input className="!w-32 !py-1" value={ma} onChange={(e) => setMa(e.target.value.replace(/\s+/g, "").toUpperCase())} />
-          <Btn size="sm" variant="primary" disabled={!ma || sync.isPending} onClick={() => sync.mutate()}>
+        <>
+          <span className="sp" />
+          <input className="inp inp-sm" style={{ width: 130 }} value={ma} onChange={(e) => setMa(e.target.value.replace(/\s+/g, "").toUpperCase())} />
+          <button type="button" disabled={!ma || sync.isPending} onClick={() => sync.mutate()}>
             {sync.isPending ? t("detail.crm.dangDongBo") : t("taoNhanh.dongBoLai")}
-          </Btn>
-        </div>
+          </button>
+        </>
       )}
     </div>
   );
@@ -417,18 +196,48 @@ function MaPhieuBanner({ kn, canSync, onSaved }: { kn: KhieuNai; canSync: boolea
 type EditKey = "khach" | "log" | "crm" | "doimay" | "loi" | "ql";
 type RightTabKey = "tien-trinh" | "crm" | "doi-may" | "ket-luan";
 
+const CHUA_DG = "Chua danh gia";
+const MUC_DG = (kn: KhieuNai) => [kn.loi_nha_san_xuat, kn.loi_lap_dat, kn.loi_thai_do_ktv, kn.loi_quy_trinh_nskx, kn.ket_luan_khieu_nai ?? CHUA_DG];
+const duDanhGia = (kn: KhieuNai) => MUC_DG(kn).every((v) => v && v !== CHUA_DG);
+const soDaDanhGia = (kn: KhieuNai) => MUC_DG(kn).filter((v) => v && v !== CHUA_DG).length;
+/** "dd/mm hh:mm" (bo nam) cho dai moc / danh sach gon */
+const ngayGon = (s: string | null | undefined) => (s ? fmtVN.dateTime(s).replace(/\/\d{4}/, "") : "");
+const tenNgan = (s: string) => (s.includes("@") ? s.split("@")[0] : s.trim().split(/\s+/).pop() ?? s);
+
+/** v1.091: moc cua luong (C1..C6) ma 1 su kien thuoc ve -> bam moc tren dai luong = loc Tien trinh & lich su */
+function mocCuaLichSu(l: LichSu): number {
+  switch (l.hanh_dong) {
+    case "tao_moi": return 1;
+    case "tiep_nhan": case "phu_trach": return 2;
+    case "danh_gia_loi": return 4;
+    case "danh_gia_ql": case "mo_lai": case "huy": return 6;
+    case "chuyen_trang_thai": return l.gia_tri_moi === "Cho chot ket thuc" ? 5 : l.gia_tri_moi === "Da ket thuc" ? 6 : 3;
+    default: return 3;
+  }
+}
+
+/**
+ * v1.091 GIAO DIEN APPLE - MAN CHI TIET = TRANG TRONG COT 3 (giong demo da duyet, khong con popup 95%):
+ * thanh tren (‹ quay lai · ma ca · ‹ › chuyen ca) · bang canh bao .bn · the dau (ma, trang thai, muc do, phu trach Nhan/Go,
+ * "▾ Xem chi tiet") + dai luong C1..C6 (ngay, nguoi, nhan Han GT / so loi; bam moc = loc tien trinh) · 2 cot .dtl:
+ * trai "Thong tin dau vao" (.box nhan trai - gia tri phai), phai 4 tab .seg · ThanhViec ghim day theo BUOC hien tai.
+ * Moi quyen / API / dieu kien giu nguyen nhu ban popup cu.
+ */
 export function KhieuNaiDetail({
   id,
   user,
   onClose,
   onChanged,
   onNavigate,
+  dsId,
 }: {
   id: string;
   user: AppUser;
   onClose: () => void;
   onChanged: () => void;
   onNavigate?: (id: string) => void;
+  /** danh sach ma ca dang xem (theo thu tu bang) -> ‹ › chuyen ca truoc / sau */
+  dsId?: string[];
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -436,6 +245,10 @@ export function KhieuNaiDetail({
   const nameOf = useNameMap();
   const [editing, setEditing] = useState<EditKey | null>(null);
   const [rightTab, setRightTab] = useState<RightTabKey>("tien-trinh");
+  const [xemCt, setXemCt] = useState(false);
+  const [locMoc, setLocMoc] = useState<number | null>(null);
+  const [tam, setTam] = useState<null | "co" | "molai">(null);
+  useEffect(() => { setLocMoc(null); setXemCt(false); setEditing(null); setTam(null); }, [id]);
 
   const detail = useQuery({
     queryKey: ["khieu-nai", id],
@@ -450,9 +263,37 @@ export function KhieuNaiDetail({
     invalidate();
     setEditing(null);
   };
+  const baoLoi = (m: string) => showToast(m, "error");
 
-  if (detail.isLoading) return <p className="p-8 text-center text-sm text-ink-soft">{t("detail.loading")}</p>;
-  if (detail.isError || !detail.data) return <p className="p-8 text-center text-sm text-red-600">{t("detail.loadError")}</p>;
+  const kn0 = detail.data?.khieuNai;
+  const viTri = dsId ? dsId.indexOf(id) : -1;
+  const sang = (d: number) => {
+    const j = viTri + d;
+    if (!dsId || !onNavigate || viTri < 0 || j < 0 || j >= dsId.length) { showToast(t("gd.ct.hetDs"), "info"); return; }
+    onNavigate(dsId[j]);
+  };
+  const coSang = !!dsId && dsId.length > 1 && !!onNavigate;
+  useThanhTren({
+    tieuDe: kn0?.id ?? id,
+    phu: kn0 ? [kn0.ten_khach, STATUS_LABEL[kn0.trang_thai] ?? kn0.trang_thai].filter(Boolean).join(" · ") : undefined,
+    back: onClose,
+    truoc: coSang ? (
+      <span style={{ display: "flex", gap: 2 }}>
+        <button className="icb" title={t("gd.ct.caTruoc")} onClick={() => sang(-1)}>‹</button>
+        <button className="icb" title={t("gd.ct.caSau")} onClick={() => sang(1)}>›</button>
+      </span>
+    ) : undefined,
+  }, [id, kn0?.id, kn0?.ten_khach, kn0?.trang_thai, viTri, coSang]);
+
+  const hd = useHanhDong(kn0, user, invalidate, baoLoi);
+  const tiepNhan = useMutation({
+    mutationFn: () => api.post<{ khieuNai: KhieuNai }>(`/khieu-nai/${id}/tiep-nhan`),
+    onSuccess: () => { showToast(t("gd.ct.daTiepNhan"), "success"); invalidate(); },
+    onError: (e) => baoLoi(e instanceof ApiError ? t("detail.tiepNhan.failedCode", { code: e.code }) : t("detail.tiepNhan.failedDefault")),
+  });
+
+  if (detail.isLoading) return <div className="gd-p"><div className="card"><div className="empty">{t("detail.loading")}</div></div></div>;
+  if (detail.isError || !detail.data) return <div className="gd-p"><div className="card"><div className="empty" style={{ color: "var(--coral-600)" }}>{t("detail.loadError")}</div></div></div>;
 
   const kn = detail.data.khieuNai;
   const tienTrinh = detail.data.tienTrinh;
@@ -463,16 +304,14 @@ export function KhieuNaiDetail({
   const giaiTrinhDeadline = detail.data.giaiTrinhDeadline?.deadline;
 
   const isClosed = kn.trang_thai === "Da ket thuc";
+  const isHuy = kn.trang_thai === "Huy";
   const chuaTiepNhan = kn.trang_thai === "Cho tiep nhan";
   // TN CSKH/QL duoc mo rong full quyen nhu CSKH tu 2026-09 (danh gia + dong ca + tiep nhan) - xem
   // backend/src/routes/khieuNai.ts (PATCH /:id allowed-fields, POST /:id/tiep-nhan requireRole).
   const isCskh =
     ["CSKH", "TN CSKH", "QL", "Admin"].includes(user.vai_tro ?? "") && !isClosed && !overdue && !chuaTiepNhan;
   const isQl = (user.vai_tro === "QL" || user.vai_tro === "Admin") && !isClosed && !overdue && !chuaTiepNhan;
-  // Sua thong tin don goc (CSKH_FIELDS: ten khach, SDT, dia chi, model...) KHONG bi khoa "qua han
-  // giai trinh" - khoa do chi ap dung cho danh gia loi/QL (xem backend PATCH /:id, touchesEvaluation).
-  // Cho phep CSKH/TN CSKH sua truoc khi don duoc chot ket thuc du dang qua han giai trinh (yeu cau ra
-  // soat 2026-09-21) - dung rieng bien nay cho nut "Sua" o Thong tin dau vao, KHONG dung isCskh.
+  // Sua thong tin don goc KHONG bi khoa "qua han giai trinh" (xem backend PATCH /:id, touchesEvaluation).
   const canEditThongTin =
     ["CSKH", "TN CSKH", "QL", "Admin"].includes(user.vai_tro ?? "") && !isClosed && !chuaTiepNhan;
   const canDanhGia4Loi = isCskh;
@@ -483,9 +322,7 @@ export function KhieuNaiDetail({
   const canPhuTrach =
     ["CSKH", "NV Sale", "Tổng đài viên", "TN CSKH", "QL", "Admin"].includes(user.vai_tro ?? "") && !isClosed && !chuaTiepNhan && !laCaNguoiKhacChiXem;
   const canTiepNhan = ["CSKH", "TN CSKH", "QL", "Admin"].includes(user.vai_tro ?? "") && chuaTiepNhan;
-  // Anh/video dinh kem: nguoi tao (thuong la NV Sale/Tong dai vien bao ca hien truong - 2 vai tro
-  // nay KHONG co quyen sua gi khac sau khi tao, xem canEditThongTin o tren) + CSKH/TN CSKH/QL/Admin.
-  const canDinhKem = (kn.nguoi_tao === user.email || ["CSKH", "TN CSKH", "QL", "Admin"].includes(user.vai_tro ?? "")) && kn.trang_thai !== "Huy" && !isClosed;
+  const canDinhKem = (kn.nguoi_tao === user.email || ["CSKH", "TN CSKH", "QL", "Admin"].includes(user.vai_tro ?? "")) && !isHuy && !isClosed;
 
   const copyId = () => {
     navigator.clipboard?.writeText(kn.id).then(
@@ -496,10 +333,7 @@ export function KhieuNaiDetail({
 
   const checklist = dongCaChecklist(t, kn);
   const dongCaBlocked =
-    (user.vai_tro === "TN CSKH" || user.vai_tro === "Admin") &&
-    kn.trang_thai === "Dang xu ly" &&
-    !checklist.every((c) => c.ok);
-  // Số lượng dữ liệu mỗi tab bên phải (item 4) — chỉ hiện badge khi > 0, giống phong cách tab dvbh.
+    (user.vai_tro === "TN CSKH" || user.vai_tro === "Admin") && kn.trang_thai === "Dang xu ly" && !checklist.every((c) => c.ok);
   const giaiTrinhDvbhCount = giaiTrinhDvbhEvents(t, kn).length;
   const tabCounts: Record<RightTabKey, number> = {
     "tien-trinh": tienTrinh.length + lichSu.length,
@@ -509,320 +343,213 @@ export function KhieuNaiDetail({
       kn.ngay_ghi_nhan_doi_may, kn.ket_qua_doi_may,
       kn.cam_co && kn.cam_co !== "Khong co" ? kn.cam_co : null,
     ].filter(Boolean).length,
-    "ket-luan": [
-      kn.loi_nha_san_xuat, kn.loi_lap_dat, kn.loi_thai_do_ktv, kn.loi_quy_trinh_nskx,
-    ].filter((v) => v && v !== "Chua danh gia").length
-      + (kn.ket_luan_khieu_nai && kn.ket_luan_khieu_nai !== "Chua danh gia" ? 1 : 0)
-      + (kn.danh_gia_ql ? 1 : 0),
+    "ket-luan": soDaDanhGia(kn) + (kn.danh_gia_ql ? 1 : 0),
   };
-  const rightTabs: TabItem[] = [
-    { key: "tien-trinh", label: t("detail.zone.tienTrinhLichSu"), count: tabCounts["tien-trinh"] },
-    { key: "crm", label: t("detail.zone.dongBoCrm"), count: tabCounts.crm },
-    { key: "doi-may", label: t("detail.zone.thongTinKhac"), count: tabCounts["doi-may"] },
-    { key: "ket-luan", label: t("detail.zone.ketLuanDanhGia"), count: tabCounts["ket-luan"] },
+  const rightTabs: { key: RightTabKey; label: string }[] = [
+    { key: "tien-trinh", label: t("detail.zone.tienTrinhLichSu") },
+    { key: "crm", label: t("detail.zone.dongBoCrm") },
+    { key: "doi-may", label: t("detail.zone.thongTinKhac") },
+    { key: "ket-luan", label: t("detail.zone.ketLuanDanhGia") },
   ];
 
-  // Kết quả ngắn gọn cho tiêu đề
-  const ketLuanDone = kn.ket_luan_khieu_nai && kn.ket_luan_khieu_nai !== "Chua danh gia";
-  const ketQua =
-    kn.trang_thai === "Huy"
-      ? kn.ly_do_huy
-        ? t("detail.header.ketQuaHuyWithReason", { reason: kn.ly_do_huy })
-        : t("detail.header.ketQuaHuyNoReason")
-      : kn.ket_qua_crm
-        ? kn.ket_qua_crm
-        : ketLuanDone
-          ? t("detail.header.ketQuaKetLuan", { value: translateDanhGia(kn.ket_luan_khieu_nai) })
-          : t("detail.header.ketQuaChuaCo");
+  const ketLuanDone = kn.ket_luan_khieu_nai && kn.ket_luan_khieu_nai !== CHUA_DG;
+  const ketQua = isHuy
+    ? kn.ly_do_huy ? t("detail.header.ketQuaHuyWithReason", { reason: kn.ly_do_huy }) : t("detail.header.ketQuaHuyNoReason")
+    : kn.ket_qua_crm
+      ? kn.ket_qua_crm
+      : ketLuanDone
+        ? t("detail.header.ketQuaKetLuan", { value: translateDanhGia(kn.ket_luan_khieu_nai) })
+        : t("detail.header.ketQuaChuaCo");
   const tocDo = fmtVN.gioXuLy(kn.ngay_tiep_nhan, isClosed ? kn.ngay_ket_thuc : null);
-  const severityBg = MUC_DO_BG[mucDoTone(kn.muc_do)];
-  const flagBorder = camCoBorderClass(kn.cam_co);
+  const suKien = dungSuKien(t, nameOf, tienTrinh, lichSu);
 
-  // Item: gop toan bo banner canh bao vao WarningBell (icon !) thu gon tren tieu de, thay vi de
-  // nhieu dai mau rieng chiem het chieu cao header nhu truoc.
-  const warnings: WarnItem[] = [];
-  if (chuaTiepNhan) {
-    // Nut "Tiep nhan" thuc su nam luon ngoai tieu de (ml-auto, canh ActionBar - xem ben duoi) de de
-    // thay hon thay vi chi hien sau khi bam mo WarningBell; o day chi giu dong thong tin ly do khoa.
-    warnings.push({
-      tone: "red",
-      content: (
+  // ---------- bang canh bao (.bn) - thay icon ⚠ thu gon cu: hien thang nhu demo ----------
+  const bns: ReactNode[] = [];
+  if (kn.cam_co === "Co do" || kn.cam_co === "Co vang")
+    bns.push(<div key="co" className={`bn${kn.cam_co === "Co do" ? " red" : ""}`}><b>⚑ {kn.cam_co === "Co do" ? t("detail.flag.coDo") : t("detail.flag.coVang")}</b><span>{t("gd.ct.coMoTa")}</span></div>);
+  if (chuaTiepNhan)
+    bns.push(
+      <div key="tn" className="bn">
+        <span><b>{t("detail.warnings.choTiepNhanBold")}</b>{t("detail.warnings.choTiepNhanPost")}{!canTiepNhan && <i>{t("detail.warnings.dangChoTiepNhan")}</i>}</span>
+      </div>,
+    );
+  if (overdue && !isClosed)
+    bns.push(
+      <div key="qh" className="bn red">
         <span>
-          <span className="font-semibold">{t("detail.warnings.choTiepNhanBold")}</span>{t("detail.warnings.choTiepNhanPost")}
-          {!canTiepNhan && <span className="italic text-red-800">{t("detail.warnings.dangChoTiepNhan")}</span>}
+          <b>{t("detail.warnings.quaHanBold")}</b>
+          {giaiTrinhDeadline && <span>{t("detail.warnings.quaHanMoc", { date: fmtVN.dateTime(giaiTrinhDeadline) })}</span>}{t("detail.warnings.quaHanPre")}
+          <b>{t("detail.warnings.quaHanGhiChuBold")}</b>{t("detail.warnings.quaHanMid1")}
+          <b>{t("detail.warnings.quaHanNoiDungBold")}</b>{t("detail.warnings.quaHanMid2")}<b>{t("detail.warnings.quaHanLyDoBold")}</b>{t("detail.warnings.quaHanPost")}
         </span>
-      ),
-    });
-  }
-  if (dongCaBlocked) {
-    warnings.push({
-      tone: "amber",
-      content: (
-        <>
-          <span className="font-semibold">{t("detail.warnings.chuaDuDieuKienBold")}</span>{" "}
+      </div>,
+    );
+  if (dongCaBlocked)
+    bns.push(
+      <div key="dk" className="bn">
+        <span>
+          <b>{t("detail.warnings.chuaDuDieuKienBold")}</b>{" "}
           {checklist.map((c) => (
-            <span key={c.label} className={`mr-2 inline-block ${c.ok ? "text-green-700" : "font-medium"}`}>
+            <span key={c.label} style={{ marginRight: 10, display: "inline-block", fontWeight: c.ok ? 400 : 600, color: c.ok ? "var(--teal-600)" : undefined }}>
               {c.ok ? "✓" : "✗"} {c.label}
             </span>
           ))}
-        </>
-      ),
-    });
-  }
-  if (overdue && !isClosed) {
-    warnings.push({
-      tone: "red",
-      content: (
-        <>
-          <span className="font-semibold">{t("detail.warnings.quaHanBold")}</span>
-          {giaiTrinhDeadline && <span>{t("detail.warnings.quaHanMoc", { date: fmtVN.dateTime(giaiTrinhDeadline) })}</span>}{t("detail.warnings.quaHanPre")}
-          <span className="font-semibold">{t("detail.warnings.quaHanGhiChuBold")}</span>{t("detail.warnings.quaHanMid1")}
-          <span className="font-semibold">{t("detail.warnings.quaHanNoiDungBold")}</span>{t("detail.warnings.quaHanMid2")}<span className="font-semibold">{t("detail.warnings.quaHanLyDoBold")}</span>{t("detail.warnings.quaHanPost")}
-        </>
-      ),
-    });
-  }
-  if (isClosed) {
-    warnings.push({
-      tone: "gray",
-      content: (
-        <div className="flex items-center justify-between gap-2">
-          <span>{t("detail.warnings.daKetThuc")}</span>
-          {user.vai_tro === "Admin" && <MoLaiButton id={id} onDone={invalidate} onError={(m) => showToast(m, "error")} />}
-        </div>
-      ),
-    });
-  }
+        </span>
+      </div>,
+    );
+  if (kn.ma_phieu && kn.ma_phieu_tra_cuu !== "OK" && !isHuy && !isClosed)
+    bns.push(<MaPhieuBanner key="mp" kn={kn} canSync={!laCaNguoiKhacChiXem} onSaved={invalidate} />);
+  if (choPhanLoai(kn) && !isHuy && !isClosed)
+    bns.push(
+      <div key="pl" className="bn tim">
+        <span><b>⚠ {t("taoNhanh.bannerChoDanhGia")}</b></span><span className="sp" />
+        {canEditThongTin && <button type="button" onClick={() => setEditing("khach")}>{t("taoNhanh.phanLoaiNgay")}</button>}
+      </div>,
+    );
+  if (isClosed) bns.push(<div key="kt" className="bn xam">{t("detail.warnings.daKetThuc")}</div>);
+  if (isHuy) bns.push(<div key="huy" className="bn xam"><span><b>{t("gd.ct.daHuy")}:</b> {kn.ly_do_huy ?? "—"}</span></div>);
+  if (laCaNguoiKhacChiXem && !isClosed && !isHuy) bns.push(<div key="cx" className="bn xam">{t("gd.ct.chiXemCa")}</div>);
+
+  // ---------- thanh viec ghim day: buoc hien tai + 1 nut chinh + thao tac phu ----------
+  type Viec = ViecPhu & { k: string };
+  const phu: Viec[] = [];
+  if (canThemTienTrinh) phu.push({ k: "log", label: t("gd.ct.ghiChu"), onClick: () => setEditing("log") });
+  if (canDanhGia4Loi) phu.push({ k: "loi", label: t("detail.actions.danhGiaLoi"), onClick: () => setEditing("loi") });
+  if (isQl) phu.push({ k: "ql", label: t("detail.actions.danhGiaQl"), onClick: () => setEditing("ql") });
+  if (hd.canDongCa) phu.push({ k: "dong", label: t("detail.action.dongCa"), onClick: hd.dongCa, title: !hd.dongCaReady ? t("detail.action.dongCaTitle") : undefined });
+  if (hd.canChot) phu.push({ k: "chot", label: t("detail.action.chot"), onClick: hd.moChot, title: !hd.chotReady ? t("detail.action.chotTitle") : undefined });
+  if (canXuLyDoiMay) phu.push({ k: "co", label: t("gd.ct.camCo"), onClick: () => setTam("co") });
+  if (canEditThongTin) phu.push({ k: "khach", label: t("gd.ct.suaThongTin"), onClick: () => setEditing("khach") });
+  if (canXuLyDoiMay) phu.push({ k: "doimay", label: t("detail.zone.thongTinKhac"), onClick: () => setEditing("doimay") });
+  if (isCskh) phu.push({ k: "crm", label: t("detail.actions.suaIdCrm"), onClick: () => setEditing("crm") });
+  if (hd.canHuy) phu.push({ k: "huy", label: t("detail.action.huyPhanAnh"), onClick: hd.moHuy, nguyHiem: true });
+  if (coSang) phu.push({ k: "truoc", label: t("gd.ct.caTruoc"), onClick: () => sang(-1) }, { k: "sau", label: t("gd.ct.caSau"), onClick: () => sang(1) });
+
+  const xemTab = (k: RightTabKey) => () => setRightTab(k);
+  const gioCho = Math.max(0, Math.round((Date.now() - parseVnNaive(kn.ngay_tiep_nhan)) / 3_600_000));
+  const vai = user.vai_tro ?? "";
+  let buoc: { b: string; vai: string; msg: string; k: string; label: string; onClick: () => void };
+  if (chuaTiepNhan)
+    buoc = canTiepNhan
+      ? { b: t("gd.ct.buoc.tiepNhan"), vai: "CSKH / TN CSKH / QL", msg: t("gd.ct.msg.tiepNhan", { h: gioCho }), k: "tn", label: t("gd.ct.nut.tiepNhan"), onClick: () => tiepNhan.mutate() }
+      : { b: t("gd.ct.buoc.tiepNhan"), vai: "CSKH", msg: t("detail.warnings.dangChoTiepNhan"), k: "xem", label: t("gd.ct.nut.xemTienTrinh"), onClick: xemTab("tien-trinh") };
+  else if (kn.trang_thai === "Dang xu ly") {
+    if (overdue && canThemTienTrinh) buoc = { b: t("gd.ct.buoc.giaiTrinh"), vai: t("gd.ct.phuTrach"), msg: t("gd.ct.msg.giaiTrinh"), k: "log", label: t("gd.ct.nut.ghiChuGiaiTrinh"), onClick: () => setEditing("log") };
+    else if (choPhanLoai(kn) && canEditThongTin) buoc = { b: t("gd.ct.buoc.phanLoai"), vai: "CSKH", msg: t("gd.ct.msg.phanLoai"), k: "khach", label: t("taoNhanh.phanLoaiNgay"), onClick: () => setEditing("khach") };
+    else if (!duDanhGia(kn) && canDanhGia4Loi) buoc = { b: t("gd.ct.buoc.danhGia"), vai: "CSKH", msg: t("gd.ct.msg.danhGia", { n: soDaDanhGia(kn) }), k: "loi", label: t("detail.actions.danhGiaLoi"), onClick: () => setEditing("loi") };
+    else if (duDanhGia(kn) && hd.canChot && vai !== "Admin") buoc = { b: t("gd.ct.buoc.chotThang"), vai: "QL", msg: t("gd.ct.msg.chotThang"), k: "chot", label: t("detail.action.chot"), onClick: hd.moChot };
+    else if (duDanhGia(kn) && hd.canDongCa) buoc = { b: t("gd.ct.buoc.dongCa"), vai: "TN CSKH", msg: t("gd.ct.msg.dongCa"), k: "dong", label: t("detail.action.dongCa"), onClick: hd.dongCa };
+    else if (duDanhGia(kn)) buoc = { b: t("gd.ct.buoc.choDongCa"), vai: "TN CSKH", msg: t("gd.ct.msg.choDongCa"), k: canThemTienTrinh ? "log" : "xem", label: canThemTienTrinh ? t("gd.ct.ghiChu") : t("gd.ct.nut.xemTienTrinh"), onClick: canThemTienTrinh ? () => setEditing("log") : xemTab("tien-trinh") };
+    else buoc = { b: t("gd.ct.buoc.danhGia"), vai: "CSKH", msg: t("gd.ct.msg.danhGia", { n: soDaDanhGia(kn) }), k: "xem", label: t("gd.ct.nut.xemKetLuan"), onClick: xemTab("ket-luan") };
+  } else if (kn.trang_thai === "Cho chot ket thuc")
+    buoc = hd.canChot
+      ? kn.danh_gia_ql
+        ? { b: t("gd.ct.buoc.chot"), vai: "QL", msg: t("gd.ct.msg.sanSangChot", { v: kn.danh_gia_ql }), k: "chot", label: t("gd.ct.nut.chotKetThuc"), onClick: hd.moChot }
+        : { b: t("gd.ct.buoc.chot"), vai: "QL", msg: t("gd.ct.msg.canDgQl"), k: "ql", label: t("detail.actions.danhGiaQl"), onClick: () => setEditing("ql") }
+      : { b: t("gd.ct.buoc.choQl"), vai: "QL", msg: t("gd.ct.msg.choQl"), k: "xem", label: t("gd.ct.nut.xemKetLuan"), onClick: xemTab("ket-luan") };
+  else if (isClosed)
+    buoc = vai === "Admin"
+      ? { b: t("gd.ct.buoc.daKetThuc"), vai: "Admin", msg: t("gd.ct.msg.daChot", { d: fmtVN.dateTime(kn.ngay_ket_thuc), ai: nameOf(kn.nguoi_ket_thuc) }), k: "molai", label: t("detail.moLai.button"), onClick: () => setTam("molai") }
+      : { b: t("gd.ct.buoc.daKetThuc"), vai: t("gd.ct.xong"), msg: t("gd.ct.msg.daChot", { d: fmtVN.dateTime(kn.ngay_ket_thuc), ai: nameOf(kn.nguoi_ket_thuc) }), k: "xem", label: t("gd.ct.nut.xemKetLuan"), onClick: xemTab("ket-luan") };
+  else buoc = { b: t("gd.ct.buoc.daHuy"), vai: t("gd.ct.xong"), msg: kn.ly_do_huy ?? "", k: "xem", label: t("gd.ct.nut.xemLichSu"), onClick: xemTab("tien-trinh") };
+
+  const fhead = (tieuDe: string, nut?: ReactNode) => (
+    <div className="fhead" style={{ marginBottom: 10 }}><b style={{ flex: 1, fontSize: 14.5 }}>{tieuDe}</b>{nut}</div>
+  );
 
   return (
-    <div className={`flex h-full min-h-0 flex-col overflow-hidden rounded-lg ${severityBg} ${flagBorder}`}>
-      {/* ===== TIÊU ĐỀ: trạng thái · kết quả · tốc độ · nút xử lý ===== */}
-      <div className="shrink-0 border-b border-line-strong bg-surface">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
-          <StatusBadge trangThai={kn.trang_thai} />
-          <FlagBadge value={kn.cam_co} />
-          <button
-            type="button"
-            onClick={copyId}
-            className="rounded border border-line px-2 py-0.5 font-mono text-xs text-ink-soft hover:bg-surface-2"
-            title={t("detail.header.copyIdTitle")}
-          >
-            {kn.id} ⧉
-          </button>
-          <span className="text-sm">
-            <span className="text-ink-soft">{t("detail.header.ketQuaLabel")}</span>
-            <span className="font-semibold text-ink">{ketQua}</span>
-          </span>
-          <LoiIcons r={kn} size="md" />
-          <span className="text-sm">
-            <span className="text-ink-soft">{t("detail.header.tocDoLabel")}</span>
-            <span className="font-semibold text-ink">{tocDo}</span>
-          </span>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <WarningBell warnings={warnings} />
-            {canTiepNhan && <TiepNhanButton id={id} onDone={invalidate} onError={(m) => showToast(m, "error")} />}
-            <ActionBar kn={kn} user={user} onDone={invalidate} onError={(m) => showToast(m, "error")} />
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("detail.header.close")}
-              className="rounded p-1 text-ink-soft hover:bg-accent-soft hover:text-ink"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+    <div className="gd-p trang">
+      {bns.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{bns}</div>}
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line px-3 py-1.5 text-xs">
-          <NextStepChip kn={kn} />
+      {/* ===== THE DAU: ma · trang thai · muc do · phu trach · dai luong C1..C6 ===== */}
+      <div className="card" style={{ padding: "16px 18px 12px" }}>
+        <div className="fhead">
+          <h3 style={{ margin: 0 }}><span className="mono">{kn.id}</span></h3>
+          <button type="button" className="lnk" style={{ padding: "4px 6px" }} onClick={copyId} title={t("detail.header.copyIdTitle")}>⧉</button>
+          <StatusBadge trangThai={kn.trang_thai} />
+          <MucDoBadge v={kn.muc_do} />
+          {(kn.cam_co === "Co do" || kn.cam_co === "Co vang") && <span className={`co ${kn.cam_co === "Co do" ? "do" : "vang"}`}>⚑</span>}
+          <LoiIcons r={kn} size="md" />
+          <div className="sp" />
+          <span className="muted dt-only" style={{ fontSize: 12.5 }}>
+            {t("detail.header.ketQuaLabel")}<b style={{ color: "var(--ink)" }}>{ketQua}</b> · {t("detail.header.tocDoLabel")}<b style={{ color: "var(--ink)" }}>{tocDo}</b>
+          </span>
           <NguoiPhuTrachInline kn={kn} user={user} canEdit={canPhuTrach} onSaved={invalidate} nameOf={nameOf} />
-          <span className="text-ink-soft">{t("detail.header.tiepNhanAt", { date: fmtVN.dateTime(kn.ngay_tiep_nhan) })}</span>
-          <span className="text-ink-soft">{t("detail.header.capNhatAt", { date: fmtVN.relative(kn.ngay_thay_doi) })}</span>
-          <div className="ml-auto">
-            <CamCoButtons kn={kn} canEdit={canXuLyDoiMay} onSaved={invalidate} />
-          </div>
+          <button type="button" className="lnk" onClick={() => setXemCt((v) => !v)}>{xemCt ? t("gd.ct.thuGon") : t("gd.ct.xemChiTiet")}</button>
+        </div>
+        <LuongXuLy
+          kn={kn} lichSu={lichSu} soGhiChu={tienTrinh.length} han={giaiTrinhDeadline} quaHan={overdue} nameOf={nameOf}
+          loc={locMoc} onLoc={(i) => { setLocMoc(locMoc === i ? null : i); setRightTab("tien-trinh"); }}
+        />
+        <div className={`vdetail${xemCt ? " open" : ""}`}>
+          <ul className="vlist">
+            {[...suKien].reverse().map((e) => (
+              <li key={e.key}><b>{e.badge}</b><span className="tnum">{e.time}</span><span style={{ gridColumn: "span 3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[e.actor, e.summary.replace(/\n/g, " · ")].filter(Boolean).join(" — ")}</span></li>
+            ))}
+          </ul>
         </div>
       </div>
 
-      <LuongXuLy kn={kn} />
+      {/* ===== 2 COT: trai thong tin dau vao · phai 4 tab ===== */}
+      <div className="dtl">
+        <div className="card">
+          <h3>{t("detail.zone.thongTinDauVao")}<span className="sp" />{canEditThongTin && <button type="button" className="btn sm" onClick={() => setEditing("khach")}>{t("detail.actions.sua")}</button>}</h3>
+          <CustomerInfoSection kn={kn} editable={false} onSaved={invalidate} />
+          <label className="fl" style={{ marginTop: 4 }}>{t("detail.zone.anhVideoCount", { n: dinhKem.length })}</label>
+          <DinhKemSection khieuNaiId={id} items={dinhKem} canEdit={canDinhKem} onSaved={invalidate} />
+          {related.length > 0 && <RelatedList items={related} onNavigate={onNavigate} />}
+        </div>
 
-      {kn.ma_phieu && kn.ma_phieu_tra_cuu !== "OK" && kn.trang_thai !== "Huy" && !isClosed && (
-        <MaPhieuBanner kn={kn} canSync={!laCaNguoiKhacChiXem} onSaved={invalidate} />
-      )}
-      {choPhanLoai(kn) && kn.trang_thai !== "Huy" && !isClosed && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <span className="font-semibold">⚠ {t("taoNhanh.bannerChoDanhGia")}</span>
-          {canEditThongTin && (
-            <Btn size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing("khach")}>{t("taoNhanh.phanLoaiNgay")}</Btn>
+        <div className="card">
+          <div className="seg" style={{ display: "flex", overflowX: "auto", marginBottom: 14 }}>
+            {rightTabs.map((tb) => (
+              <button key={tb.key} type="button" className={rightTab === tb.key ? "on" : ""} style={{ flex: 1 }} onClick={() => setRightTab(tb.key)}>
+                {tb.label} <span className="muted">{tabCounts[tb.key]}</span>
+              </button>
+            ))}
+          </div>
+
+          {rightTab === "tien-trinh" && (
+            <>
+              {fhead(t("detail.zone.tienTrinhLichSu"), <>
+                {locMoc !== null && <button type="button" className="chip-x" onClick={() => setLocMoc(null)}>{t("gd.ct.locMoc", { m: `C${locMoc}` })} ×</button>}
+                {canThemTienTrinh && <button type="button" className="btn sm pri" onClick={() => setEditing("log")}>{t("gd.ct.ghiChu")}</button>}
+              </>)}
+              <TienTrinhSection id={id} items={tienTrinh} lichSu={lichSu} canThem={false} onSaved={invalidate} loc={locMoc} />
+            </>
+          )}
+          {rightTab === "crm" && (
+            <>
+              {fhead(t("detail.zone.dongBoCrm"), isCskh && <button type="button" className="btn sm" onClick={() => setEditing("crm")}>{t("detail.actions.suaIdCrm")}</button>)}
+              <div className="dsd"><CrmSection kn={kn} user={user} onSaved={invalidate} forceEditable={false} /></div>
+            </>
+          )}
+          {rightTab === "doi-may" && (
+            <>
+              {fhead(t("detail.zone.thongTinKhac"), canXuLyDoiMay && <button type="button" className="btn sm" onClick={() => setEditing("doimay")}>{t("detail.actions.sua")}</button>)}
+              <div className="dsd"><DoiMaySection kn={kn} editable={false} onSaved={invalidate} /></div>
+            </>
+          )}
+          {rightTab === "ket-luan" && (
+            <>
+              {fhead(t("detail.zone.nguyenNhanLoi"), canDanhGia4Loi && <button type="button" className="btn sm pri" onClick={() => setEditing("loi")}>{t("detail.actions.danhGiaLoi")}</button>)}
+              <div className="dsd" style={{ marginBottom: 16 }}><TnCskhSection kn={kn} editable={false} onSaved={invalidate} /></div>
+              {fhead(t("detail.zone.danhGiaQlDieuKien"), isQl && <button type="button" className="btn sm" onClick={() => setEditing("ql")}>{t("detail.actions.danhGiaQl")}</button>)}
+              <div className="dsd"><QlSection kn={kn} editable={false} onSaved={invalidate} /></div>
+            </>
           )}
         </div>
-      )}
-
-      {/* ===== THÂN: trái = thông tin tiếp nhận cố định, phải = tab chuyển đổi (item 4, học theo dvbh) ===== */}
-      <div className={`min-h-0 flex-1 overflow-y-auto ${severityBg} p-2.5`}>
-        <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(280px,38%)_1fr]">
-          <div className="flex min-w-0 flex-col gap-2">
-            <Zone
-              accent="slate"
-              icon={ICON.doc}
-              title={t("detail.zone.thongTinDauVao")}
-              actions={canEditThongTin && <ZoneBtn onClick={() => setEditing("khach")}>{t("detail.actions.sua")}</ZoneBtn>}
-            >
-              <CustomerInfoSection kn={kn} editable={false} onSaved={invalidate} />
-            </Zone>
-            <Zone accent="green" icon={ICON.media} title={t("detail.zone.anhVideoCount", { n: dinhKem.length })}>
-              <DinhKemSection khieuNaiId={id} items={dinhKem} canEdit={canDinhKem} onSaved={invalidate} />
-            </Zone>
-            {related.length > 0 && <RelatedList items={related} onNavigate={onNavigate} />}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-2">
-            {/* Desktop (lg+): giữ nguyên tab như cũ - nhân viên văn phòng không đổi thói quen thao
-                tác (chốt với người dùng 2026-09-22). Mobile: bỏ tab hẳn, xem khối lg:hidden bên dưới. */}
-            <div className="hidden lg:block">
-              <Tabs tabs={rightTabs} active={rightTab} onChange={(k) => setRightTab(k as RightTabKey)} />
-
-              {rightTab === "tien-trinh" && (
-                <Zone
-                  accent="violet"
-                  icon={ICON.log}
-                  title={t("detail.zone.tienTrinhLichSu")}
-                  actions={canThemTienTrinh && <ZoneBtn onClick={() => setEditing("log")}>{t("detail.actions.themGhiChu")}</ZoneBtn>}
-                >
-                  <TienTrinhSection id={id} items={tienTrinh} lichSu={lichSu} canThem={false} onSaved={invalidate} />
-                </Zone>
-              )}
-
-              {rightTab === "crm" && (
-                <Zone
-                  accent="teal"
-                  icon={ICON.sync}
-                  title={t("detail.zone.dongBoCrm")}
-                  actions={isCskh && <ZoneBtn onClick={() => setEditing("crm")}>{t("detail.actions.suaIdCrm")}</ZoneBtn>}
-                >
-                  <CrmSection kn={kn} user={user} onSaved={invalidate} forceEditable={false} />
-                </Zone>
-              )}
-
-              {rightTab === "doi-may" && (
-                <Zone
-                  accent="amber"
-                  icon={ICON.swap}
-                  title={t("detail.zone.thongTinKhac")}
-                  actions={canXuLyDoiMay && <ZoneBtn onClick={() => setEditing("doimay")}>{t("detail.actions.sua")}</ZoneBtn>}
-                >
-                  <DoiMaySection kn={kn} editable={false} onSaved={invalidate} />
-                </Zone>
-              )}
-
-              {rightTab === "ket-luan" && (
-                <Zone
-                  accent="rose"
-                  icon={ICON.scale}
-                  title={t("detail.zone.ketLuanDanhGia")}
-                  actions={
-                    <>
-                      {canDanhGia4Loi && <ZoneBtn onClick={() => setEditing("loi")}>{t("detail.actions.danhGiaLoi")}</ZoneBtn>}
-                      {isQl && <ZoneBtn onClick={() => setEditing("ql")}>{t("detail.actions.danhGiaQl")}</ZoneBtn>}
-                    </>
-                  }
-                >
-                  <div className="space-y-2">
-                    <div>
-                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">{t("detail.zone.nguyenNhanLoi")}</p>
-                      <TnCskhSection kn={kn} editable={false} onSaved={invalidate} />
-                    </div>
-                    <div className="border-t border-line pt-3">
-                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">{t("detail.zone.danhGiaQlDieuKien")}</p>
-                      <QlSection kn={kn} editable={false} onSaved={invalidate} />
-                    </div>
-                  </div>
-                </Zone>
-              )}
-            </div>
-
-            {/* Mobile (<lg): không dùng tab - xếp dọc cả 4 khối, dùng collapsible sẵn có của Zone
-                (defaultOpen/collapsible) thay vì ẩn/hiện qua lại giữa các tab (2026-09-22). */}
-            <div className="flex flex-col gap-2 lg:hidden">
-              <Zone
-                accent="violet"
-                icon={ICON.log}
-                title={t("detail.zone.tienTrinhLichSu")}
-                collapsible
-                defaultOpen
-                actions={
-                  <>
-                    {tabCounts["tien-trinh"] > 0 && <ZoneCountBadge n={tabCounts["tien-trinh"]} />}
-                    {canThemTienTrinh && <ZoneBtn onClick={() => setEditing("log")}>{t("detail.actions.themGhiChu")}</ZoneBtn>}
-                  </>
-                }
-              >
-                <TienTrinhSection id={id} items={tienTrinh} lichSu={lichSu} canThem={false} onSaved={invalidate} />
-              </Zone>
-
-              <Zone
-                accent="teal"
-                icon={ICON.sync}
-                title={t("detail.zone.dongBoCrm")}
-                collapsible
-                defaultOpen={false}
-                actions={
-                  <>
-                    {tabCounts.crm > 0 && <ZoneCountBadge n={tabCounts.crm} />}
-                    {isCskh && <ZoneBtn onClick={() => setEditing("crm")}>{t("detail.actions.suaIdCrm")}</ZoneBtn>}
-                  </>
-                }
-              >
-                <CrmSection kn={kn} user={user} onSaved={invalidate} forceEditable={false} />
-              </Zone>
-
-              <Zone
-                accent="amber"
-                icon={ICON.swap}
-                title={t("detail.zone.thongTinKhac")}
-                collapsible
-                defaultOpen={false}
-                actions={
-                  <>
-                    {tabCounts["doi-may"] > 0 && <ZoneCountBadge n={tabCounts["doi-may"]} />}
-                    {canXuLyDoiMay && <ZoneBtn onClick={() => setEditing("doimay")}>{t("detail.actions.sua")}</ZoneBtn>}
-                  </>
-                }
-              >
-                <DoiMaySection kn={kn} editable={false} onSaved={invalidate} />
-              </Zone>
-
-              <Zone
-                accent="rose"
-                icon={ICON.scale}
-                title={t("detail.zone.ketLuanDanhGia")}
-                collapsible
-                defaultOpen
-                actions={
-                  <>
-                    {tabCounts["ket-luan"] > 0 && <ZoneCountBadge n={tabCounts["ket-luan"]} />}
-                    {canDanhGia4Loi && <ZoneBtn onClick={() => setEditing("loi")}>{t("detail.actions.danhGiaLoi")}</ZoneBtn>}
-                    {isQl && <ZoneBtn onClick={() => setEditing("ql")}>{t("detail.actions.danhGiaQl")}</ZoneBtn>}
-                  </>
-                }
-              >
-                <div className="space-y-2">
-                  <div>
-                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">{t("detail.zone.nguyenNhanLoi")}</p>
-                    <TnCskhSection kn={kn} editable={false} onSaved={invalidate} />
-                  </div>
-                  <div className="border-t border-line pt-3">
-                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">{t("detail.zone.danhGiaQlDieuKien")}</p>
-                    <QlSection kn={kn} editable={false} onSaved={invalidate} />
-                  </div>
-                </div>
-              </Zone>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* ===== POPUP NHẬP LIỆU RIÊNG TỪNG MỤC ===== */}
+      <ThanhViec
+        buoc={buoc.b}
+        vaiTro={buoc.vai}
+        moTa={buoc.msg}
+        chinh={{ label: <>{buoc.label} ›</>, onClick: buoc.onClick, tat: buoc.k === "tn" && tiepNhan.isPending }}
+        phu={phu.filter((x) => x.k !== buoc.k)}
+      />
+
+      {/* ===== TAM TRUOT NHAP LIEU RIENG TUNG MUC ===== */}
       {editing === "khach" && (
         <EditDialog title={t("detail.editDialog.suaThongTinDauVao")} onClose={() => setEditing(null)}>
           <CustomerInfoSection kn={kn} editable onSaved={savedAndClose} />
@@ -853,28 +580,73 @@ export function KhieuNaiDetail({
           <QlSection kn={kn} editable onSaved={savedAndClose} />
         </EditDialog>
       )}
+      {tam === "co" && <CamCoTam kn={kn} onClose={() => setTam(null)} onSaved={invalidate} />}
+      {tam === "molai" && <MoLaiTam id={id} onClose={() => setTam(null)} onDone={() => { setTam(null); invalidate(); }} onError={baoLoi} />}
+      {hd.dialogs}
     </div>
   );
 }
 
-function ZoneBtn({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+/** Nhan muc do (.md cua demo: Nghiem trong tim · Gap do · Trung binh xanh la · Xoa diu xanh duong) */
+function MucDoBadge({ v }: { v: string | null | undefined }) {
+  if (!v) return null;
+  return <span className={`md ${mucDoTone(v)}`}>{v}</span>;
+}
+
+/** Tam truot cam co (thay 3 nut vien cu tren tieu de) */
+function CamCoTam({ kn, onClose, onSaved }: { kn: KhieuNai; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const m = useMutation({
+    mutationFn: (v: string) => api.patch(`/khieu-nai/${kn.id}`, { cam_co: v }),
+    onSuccess: (_d, v) => {
+      showToast(v === "Khong co" ? t("detail.camCo.toastBoCo") : t("detail.camCo.toastCamCo"), "success");
+      onSaved();
+      onClose();
+    },
+    onError: (e) => showToast(e instanceof ApiError ? t("detail.camCo.toastErrorCode", { code: e.code }) : t("detail.camCo.toastErrorDefault"), "error"),
+  });
+  const cur = kn.cam_co ?? "Khong co";
+  const muc: { v: string; l: string }[] = [
+    { v: "Co do", l: `⚑ ${t("detail.flag.coDo")}` },
+    { v: "Co vang", l: `⚑ ${t("detail.flag.coVang")}` },
+    { v: "Khong co", l: t("detail.camCo.bo") },
+  ];
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg border border-black/10 bg-white/95 px-2 py-0.5 text-xs font-semibold shadow-card hover:bg-white"
-    >
-      ✎ {children}
-    </button>
+    <TamTruot tieuDe={t("gd.ct.camCo")} onClose={onClose}>
+      <div className="alist">
+        {muc.map((x) => (
+          <button key={x.v} type="button" className={`btn${cur === x.v ? " pri" : ""}`} disabled={m.isPending || (x.v === "Khong co" && cur === "Khong co")} onClick={() => m.mutate(x.v)}>
+            {x.l}
+          </button>
+        ))}
+      </div>
+    </TamTruot>
   );
 }
 
-// Badge số đếm chuyển từ tab (mobile: 4 khối xếp dọc không còn tab để hiện count).
-function ZoneCountBadge({ n }: { n: number }) {
+/** Mo lai ca da ket thuc (Admin) - tam truot nhap ly do, thay window.prompt cu */
+function MoLaiTam({ id, onClose, onDone, onError }: { id: string; onClose: () => void; onDone: () => void; onError: (m: string) => void }) {
+  const { t } = useTranslation();
+  const [lyDo, setLyDo] = useState("");
+  const m = useMutation({
+    mutationFn: (ly_do: string) => api.post(`/khieu-nai/${id}/mo-lai`, { ly_do }),
+    onSuccess: onDone,
+    onError: (e) => onError(e instanceof ApiError ? t("detail.moLai.failedCode", { code: e.code }) : t("detail.moLai.failedDefault")),
+  });
   return (
-    <span className="rounded-full border border-black/10 bg-white/95 px-2 py-0.5 text-xs font-semibold shadow-card">
-      {n}
-    </span>
+    <TamTruot
+      tieuDe={t("detail.moLai.button")}
+      onClose={onClose}
+      ft={<>
+        <button type="button" className="btn" onClick={onClose}>{t("detail.action.confirmBoxNo")}</button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn pri" disabled={!lyDo.trim() || m.isPending} onClick={() => m.mutate(lyDo.trim())}>{t("detail.moLai.button")}</button>
+      </>}
+    >
+      <label className="fl">{t("detail.moLai.promptLyDo")}</label>
+      <textarea className="inp" rows={3} value={lyDo} autoFocus onChange={(e) => setLyDo(e.target.value)} />
+    </TamTruot>
   );
 }
 
@@ -982,7 +754,7 @@ function DinhKemSection({
             {t("detail.dinhKem.anhCount", { n: anhItems.length, max: DINH_KEM_MAX_ANH })}
           </p>
           {canEdit && anhItems.length < DINH_KEM_MAX_ANH && (
-            <label className="cursor-pointer rounded-lg border border-line bg-white px-2 py-0.5 text-xs font-semibold shadow-card hover:bg-surface-2">
+            <label className="btn sm" style={{ cursor: "pointer" }}>
               {t("detail.dinhKem.themAnh")}
               <input type="file" accept="image/*" multiple className="hidden" disabled={busy} onChange={handleAnhChange} />
             </label>
@@ -991,7 +763,7 @@ function DinhKemSection({
         {anhItems.length > 0 ? (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {anhItems.map((item) => (
-              <div key={item.id} className="group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface-2">
+              <div key={item.id} className="group relative aspect-square overflow-hidden rounded-[14px] bg-[var(--s100)]">
                 <a href={item.url} target="_blank" rel="noreferrer">
                   <img src={item.url} alt={item.ten_file ?? ""} className="h-full w-full object-cover" />
                 </a>
@@ -1019,7 +791,7 @@ function DinhKemSection({
             {t("detail.dinhKem.videoCount", { n: videoItems.length, max: DINH_KEM_MAX_VIDEO })}
           </p>
           {canEdit && videoItems.length < DINH_KEM_MAX_VIDEO && (
-            <label className="cursor-pointer rounded-lg border border-line bg-white px-2 py-0.5 text-xs font-semibold shadow-card hover:bg-surface-2">
+            <label className="btn sm" style={{ cursor: "pointer" }}>
               {t("detail.dinhKem.themVideo")}
               <input type="file" accept="video/*" multiple className="hidden" disabled={busy} onChange={handleVideoChange} />
             </label>
@@ -1028,8 +800,8 @@ function DinhKemSection({
         {videoItems.length > 0 ? (
           <div className="space-y-1.5">
             {videoItems.map((item) => (
-              <div key={item.id} className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2 py-1.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-green-600 text-white">{ICON.media}</span>
+              <div key={item.id} className="flex items-center gap-2 rounded-xl bg-[var(--s100)] px-3 py-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-dk)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="13" height="14" rx="2" /><path d="m16 10 5-3v10l-5-3z" /></svg></span>
                 <a
                   href={driveViewUrl(item.drive_file_id)}
                   target="_blank"
@@ -1066,64 +838,23 @@ function DinhKemSection({
 function RelatedList({ items, onNavigate }: { items: RelatedItem[]; onNavigate?: (id: string) => void }) {
   const { t } = useTranslation();
   return (
-    <section className="overflow-hidden rounded-lg border border-l-4 border-line border-l-gray-400 bg-surface shadow-card">
-      <header className="flex items-center gap-2 border-b border-line bg-surface-2 px-3 py-1.5">
-        <h3 className="text-[13px] font-bold uppercase tracking-wide text-ink-soft">{t("detail.related.title", { n: items.length })}</h3>
-      </header>
-      <div className="flex flex-col divide-y divide-line px-1 py-1">
-        {items.map((it) => (
-          <button
-            key={it.id}
-            type="button"
-            disabled={!onNavigate}
-            onClick={() => onNavigate?.(it.id)}
-            className={`flex items-center justify-between gap-2 px-2 py-1.5 text-left text-xs ${onNavigate ? "hover:bg-surface-2" : ""}`}
-          >
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate font-mono text-ink-soft">{it.id}</span>
-              <span className="block truncate text-ink">{it.ten_khach ?? "—"} · {it.van_de_dau_vao ?? it.nhom_van_de ?? "—"}</span>
-            </span>
-            <span className="shrink-0 text-right leading-tight">
-              <span className="block text-ink-faint">{fmtVN.date(it.ngay_tiep_nhan)}</span>
-              <StatusBadge trangThai={it.trang_thai} />
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
+    <>
+      <label className="fl" style={{ marginTop: 14 }}>{t("detail.related.title", { n: items.length })}</label>
+      {items.map((it) => (
+        <button key={it.id} type="button" className="tra lq" disabled={!onNavigate} onClick={() => onNavigate?.(it.id)}>
+          <b className="mono">{it.id}</b>
+          <span className="muted">{fmtVN.date(it.ngay_tiep_nhan)}</span>
+          <StatusBadge trangThai={it.trang_thai} />
+          <span style={{ flex: 1 }} />
+          <span className="lq-vd">{it.ten_khach ?? "—"} · {it.van_de_dau_vao ?? it.nhom_van_de ?? "—"}</span>
+        </button>
+      ))}
+    </>
   );
 }
 
 function EditDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const { t } = useTranslation();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
-  return (
-    <div
-      className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-3xl rounded-lg bg-surface shadow-2xl">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h3 className="text-sm font-semibold text-ink">{title}</h3>
-          <button type="button" onClick={onClose} aria-label={t("detail.header.close")} className="rounded p-1 text-ink-soft hover:bg-accent-soft hover:text-ink">
-            ✕
-          </button>
-        </div>
-        <div className="max-h-[76vh] overflow-y-auto p-4">{children}</div>
-      </div>
-    </div>
-  );
+  return <TamTruot tieuDe={title} onClose={onClose} rong={780} ft={null}>{children}</TamTruot>;
 }
 
 function NguoiPhuTrachInline({
@@ -1143,60 +874,18 @@ function NguoiPhuTrachInline({
     onError: (e) => showToast(e instanceof ApiError ? t("detail.phuTrach.toastErrorCode", { code: e.code }) : t("detail.phuTrach.toastErrorDefault"), "error"),
   });
   const mine = kn.nguoi_phu_trach === user.email;
-  // Item: lam noi bat nguoi phu trach (PT) - ai cung de dang thay ngay ai dang xu ly ca nay, thay
-  // vi chu nho mau xam nhu truoc.
   return (
-    <span
-      className={`flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 text-xs font-semibold ring-1 ring-inset ${
-        kn.nguoi_phu_trach ? "bg-accent-soft text-accent ring-accent/30" : "bg-gray-100 text-ink-soft ring-line"
-      }`}
-    >
-      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/70 text-[10px]">👤</span>
-      {kn.nguoi_phu_trach ? nameOf(kn.nguoi_phu_trach) : t("detail.phuTrach.chuaCo")}
+    <>
+      <span className="muted" style={{ fontSize: 12.5 }}>
+        {t("gd.ct.phuTrach")}: <b style={{ color: "var(--ink)" }}>{kn.nguoi_phu_trach ? nameOf(kn.nguoi_phu_trach) : t("detail.phuTrach.chuaCo")}</b>
+      </span>
       {canEdit && !mine && (
-        <button type="button" disabled={m.isPending} onClick={() => m.mutate(user.email)} className="rounded border border-accent/40 bg-white px-1.5 py-0.5 font-medium text-accent hover:bg-accent-soft">
-          {t("detail.phuTrach.nhan")}
-        </button>
+        <button type="button" className="lnk" disabled={m.isPending} onClick={() => m.mutate(user.email)}>{t("detail.phuTrach.nhan")}</button>
       )}
       {canEdit && kn.nguoi_phu_trach && (
-        <button type="button" disabled={m.isPending} onClick={() => m.mutate(null)} className="text-ink-faint hover:text-ink">{t("detail.phuTrach.go")}</button>
+        <button type="button" className="lnk" disabled={m.isPending} onClick={() => m.mutate(null)}>{t("detail.phuTrach.go")}</button>
       )}
-    </span>
-  );
-}
-
-function TiepNhanButton({ id, onDone, onError }: { id: string; onDone: () => void; onError: (m: string) => void }) {
-  const { t } = useTranslation();
-  const m = useMutation({
-    mutationFn: () => api.post<{ khieuNai: KhieuNai }>(`/khieu-nai/${id}/tiep-nhan`),
-    onSuccess: onDone,
-    onError: (e) => onError(e instanceof ApiError ? t("detail.tiepNhan.failedCode", { code: e.code }) : t("detail.tiepNhan.failedDefault")),
-  });
-  return (
-    <Btn variant="primary" size="sm" disabled={m.isPending} onClick={() => m.mutate()}>
-      {m.isPending ? t("detail.tiepNhan.buttonLoading") : t("detail.tiepNhan.button")}
-    </Btn>
-  );
-}
-
-function MoLaiButton({ id, onDone, onError }: { id: string; onDone: () => void; onError: (m: string) => void }) {
-  const { t } = useTranslation();
-  const m = useMutation({
-    mutationFn: (ly_do: string) => api.post(`/khieu-nai/${id}/mo-lai`, { ly_do }),
-    onSuccess: onDone,
-    onError: (e) => onError(e instanceof ApiError ? t("detail.moLai.failedCode", { code: e.code }) : t("detail.moLai.failedDefault")),
-  });
-  return (
-    <button
-      type="button"
-      className="rounded border border-line bg-white px-2 py-1 text-xs font-medium text-ink hover:bg-surface-2"
-      onClick={() => {
-        const ly_do = window.prompt(t("detail.moLai.promptLyDo"));
-        if (ly_do && ly_do.trim()) m.mutate(ly_do.trim());
-      }}
-    >
-      {t("detail.moLai.button")}
-    </button>
+    </>
   );
 }
 
@@ -1290,62 +979,60 @@ function CustomerInfoSection({ kn, editable, onSaved }: { kn: KhieuNai; editable
     mutation.mutate();
   };
 
-  const groupLabelCls = "mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint lg:text-[11px]";
-  const groupLabelClsNotFirst = `mt-3 border-t border-line pt-3 ${groupLabelCls}`;
 
   if (!editable) {
+    // v1.091: moi nhom = 1 .box (tieu de nen xam + hang nhan trai / gia tri phai) nhu demo
+    const hop = (tieuDe: string, rows: [string, string | null | undefined][]) => (
+      <div className="box" style={{ marginBottom: 12 }}>
+        <h4>{tieuDe}</h4>
+        <div className="bx">{rows.map(([l, v]) => <ReadField key={l} label={l} value={v} />)}</div>
+      </div>
+    );
     return (
       <>
-        <p className={groupLabelCls}>{t("detail.customerInfo.heading")}</p>
-        <div className="grid grid-cols-1 gap-x-3 gap-y-2 lg:grid-cols-3 lg:gap-y-1.5">
-          <ReadField label={t("detail.customerInfo.phanLoaiKh")} value={kn.phan_loai_kh} />
-          <ReadField label={t("detail.customerInfo.tenKhach")} value={kn.ten_khach} />
-          <ReadField label={t("detail.customerInfo.sdt")} value={kn.sdt_khach} />
-          <ReadField label={t("detail.customerInfo.idLada")} value={kn.id_lada} />
-          <ReadField label={t("detail.customerInfo.idTruyXuat")} value={kn.id_truy_van} />
-        </div>
-
-        <p className={groupLabelClsNotFirst}>{t("detail.customerInfo.headingDiaChi")}</p>
-        <div className="grid grid-cols-1 gap-x-3 gap-y-2 lg:grid-cols-3 lg:gap-y-1.5">
-          <ReadField label={t("detail.customerInfo.tinhCu")} value={kn.tinh} />
-          <ReadField label={t("detail.customerInfo.quanHuyenCu")} value={kn.quan_huyen} />
-          <ReadField label={t("detail.customerInfo.phuongXaCu")} value={kn.phuong_xa} />
-          <ReadField label={t("detail.customerInfo.tinhMoi")} value={kn.tinh_moi} />
-          <ReadField label={t("detail.customerInfo.phuongXaMoi")} value={kn.phuong_xa_moi} />
-        </div>
-
-        <p className={groupLabelClsNotFirst}>{t("detail.customerInfo.headingNguon")}</p>
-        <div className="grid grid-cols-1 gap-x-3 gap-y-2 lg:grid-cols-3 lg:gap-y-1.5">
-          <ReadField label={t("detail.customerInfo.nguoiBao")} value={kn.nguoi_bao} />
-          <ReadField label={t("detail.customerInfo.nguon")} value={kn.nguon ? (NGUON_LABEL[kn.nguon] ?? kn.nguon) : null} />
-          <ReadField label={t("detail.customerInfo.saleKhuVuc")} value={kn.sale_khu_vuc} />
-        </div>
-
-        <p className={groupLabelClsNotFirst}>{t("detail.customerInfo.headingSanPham")}</p>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-          <ReadField label={t("detail.customerInfo.model")} value={kn.model} />
-          <ReadField label={t("detail.customerInfo.hang")} value={kn.hang} />
-        </div>
-
-        <p className={groupLabelClsNotFirst}>{t("detail.customerInfo.headingPhanAnh")}</p>
-        <div className="grid grid-cols-1 gap-x-3 gap-y-2 lg:grid-cols-3 lg:gap-y-1.5">
-          <ReadField label={t("detail.customerInfo.nhomVanDe")} value={kn.nhom_van_de} />
-          <ReadField label={t("detail.customerInfo.nhomYeuCau")} value={kn.nhom_yeu_cau} />
-          <ReadField label={t("detail.customerInfo.mucDo")} value={kn.muc_do} />
-          <ReadField label={t("detail.customerInfo.vanDeDauVao")} value={kn.van_de_dau_vao} />
-        </div>
-        <div className="mt-2">
-          <ReadField label={t("detail.customerInfo.thongTinBanDau")} value={kn.thong_tin_ban_dau} />
-        </div>
-        <div className="mt-2">
-          <ReadField label={t("detail.customerInfo.ghiChuNguoiTao")} value={kn.ghi_chu_nguoi_tao} />
-        </div>
+        {hop(t("detail.customerInfo.heading"), [
+          [t("detail.customerInfo.tenKhach"), kn.ten_khach],
+          [t("detail.customerInfo.sdt"), kn.sdt_khach],
+          [t("detail.customerInfo.phanLoaiKh"), kn.phan_loai_kh],
+          [t("detail.customerInfo.idLada"), kn.id_lada],
+          [t("detail.customerInfo.idTruyXuat"), kn.id_truy_van],
+        ])}
+        {hop(t("detail.customerInfo.headingDiaChi"), [
+          [t("detail.customerInfo.tinhCu"), kn.tinh],
+          [t("detail.customerInfo.quanHuyenCu"), kn.quan_huyen],
+          [t("detail.customerInfo.phuongXaCu"), kn.phuong_xa],
+          [t("detail.customerInfo.tinhMoi"), kn.tinh_moi],
+          [t("detail.customerInfo.phuongXaMoi"), kn.phuong_xa_moi],
+        ])}
+        {hop(t("detail.customerInfo.headingNguon"), [
+          [t("detail.customerInfo.nguon"), kn.nguon ? (NGUON_LABEL[kn.nguon] ?? kn.nguon) : null],
+          [t("detail.customerInfo.nguoiBao"), kn.nguoi_bao],
+          [t("detail.customerInfo.saleKhuVuc"), kn.sale_khu_vuc],
+        ])}
+        {hop(t("detail.customerInfo.headingSanPham"), [
+          [t("detail.customerInfo.hang"), kn.hang],
+          [t("detail.customerInfo.model"), kn.model],
+        ])}
+        {hop(t("detail.customerInfo.headingPhanAnh"), [
+          [t("detail.customerInfo.nhomYeuCau"), kn.nhom_yeu_cau],
+          [t("detail.customerInfo.nhomVanDe"), kn.nhom_van_de],
+          [t("detail.customerInfo.vanDeDauVao"), kn.van_de_dau_vao],
+          [t("detail.customerInfo.mucDo"), kn.muc_do],
+        ])}
+        <label className="fl">{t("detail.customerInfo.thongTinBanDau")}</label>
+        <div className="tra" style={{ margin: "0 0 12px", fontSize: 14, whiteSpace: "pre-wrap" }}>{kn.thong_tin_ban_dau || "—"}</div>
+        {kn.ghi_chu_nguoi_tao && (
+          <>
+            <label className="fl">{t("detail.customerInfo.ghiChuNguoiTao")}</label>
+            <div className="note" style={{ marginBottom: 12, whiteSpace: "pre-wrap" }}>{kn.ghi_chu_nguoi_tao}</div>
+          </>
+        )}
       </>
     );
   }
 
-  const legendCls = "px-1 text-xs font-semibold uppercase tracking-wide text-ink-faint lg:text-[11px]";
-  const fieldsetCls = "rounded-lg border border-line bg-white p-2.5";
+  const legendCls = "";
+  const fieldsetCls = "nhom";
   const fieldGridCls = "grid grid-cols-1 gap-x-3 gap-y-2 lg:grid-cols-3";
 
   return (
@@ -1639,7 +1326,7 @@ function CrmSection({
           </Btn>
         )}
         <span
-          className={`ml-auto inline-block rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
+          className={`ml-auto inline-block rounded-full px-2.5 py-1 text-xs font-medium ${
             kn.ngay_ktv_hoan_thanh ? "bg-green-50 text-green-700 ring-green-300" : "bg-amber-50 text-amber-700 ring-amber-300"
           }`}
         >
@@ -1796,7 +1483,7 @@ function CrmCaseDetailModal({ idCrm, onClose }: { idCrm: string; onClose: () => 
               <div className="flex flex-wrap gap-2">
                 {p.link_hinh_anh.map((url, i) => (
                   <a key={i} href={url} target="_blank" rel="noreferrer">
-                    <img src={url} alt={t("detail.crmModal.hinhAnhAlt", { n: i + 1 })} className="h-20 w-20 rounded border border-line object-cover" />
+                    <img src={url} alt={t("detail.crmModal.hinhAnhAlt", { n: i + 1 })} className="h-20 w-20 rounded-xl object-cover" />
                   </a>
                 ))}
               </div>
@@ -1864,14 +1551,19 @@ function TnCskhSection({ kn, editable, onSaved }: { kn: KhieuNai; editable: bool
   };
 
   // "Xac nhan khong loi" 1 cham: dat ca 5 muc = Khong va luu luon. Hoi lai neu dang co muc "Co" (se bi ghi de).
-  const xacNhanKhongLoi = () => {
+  const [hoiGhiDe, setHoiGhiDe] = useState(false);
+  const ghiKhongLoi = () => {
     const tatCaKhong: typeof form = {
       loi_nha_san_xuat: "Khong", loi_lap_dat: "Khong", loi_thai_do_ktv: "Khong",
       loi_quy_trinh_nskx: "Khong", ket_luan_khieu_nai: "Khong",
     };
-    if (Object.values(form).includes("Co") && !window.confirm(t("detail.tnCskh.khongLoiConfirm"))) return;
+    setHoiGhiDe(false);
     setForm(tatCaKhong);
     mutation.mutate(tatCaKhong);
+  };
+  const xacNhanKhongLoi = () => {
+    if (Object.values(form).includes("Co")) { setHoiGhiDe(true); return; }
+    ghiKhongLoi();
   };
 
   if (!editable) {
@@ -1902,10 +1594,18 @@ function TnCskhSection({ kn, editable, onSaved }: { kn: KhieuNai; editable: bool
             disabled={mutation.isPending}
             onClick={xacNhanKhongLoi}
             title={t("detail.tnCskh.khongLoiTitle")}
-            className="!border-green-300 !text-green-700 hover:!bg-green-50"
           >
             ✓ {t("detail.tnCskh.khongLoiButton")}
           </Btn>
+          {hoiGhiDe && (
+            <ConfirmBox
+              title={t("detail.tnCskh.khongLoiButton")}
+              body={<p style={{ margin: 0 }}>{t("detail.tnCskh.khongLoiConfirm")}</p>}
+              confirmLabel={t("detail.tnCskh.khongLoiButton")}
+              onConfirm={ghiKhongLoi}
+              onCancel={() => setHoiGhiDe(false)}
+            />
+          )}
           <Btn type="submit" variant="primary" disabled={mutation.isPending}>
             {mutation.isPending ? t("detail.tnCskh.dangLuu") : t("detail.tnCskh.luuButton")}
           </Btn>
@@ -1920,7 +1620,7 @@ function DanhGiaRow({ label, value, onChange }: { label: string; value: DanhGia3
   const { t } = useTranslation();
   const options = getDanhGiaOptions(t);
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-2.5 py-1.5">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--s100)] px-3 py-2">
       <span className="min-w-[150px] flex-1 text-sm font-medium text-ink">{label}</span>
       <div className="flex gap-1">
         {options.map((o) => {
@@ -1936,7 +1636,7 @@ function DanhGiaRow({ label, value, onChange }: { label: string; value: DanhGia3
               key={o.value}
               type="button"
               onClick={() => onChange(o.value as DanhGia3)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition-colors ${cls}`}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${cls}`}
             >
               {o.label}
             </button>
@@ -2020,7 +1720,7 @@ function QlSection({ kn, editable, onSaved }: { kn: KhieuNai; editable: boolean;
         </Field>
         <div>
           <p className="mb-1 text-xs font-medium text-ink-soft">{t("detail.ql.gioXuLyHeThong")}</p>
-          <p className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-ink">{gioXuLy}</p>
+          <p className="rounded-xl bg-[var(--s100)] px-3 py-2 text-sm text-ink">{gioXuLy}</p>
           <p className="mt-1 text-xs text-ink-soft">{t("detail.ql.gioXuLyHint")}</p>
         </div>
         <Field label={t("detail.ql.ngayHen")}>
@@ -2123,7 +1823,7 @@ function DoiMaySection({ kn, editable, onSaved }: { kn: KhieuNai; editable: bool
   return (
     <>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <fieldset className="rounded-lg border border-line bg-white p-2.5">
+        <fieldset className="nhom">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-faint lg:text-[11px]">{t("detail.doiMay.headingDoiMay")}</legend>
           <div className="grid grid-cols-1 gap-x-3 gap-y-2 lg:grid-cols-3">
             <Field label={t("detail.doiMay.idLadaPhatSinh")}>
@@ -2161,7 +1861,7 @@ function DoiMaySection({ kn, editable, onSaved }: { kn: KhieuNai; editable: bool
           </div>
         </fieldset>
 
-        <fieldset className="rounded-lg border border-line bg-white p-2.5">
+        <fieldset className="nhom">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-faint lg:text-[11px]">{t("detail.doiMay.headingKhac")}</legend>
           <div className="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
             <Field label={t("detail.doiMay.boPhanBanGiao")}>
@@ -2285,6 +1985,35 @@ function lichSuSummary(t: TFn, l: LichSu): string {
   return l.gia_tri_moi ?? "";
 }
 
+/** gom ghi chu tien trinh + lich su thanh 1 dong su kien (moi nhat truoc), kem moc C1..C6 de loc */
+function dungSuKien(t: TFn, nameOf: (e: string | null | undefined) => string, items: TienTrinh[], lichSu: LichSu[]): (TimelineEvent & { moc: number })[] {
+  return [
+    ...items.map((item) => ({
+      key: `t-${item.id}`,
+      tone: "violet" as LsTone,
+      badge: t("detail.tienTrinh.ghiChuTienTrinhBadge"),
+      time: fmtVN.dateTime(item.ngay_tao),
+      sortMs: parseVnNaive(item.ngay_tao),
+      actor: nameOf(item.nguoi_tao),
+      summary: [item.noi_dung_ghi_chep, item.ly_do_xu_ly_cham ? t("detail.tienTrinh.lyDoChamSummary", { reason: item.ly_do_xu_ly_cham }) : null].filter(Boolean).join("\n"),
+      moc: 3,
+    })),
+    ...lichSu.map((l) => {
+      const { badge, tone } = lichSuBadge(t, l);
+      return {
+        key: `l-${l.id}`,
+        tone,
+        badge,
+        time: fmtVN.dateTime(l.thoi_diem),
+        sortMs: parseVnNaive(l.thoi_diem),
+        actor: nameOf(l.nguoi),
+        summary: lichSuSummary(t, l),
+        moc: mocCuaLichSu(l),
+      };
+    }),
+  ].sort((a, b) => b.sortMs - a.sortMs);
+}
+
 function TienTrinhSection({
   id,
   items,
@@ -2293,6 +2022,7 @@ function TienTrinhSection({
   onSaved,
   addOnly,
   overdue,
+  loc,
 }: {
   id: string;
   items: TienTrinh[];
@@ -2301,6 +2031,8 @@ function TienTrinhSection({
   onSaved: () => void;
   addOnly?: boolean;
   overdue?: boolean;
+  /** chi hien su kien thuoc moc C{loc} (bam moc tren dai luong) */
+  loc?: number | null;
 }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
@@ -2337,29 +2069,7 @@ function TienTrinhSection({
     mutation.mutate();
   };
 
-  const events: TimelineEvent[] = [
-    ...items.map((item) => ({
-      key: `t-${item.id}`,
-      tone: "violet" as LsTone,
-      badge: t("detail.tienTrinh.ghiChuTienTrinhBadge"),
-      time: fmtVN.dateTime(item.ngay_tao),
-      sortMs: parseVnNaive(item.ngay_tao),
-      actor: nameOf(item.nguoi_tao),
-      summary: [item.noi_dung_ghi_chep, item.ly_do_xu_ly_cham ? t("detail.tienTrinh.lyDoChamSummary", { reason: item.ly_do_xu_ly_cham }) : null].filter(Boolean).join("\n"),
-    })),
-    ...lichSu.map((l) => {
-      const { badge, tone } = lichSuBadge(t, l);
-      return {
-        key: `l-${l.id}`,
-        tone,
-        badge,
-        time: fmtVN.dateTime(l.thoi_diem),
-        sortMs: parseVnNaive(l.thoi_diem),
-        actor: nameOf(l.nguoi),
-        summary: lichSuSummary(t, l),
-      };
-    }),
-  ].sort((a, b) => b.sortMs - a.sortMs);
+  const events = dungSuKien(t, nameOf, items, lichSu).filter((e) => loc == null || e.moc === loc);
 
   const addForm = (
     <form onSubmit={submit} className="mb-4 flex flex-col gap-2">
@@ -2394,45 +2104,24 @@ function TienTrinhSection({
   );
 }
 
-// ---------- Action bar ----------
+// ---------- Hanh dong dong ca / chot / huy (v1.091: nut nam tren THANH VIEC ghim day) ----------
 
-function ActionBar({
-  kn,
-  user,
-  onDone,
-  onError,
-}: {
-  kn: KhieuNai;
-  user: AppUser;
-  onDone: () => void;
-  onError: (msg: string) => void;
-}) {
+function useHanhDong(kn: KhieuNai | undefined, user: AppUser, onDone: () => void, onError: (msg: string) => void) {
   const { t } = useTranslation();
   const lyDoHuyOptions = getLyDoHuyOptions(t);
   const [confirmChot, setConfirmChot] = useState(false);
   const [huyOpen, setHuyOpen] = useState(false);
   const [lyDoHuy, setLyDoHuy] = useState(lyDoHuyOptions[0]);
   const [ghiChuHuy, setGhiChuHuy] = useState("");
+  const id = kn?.id ?? "";
 
-  const canDongCa = (user.vai_tro === "TN CSKH" || user.vai_tro === "Admin") && kn.trang_thai === "Dang xu ly";
-  const dongCaReady = dongCaChecklist(t, kn).every((c) => c.ok);
-
-  // QL/Admin duoc chot thang tu "Dang xu ly" - bo qua buoc "Dong ca" cua TN CSKH (yeu cau ra soat
-  // 2026-09) - nhung van phai du 4 loi + ket luan (dieu kien von do "Dong ca" dam nhan).
-  const chotTrucTiep = kn.trang_thai === "Dang xu ly";
-  const canChot = (user.vai_tro === "QL" || user.vai_tro === "Admin") && (kn.trang_thai === "Cho chot ket thuc" || chotTrucTiep);
-  const chotReady = !chotTrucTiep || dongCaChecklist(t, kn).every((c) => c.ok);
-  const canHuy =
-    (user.vai_tro === "CSKH" || user.vai_tro === "TN CSKH" || user.vai_tro === "QL" || user.vai_tro === "Admin") &&
-    kn.trang_thai !== "Da ket thuc" && kn.trang_thai !== "Huy";
-
-  const dongCa = useMutation({
-    mutationFn: () => api.post<{ ok: true }>(`/khieu-nai/${kn.id}/dong-ca`),
+  const dongCaM = useMutation({
+    mutationFn: () => api.post<{ ok: true }>(`/khieu-nai/${id}/dong-ca`),
     onSuccess: onDone,
     onError: (err) => onError(err instanceof ApiError ? mapDongCaError(t, err.code) : t("detail.action.dongCaFailedDefault")),
   });
   const chot = useMutation({
-    mutationFn: () => api.post<{ ok: true }>(`/khieu-nai/${kn.id}/chot`),
+    mutationFn: () => api.post<{ ok: true }>(`/khieu-nai/${id}/chot`),
     onSuccess: () => { setConfirmChot(false); onDone(); },
     onError: (err) => {
       setConfirmChot(false);
@@ -2452,79 +2141,67 @@ function ActionBar({
     },
   });
   const huy = useMutation({
-    mutationFn: () => api.post<{ ok: true }>(`/khieu-nai/${kn.id}/huy`, { ly_do_huy: lyDoHuy, ghi_chu: ghiChuHuy.trim() || undefined }),
+    mutationFn: () => api.post<{ ok: true }>(`/khieu-nai/${id}/huy`, { ly_do_huy: lyDoHuy, ghi_chu: ghiChuHuy.trim() || undefined }),
     onSuccess: () => { setHuyOpen(false); onDone(); },
     onError: (err) => onError(err instanceof ApiError ? t("detail.action.huyFailedCode", { code: err.code }) : t("detail.action.huyFailedDefault")),
   });
 
-  if (!canDongCa && !canChot && !canHuy) return null;
+  if (!kn) {
+    const khong = () => {};
+    return { canDongCa: false, dongCaReady: false, dongCa: khong, canChot: false, chotReady: false, moChot: khong, canHuy: false, moHuy: khong, dialogs: null as ReactNode };
+  }
+  const canDongCa = (user.vai_tro === "TN CSKH" || user.vai_tro === "Admin") && kn.trang_thai === "Dang xu ly";
+  const dongCaReady = dongCaChecklist(t, kn).every((c) => c.ok);
+  // QL/Admin duoc chot thang tu "Dang xu ly" - bo qua buoc "Dong ca" cua TN CSKH (yeu cau ra soat
+  // 2026-09) - nhung van phai du 4 loi + ket luan (dieu kien von do "Dong ca" dam nhan).
+  const chotTrucTiep = kn.trang_thai === "Dang xu ly";
+  const canChot = (user.vai_tro === "QL" || user.vai_tro === "Admin") && (kn.trang_thai === "Cho chot ket thuc" || chotTrucTiep);
+  const chotReady = !chotTrucTiep || dongCaChecklist(t, kn).every((c) => c.ok);
+  const canHuy =
+    (user.vai_tro === "CSKH" || user.vai_tro === "TN CSKH" || user.vai_tro === "QL" || user.vai_tro === "Admin") &&
+    kn.trang_thai !== "Da ket thuc" && kn.trang_thai !== "Huy";
 
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {canDongCa && (
-        <Btn
-          variant="primary"
-          size="sm"
-          disabled={!dongCaReady || dongCa.isPending}
-          title={!dongCaReady ? t("detail.action.dongCaTitle") : undefined}
-          onClick={() => dongCa.mutate()}
-        >
-          {dongCa.isPending ? t("detail.action.dangDongCa") : t("detail.action.dongCa")}
-        </Btn>
-      )}
-      {canChot && (
-        <Btn
-          variant="primary"
-          size="sm"
-          disabled={chot.isPending || !chotReady}
-          title={!chotReady ? t("detail.action.chotTitle") : undefined}
-          onClick={() => setConfirmChot(true)}
-        >
-          {t("detail.action.chot")}
-        </Btn>
-      )}
-      {canHuy && (
-        <Btn variant="danger" size="sm" disabled={huy.isPending} onClick={() => setHuyOpen(true)}>
-          {t("detail.action.huyPhanAnh")}
-        </Btn>
-      )}
+  const dongCa = () => {
+    if (!dongCaReady) { onError(t("detail.action.dongCaTitle")); return; }
+    if (!dongCaM.isPending) dongCaM.mutate();
+  };
+  const moChot = () => {
+    if (!chotReady) { onError(t("detail.action.chotTitle")); return; }
+    setConfirmChot(true);
+  };
 
+  const dialogs = (
+    <>
       {confirmChot && (
         <ConfirmBox
           title={t("detail.action.xacNhanChotTitle")}
           body={
-            <>
-              <p>{t("detail.action.maDon")}<span className="font-mono">{kn.id}</span></p>
-              <p>{t("detail.action.ketLuanPhanAnhLabel")}<b>{translateDanhGia(kn.ket_luan_khieu_nai)}</b></p>
-              <p>{t("detail.action.danhGiaQlLabel")}<b>{kn.danh_gia_ql || t("detail.action.danhGiaQlChuaNhap")}</b></p>
-              {chotTrucTiep && (
-                <p className="mt-1 text-amber-700">{t("detail.action.chotThangNote")}</p>
-              )}
-              <p className="mt-1 text-ink-soft">{t("detail.action.sauKhiChotNote")}</p>
-            </>
+            <div className="box" style={{ padding: "4px 18px" }}>
+              <div className="rf"><span className="rf-l">{t("detail.action.maDon")}</span><span className="rf-v mono">{kn.id}</span></div>
+              <div className="rf"><span className="rf-l">{t("detail.action.ketLuanPhanAnhLabel")}</span><span className="rf-v">{translateDanhGia(kn.ket_luan_khieu_nai)}</span></div>
+              <div className="rf"><span className="rf-l">{t("detail.action.danhGiaQlLabel")}</span><span className="rf-v">{kn.danh_gia_ql || t("detail.action.danhGiaQlChuaNhap")}</span></div>
+            </div>
           }
+          note={<>{chotTrucTiep && <div className="note" style={{ marginTop: 12 }}>{t("detail.action.chotThangNote")}</div>}<p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>{t("detail.action.sauKhiChotNote")}</p></>}
           confirmLabel={chot.isPending ? t("detail.action.dangChot") : t("detail.action.chot")}
           confirmDisabled={chot.isPending || !kn.danh_gia_ql || !chotReady}
           onConfirm={() => chot.mutate()}
           onCancel={() => setConfirmChot(false)}
         />
       )}
-
       {huyOpen && (
         <ConfirmBox
           title={t("detail.action.huyTitle")}
           body={
-            <div className="flex flex-col gap-2">
-              <p>{t("detail.action.maDon")}<span className="font-mono">{kn.id}</span></p>
-              <label className="text-xs font-medium text-ink-soft">{t("detail.action.lyDoHuyLabel")}</label>
-              <Select
-                options={lyDoHuyOptions.map((v) => ({ value: v, label: v }))}
-                value={lyDoHuy}
-                onChange={(e) => setLyDoHuy(e.target.value)}
-              />
-              <label className="text-xs font-medium text-ink-soft">{t("detail.action.ghiChuThemLabel")}</label>
-              <Textarea rows={2} value={ghiChuHuy} onChange={(e) => setGhiChuHuy(e.target.value)} />
-            </div>
+            <>
+              <p style={{ margin: "0 0 10px" }}>{t("detail.action.maDon")}<b className="mono">{kn.id}</b></p>
+              <label className="fl">{t("detail.action.lyDoHuyLabel")}</label>
+              <select className="inp" value={lyDoHuy} onChange={(e) => setLyDoHuy(e.target.value)}>
+                {lyDoHuyOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
+              <label className="fl" style={{ marginTop: 10 }}>{t("detail.action.ghiChuThemLabel")}</label>
+              <textarea className="inp" rows={3} value={ghiChuHuy} onChange={(e) => setGhiChuHuy(e.target.value)} />
+            </>
           }
           confirmLabel={huy.isPending ? t("detail.action.dangHuy") : t("detail.action.xacNhanHuy")}
           confirmDisabled={huy.isPending || !lyDoHuy}
@@ -2533,15 +2210,18 @@ function ActionBar({
           onCancel={() => setHuyOpen(false)}
         />
       )}
-    </div>
+    </>
   );
+  return { canDongCa, dongCaReady, dongCa, canChot, chotReady, moChot, canHuy, moHuy: () => setHuyOpen(true), dialogs };
 }
 
+// v1.091: hop xac nhan = tam truot cua khung (nut chinh tim / do khi nguy hiem), thay hop tu ve cu
 function ConfirmBox({
-  title, body, confirmLabel, confirmDisabled, danger, onConfirm, onCancel,
+  title, body, note, confirmLabel, confirmDisabled, danger, onConfirm, onCancel,
 }: {
   title: string;
   body: ReactNode;
+  note?: ReactNode;
   confirmLabel: string;
   confirmDisabled?: boolean;
   danger?: boolean;
@@ -2550,18 +2230,18 @@ function ConfirmBox({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4" onClick={onCancel}>
-      <div className="w-full max-w-md rounded-lg bg-surface p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <h3 className="mb-2 text-sm font-semibold text-ink">{title}</h3>
-        <div className="space-y-1 text-sm text-ink">{body}</div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Btn variant="secondary" onClick={onCancel}>{t("detail.action.confirmBoxNo")}</Btn>
-          <Btn variant={danger ? "danger" : "primary"} disabled={confirmDisabled} onClick={onConfirm}>
-            {confirmLabel}
-          </Btn>
-        </div>
-      </div>
-    </div>
+    <TamTruot
+      tieuDe={title}
+      onClose={onCancel}
+      ft={<>
+        <button type="button" className="btn" onClick={onCancel}>{t("detail.action.confirmBoxNo")}</button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className={`btn ${danger ? "warn" : "pri"}`} disabled={confirmDisabled} onClick={onConfirm}>{confirmLabel}</button>
+      </>}
+    >
+      {body}
+      {note}
+    </TamTruot>
   );
 }
 
@@ -2573,42 +2253,66 @@ function mapDongCaError(t: TFn, code: string): string {
   return t("detail.action.dongCaError.default", { code });
 }
 
-// v1.090 giao dien Apple: dai LUONG XU LY (kieu .flow cua demo) dau man chi tiet - moc da qua xanh (✓), moc dang lam cam, chua toi xam.
-function LuongXuLy({ kn }: { kn: KhieuNai }) {
+// v1.091: dai LUONG XU LY 6 moc (giong demo): moi moc co ngay + nhan (nguoi / Han GT / so loi...), moc xong xanh, dang lam cam,
+// ca huy = moc chua toi mo + vien dut. Bam 1 moc = loc "Tien trinh & lich su" theo moc do (bam lai = bo loc).
+function LuongXuLy({ kn, lichSu, soGhiChu, han, quaHan, nameOf, loc, onLoc }: {
+  kn: KhieuNai; lichSu: LichSu[]; soGhiChu: number; han?: string | null; quaHan: boolean;
+  nameOf: (e: string | null | undefined) => string; loc: number | null; onLoc: (i: number) => void;
+}) {
   const { t } = useTranslation();
   const tt = kn.trang_thai;
-  const daDanhGia =
-    kn.loi_nha_san_xuat !== "Chua danh gia" && kn.loi_lap_dat !== "Chua danh gia" && kn.loi_thai_do_ktv !== "Chua danh gia" &&
-    kn.loi_quy_trinh_nskx !== "Chua danh gia" && (kn.ket_luan_khieu_nai ?? "Chua danh gia") !== "Chua danh gia";
-  const qua = (n: number) => (tt === "Da ket thuc" ? 5 : tt === "Cho chot ket thuc" ? 3 : tt === "Dang xu ly" ? (daDanhGia ? 2 : 1) : 0) > n;
   const huy = tt === "Huy";
-  const moc: { l: string; ngay?: string | null }[] = [
-    { l: t("gd.luong.tao"), ngay: kn.ngay_tiep_nhan },
-    { l: t("gd.luong.tiepNhan") },
-    { l: t("gd.luong.danhGia") },
-    { l: t("gd.luong.dongCa") },
-    { l: t("gd.luong.chot"), ngay: kn.ngay_ket_thuc },
+  const moiNhat = (f: (l: LichSu) => boolean) => lichSu.filter(f).sort((a, b) => parseVnNaive(b.thoi_diem) - parseVnNaive(a.thoi_diem))[0];
+  const lsNhan = moiNhat((l) => l.hanh_dong === "tiep_nhan");
+  const lsDg = moiNhat((l) => l.hanh_dong === "danh_gia_loi");
+  const lsDong = moiNhat((l) => l.hanh_dong === "chuyen_trang_thai" && l.gia_tri_moi === "Cho chot ket thuc");
+  const du = duDanhGia(kn);
+  const nLoi = [kn.loi_nha_san_xuat, kn.loi_lap_dat, kn.loi_thai_do_ktv, kn.loi_quy_trinh_nskx].filter((v) => v === "Co").length;
+  const daNhan = tt !== "Cho tiep nhan" && !(huy && !lsNhan && !kn.nguoi_phu_trach);
+  const daDong = tt === "Cho chot ket thuc" || tt === "Da ket thuc";
+  type Tg = [string, string] | null;
+  const moc: { l: string; d: string; s: "done" | "cur" | "" | "skip"; tg: Tg }[] = [
+    { l: t("gd.ct.moc.c1"), d: ngayGon(kn.ngay_tiep_nhan), s: "done", tg: kn.nguoi_tao ? ["ok", tenNgan(nameOf(kn.nguoi_tao))] : null },
+    {
+      l: t("gd.ct.moc.c2"), d: daNhan ? ngayGon(lsNhan?.thoi_diem) : "", s: daNhan ? "done" : tt === "Cho tiep nhan" ? "cur" : "",
+      tg: daNhan ? (kn.nguoi_phu_trach ? ["ok", tenNgan(nameOf(kn.nguoi_phu_trach))] : null)
+        : tt === "Cho tiep nhan" ? ["wait", t("gd.ct.tg.cho", { h: Math.max(0, Math.round((Date.now() - parseVnNaive(kn.ngay_tiep_nhan)) / 3_600_000)) })] : null,
+    },
+    {
+      l: t("gd.ct.moc.c3"), d: "", s: daDong ? "done" : tt === "Dang xu ly" ? "cur" : "",
+      tg: tt === "Dang xu ly" ? (quaHan ? ["late", t("gd.ct.tg.quaHanGt")] : han ? ["wait", t("gd.ct.tg.hanGt", { d: ngayGon(han) })] : null)
+        : daDong ? ["ok", t("gd.ct.tg.ghiChu", { n: soGhiChu })] : null,
+    },
+    {
+      l: t("gd.ct.moc.c4"), d: du ? ngayGon(lsDg?.thoi_diem) : "", s: du && tt !== "Cho tiep nhan" ? "done" : tt === "Dang xu ly" ? "cur" : "",
+      tg: du && tt !== "Cho tiep nhan" ? (nLoi ? ["late", t("gd.ct.tg.nLoi", { n: nLoi })] : ["ok", t("gd.ct.tg.khongLoi")])
+        : tt === "Dang xu ly" ? ["wait", `${soDaDanhGia(kn)}/5`] : null,
+    },
+    { l: t("gd.ct.moc.c5"), d: daDong ? ngayGon(lsDong?.thoi_diem) : "", s: daDong ? "done" : "", tg: daDong ? ["ok", t("gd.ct.tg.daDong")] : null },
+    {
+      l: t("gd.ct.moc.c6"), d: tt === "Da ket thuc" ? ngayGon(kn.ngay_ket_thuc) : "", s: tt === "Da ket thuc" ? "done" : tt === "Cho chot ket thuc" ? "cur" : "",
+      tg: tt === "Da ket thuc" ? (kn.danh_gia_ql ? ["ok", kn.danh_gia_ql] : null)
+        : tt === "Cho chot ket thuc" ? ["wait", kn.danh_gia_ql ? t("gd.ct.tg.sanSangChot") : t("gd.ct.tg.choDgQl")] : null,
+    },
   ];
-  // moc hien tai = moc dau tien chua qua (Huy: dung o moc 2)
-  const cur = huy ? -1 : moc.findIndex((_, i) => !(i === 0 || qua(i - 1)));
+  if (huy) moc.forEach((m, i) => { if (i > 0 && m.s !== "done") { m.s = "skip"; m.tg = null; } });
   return (
-    <div className="gd-p shrink-0 border-b border-line bg-surface px-3 pb-1 pt-2.5">
-      <div className="flow luong">
-        {moc.map((m, i) => {
-          const done = i === 0 || (!huy && qua(i - 1)) || (huy && i === 0);
-          const st = done ? "done" : i === cur ? "cur" : "";
-          return (
-            <div key={i} className={`st ${st}`}>
-              <div className="dot">{done ? "✓" : i + 1}</div>
-              <div className="lb">{m.l}</div>
-              {done && m.ngay && <div className="lb2 tnum">{fmtVN.date(m.ngay)}</div>}
-            </div>
-          );
-        })}
-        {huy && (
-          <div className="st huy"><div className="dot">✕</div><div className="lb">{t("list.statusOption.huy")}</div></div>
-        )}
-      </div>
+    <div className="flow" style={{ marginTop: 4 }}>
+      {moc.map((m, i) => (
+        <div
+          key={i}
+          className={`st bam ${m.s === "done" ? "done" : m.s === "cur" ? "cur" : ""}${loc === i + 1 ? " loc" : ""}`}
+          style={m.s === "skip" ? { opacity: 0.5 } : undefined}
+          title={`C${i + 1} · ${m.l}`}
+          onClick={() => onLoc(i + 1)}
+        >
+          <div className="dot" style={m.s === "skip" ? { borderStyle: "dashed" } : undefined}>{m.s === "done" ? "✓" : i + 1}</div>
+          <div className="k">C{i + 1}</div>
+          <div className="nm">C{i + 1} · {m.l}</div>
+          <div className="dl tnum">{m.d}</div>
+          {m.tg && <span className={`tg ${m.tg[0]}`}>{m.tg[1]}</span>}
+        </div>
+      ))}
     </div>
   );
 }

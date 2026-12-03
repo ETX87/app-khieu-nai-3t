@@ -586,7 +586,7 @@ export function KhieuNaiModule({
     phu: query.data ? t("gd.soCa", { n: total, approx: totalIsApprox ? "+" : "" }) : undefined,
     boLoc: () => setFiltersOpen(true),
     timEnter: (s) => { setQInput(s); set("q", s); },
-  }, [total, totalIsApprox, !!query.data, t]);
+  }, [total, totalIsApprox, !!query.data, t], !detailId);
 
   // ---------- cot 2: menu phu = loc nhanh (trang thai / can chu y / nguon / loai khach) ----------
   const datTrangThai = (v: string) => { setF((p) => ({ ...p, trangThai: v, chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, caCuaToi: false })); };
@@ -636,7 +636,9 @@ export function KhieuNaiModule({
   if (f.mocTon.length) chips.push({ k: "mt", l: `${t("list.col.mocTon")} (${f.mocTon.length})`, bo: () => set("mocTon", []) });
 
   return (
-    <div className="gd-p trang">
+    <>
+      {detailId && <KhieuNaiDetail id={detailId} user={user} onClose={closeDetail} onNavigate={setDetailId} onChanged={() => query.refetch()} dsId={query.data?.items.map((r) => r.id)} />}
+      <div className="gd-p trang" style={detailId ? { display: "none" } : undefined}>
       <div className="hang">
         <div className="chips">
           {chips.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t("gd.khongLoc")}</span>}
@@ -839,11 +841,8 @@ export function KhieuNaiModule({
         </div>
       </Modal>
 
-      <Modal open={!!detailId} onClose={closeDetail} width="full">
-        {detailId && (
-          <KhieuNaiDetail id={detailId} user={user} onClose={closeDetail} onNavigate={setDetailId} onChanged={() => query.refetch()} />
-        )}
-      </Modal>
+      
     </div>
+    </>
   );
 }

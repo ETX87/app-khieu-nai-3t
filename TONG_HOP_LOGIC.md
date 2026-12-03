@@ -82,3 +82,5 @@ DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · Ap
 ## Giao diện (v1.090 — khung Apple 3 cột)
 
 Khung `layout/AppShell.tsx` (kit `khung-giao-dien-3t`, CSS `gd/demo.css` màu tím + `gd/app.css`): cột 1 module, cột 2 menu phụ do module đăng ký (`useMenuPhu`), thanh trên (`useThanhTren`: tiêu đề, tab, ô tìm, ≡ Bộ lọc), thanh việc ghim đáy (`ThanhViec`). Điều hướng vẫn theo state module (`khieunai_active_module`), không router. Ô tìm trên thanh trên + Enter → danh sách Phản ánh lọc `q`. Bộ lọc danh sách vẫn lưu `khieunai_list_filter`.
+
+**Chi tiết phản ánh (v1.091):** trang trong cột 3 (không popup). Module mở chi tiết thì ẩn nội dung danh sách (giữ state) và gọi `useThanhTren(cfg, deps, !detailId)` để nhường thanh trên. Dải luồng 6 mốc C1–C6; mỗi sự kiện lịch sử gắn mốc qua `mocCuaLichSu` (tao_moi→C1, tiep_nhan/phu_trach→C2, ghi chú/cập nhật→C3, danh_gia_loi→C4, chuyển sang Chờ chốt→C5, danh_gia_ql/chốt/hủy/mở lại→C6); bấm mốc lọc tiến trình. Thanh việc chọn nút chính theo trạng thái + quyền (cùng điều kiện quyền như trước, logic ở `useHanhDong`).

@@ -3,6 +3,21 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.091: Màn chi tiết phản ánh theo chuẩn demo Apple (bước 1/5 rà soát "100% chuẩn EO")
+
+**Yêu cầu (nguyên văn):** "check lại toàn bộ xem giao diện đã đạt 100% chuẩn giao diện apple theo mẫu EO mua hàng chưa?" → kết luận chưa đạt (~60–65%), người dùng "ok" làm hết 5 bước, deploy từng bước.
+
+**Đã làm (bước 1 — màn chi tiết):**
+- Chi tiết phản ánh không còn là popup 95%: thành trang trong cột 3 ở cả Phản ánh / Trang chủ / Báo cáo (danh sách ẩn, giữ nguyên state; `useThanhTren(..., bat)` nhường thanh trên cho trang chi tiết). Thanh trên: ‹ quay lại, mã ca, tên khách · trạng thái, ‹ › chuyển ca trong trang danh sách đang xem.
+- Thẻ đầu: mã (bấm chép), trạng thái, mức độ (.md), cờ, icon lỗi, kết quả · tốc độ, Phụ trách + Nhận/Gỡ, "▾ Xem chi tiết" (danh sách sự kiện gọn). Dải luồng 6 mốc C1–C6 (ngày, người, nhãn Hạn GT / Quá hạn GT / n lỗi / Không lỗi / Chờ đánh giá QL; ca hủy mờ + viền đứt); bấm mốc = lọc Tiến trình & lịch sử.
+- Cảnh báo hiện thẳng thành dải `.bn` (bỏ icon ⚠ thu gọn). Bỏ tô nền theo mức độ, bỏ khối có vạch màu trái (Zone).
+- Thông tin đầu vào: `.box` nhãn trái – giá trị phải; 4 tab bên phải dạng `.seg`; dòng thời gian kiểu `.ev`.
+- Thanh việc ghim đáy theo bước (Tiếp nhận / Giải trình / Phân loại / Đánh giá / Chốt thẳng / Đóng ca / Chờ đóng ca / Chốt kết thúc / Mở lại…), thao tác phụ + ⋯. Hộp sửa, xác nhận Chốt / Hủy, Cắm cờ, Mở lại = tấm trượt; bỏ `window.prompt` (Mở lại) và `window.confirm` (Xác nhận không lỗi).
+
+**Kiểm thử:** tsc + vite build sạch; Playwright local 1440 và 390: màn chi tiết, tấm sửa, thanh việc — 0 lỗi console, không tràn ngang.
+
+**Còn dở (bước 2–5):** bảng kiểu Excel (lọc theo cột, Cột ▾, ↓ Excel) + sắp lại menu Phản ánh / sửa số đếm; Trang chủ "Việc của tôi" + tìm nhanh toàn hệ thống; dọn kiểu cũ ở form tạo, tạo nhanh, Báo cáo, Người dùng, Cấu hình, đăng nhập, hết phiên + 3 `window.confirm` còn lại; so ảnh với demo ở 1440/1280/390.
+
 ## 03/12/2026 — v1.090: Chuyển giao diện sang khung Apple 3 cột (theo demo đã duyệt)
 
 **Yêu cầu (nguyên văn):** "ok. chuyển đổi giao diện cho web tiepnhan.dichvu3t.dev. đảm bảo 100% chuyển đổi giao diện mới và các chức năng vẫn đầy đủ".
