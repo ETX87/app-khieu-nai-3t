@@ -1294,6 +1294,22 @@
         "sanSangChot": "Sẵn sàng chốt",
         "choDgQl": "Chờ đánh giá QL"
       }
+    },
+    "menu": {
+      "dangTon": "Đang tồn",
+      "daDong": "Đã đóng",
+      "tatCa": "Tất cả phản ánh"
+    },
+    "bang": {
+      "ngayTiepNhan": "Ngày tiếp nhận",
+      "sdt": "Số điện thoại",
+      "phuTrach": "Người phụ trách",
+      "idCrm": "ID CRM Karofi",
+      "vanDe": "Vấn đề đầu vào",
+      "ketLuan": "Kết luận",
+      "ngayKetThuc": "Ngày kết thúc",
+      "chiCaDuDk": "Chỉ chọn được ca đủ điều kiện đóng ca hàng loạt",
+      "toiDa100": "Tối đa 100 ca mỗi lần đóng"
     }
   }
 }

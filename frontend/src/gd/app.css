@@ -164,3 +164,4 @@
 .gd-p fieldset.nhom>legend{padding:0;margin-bottom:8px;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tim-2)}
 @media (max-width:979px){.gd-p .dt-only{display:none}}
 @media (max-width:979px){.gd .app.tabdup .top .tabs{display:none}}
+.gd-p .tbar .sec,.gd-p .sec{color:var(--tim-2)}

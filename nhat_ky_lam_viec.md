@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.092: Danh sách Phản ánh = bảng Excel dùng chung + menu theo demo (bước 2/5)
+
+**Đã làm:**
+- Danh sách Phản ánh dùng `gd/Bang.tsx` (BangDemo của kit): bấm tên cột = sắp xếp, phễu = lọc theo cột (chữ / chọn nhiều có đếm / số / ngày), "n / tổng dòng", chip lọc + chip "Ô tìm", ☆ Bộ lọc lưu trên máy, Cột ▾ (ẩn/hiện, nhớ trên máy), ↓ Excel đủ cột (kể cả 7 cột ẩn mặc định: ngày tiếp nhận, SĐT, phụ trách, ID CRM, vấn đề, kết luận, ngày kết thúc). Điện thoại tự thành thẻ `.mcard` + hàng nút lọc. Bỏ tô nền dòng theo mức độ (mức độ = nhãn `.md`, VIP = nhãn).
+- Server `GET /khieu-nai` cho tối đa 500 ca/trang (trước 100); cỡ trang 50 / 200 (mặc định) / 500. Chọn nhiều chỉ giữ ca đủ điều kiện đóng ca hàng loạt, tối đa 100/lần.
+- Menu cột 2: ĐANG TỒN → CẦN CHÚ Ý → ĐÃ ĐÓNG; mỗi mục là 1 góc nhìn (đặt lại các điều kiện góc nhìn khác). Thống kê gọi kèm nguồn đang chọn → số trên menu khớp danh sách; Đã kết thúc / Hủy / Tất cả không ghi số (thống kê chỉ tính tháng hiện tại).
+- Thêm thư viện `xlsx` (xuất Excel).
+
+**Kiểm thử:** tsc + build sạch; Playwright 1440 / 390: bảng, popover, thẻ điện thoại, 0 lỗi console.
+
+**Còn dở:** chuyển các bảng Người dùng / Cấu hình / Báo cáo / Trang chủ sang BangDemo; menu chưa có Mã P chưa lấy dữ liệu / Chờ phân loại / Cắm cờ (backend chưa có bộ lọc); bước 3–5.
+
 ## 03/12/2026 — v1.091: Màn chi tiết phản ánh theo chuẩn demo Apple (bước 1/5 rà soát "100% chuẩn EO")
 
 **Yêu cầu (nguyên văn):** "check lại toàn bộ xem giao diện đã đạt 100% chuẩn giao diện apple theo mẫu EO mua hàng chưa?" → kết luận chưa đạt (~60–65%), người dùng "ok" làm hết 5 bước, deploy từng bước.

@@ -401,7 +401,7 @@ app.get("/", async (c) => {
   let pageSize = parseInt(c.req.query("pageSize") ?? "20", 10);
   if (!Number.isFinite(page) || page < 1) page = 1;
   if (!Number.isFinite(pageSize) || pageSize < 1) pageSize = 20;
-  if (pageSize > 100) pageSize = 100;
+  if (pageSize > 500) pageSize = 500; // v1.092: bang Excel loc theo cot tren client -> tai toi da 500 ca / trang
 
   const conditions: string[] = [];
   const binds: unknown[] = [];
