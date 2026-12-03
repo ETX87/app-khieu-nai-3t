@@ -32,19 +32,20 @@ export function Drawer({
   if (!open) return null;
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/40" onClick={onClose} />
-      <div className={`drawer-in fixed inset-y-0 right-0 z-50 flex w-full ${width} flex-col bg-surface shadow-2xl`}>
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h3 className="truncate text-sm font-bold text-ink">{title}</h3>
+      <div className="mdl-scrim fixed inset-0 z-50" onClick={onClose} />
+      {/* v1.090 giao dien Apple: tam truot phai bo 22px, cach mep 12px (kieu .rsheet cua demo); dien thoai = tam day */}
+      <div className={`drw gd-p drawer-in fixed z-50 flex w-full ${width} flex-col`}>
+        <div className="drw-hd flex shrink-0 items-center justify-between gap-3">
+          <h3 className="truncate">{title}</h3>
           <div className="flex shrink-0 items-center gap-2">
             {headerExtra}
-            <button type="button" onClick={onClose} className="rounded-lg p-2.5 text-ink-soft hover:bg-accent-soft hover:text-accent-ink lg:p-1.5" aria-label="Đóng">
+            <button type="button" onClick={onClose} className="xb" aria-label="Đóng">
               ✕
             </button>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto">{children}</div>
-        {footer && <div className="shrink-0 border-t border-line bg-surface px-4 py-3">{footer}</div>}
+        {footer && <div className="drw-ft shrink-0">{footer}</div>}
       </div>
     </>
   );

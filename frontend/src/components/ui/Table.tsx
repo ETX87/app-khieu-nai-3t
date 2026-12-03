@@ -88,10 +88,11 @@ export function Table<T>({
   const fitCls = (key: string) => (widths[key] ? "overflow-hidden text-ellipsis [&_.tbl-clip]:max-w-none" : "");
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+    // v1.090 giao dien Apple: dung bang .tbl cua demo (tieu de chu hoa xam nho, dong cach deu, re chuot nen nhat).
+    <div className="tw keep">
+      <table className="tbl">
         <thead>
-          <tr className="border-b border-line bg-surface-2 text-left text-xs font-semibold text-ink-soft">
+          <tr>
             {columns.map((col) => {
               const active = onSort && col.sortKey && sort?.field === col.sortKey;
               const resizable = !!resizeKey && !col.noResize;
@@ -99,13 +100,13 @@ export function Table<T>({
                 <th
                   key={col.key}
                   style={styleOf(col.key)}
-                  className={`whitespace-nowrap px-3 py-2.5 ${resizable ? "group/th relative" : ""} ${fitCls(col.key)} ${col.className ?? ""}`}
+                  className={`whitespace-nowrap ${resizable ? "group/th relative" : ""} ${fitCls(col.key)} ${col.className ?? ""}`}
                 >
                   {onSort && col.sortKey ? (
                     <button
                       type="button"
                       onClick={() => { if (!vuaKeo.current) onSort(col.sortKey!); }}
-                      className={`flex items-center gap-1 hover:text-accent ${active ? "text-accent" : ""}`}
+                      className={`th-sort ${active ? "on" : ""}`}
                     >
                       {col.header}
                       <span className="text-[10px]">{active ? (sort!.dir === "asc" ? "▲" : "▼") : "⇅"}</span>
@@ -137,7 +138,7 @@ export function Table<T>({
         <tbody>
           {rows.length === 0 && (
             <tr>
-              <td colSpan={columns.length} className="px-3 py-8 text-center text-ink-soft">
+              <td colSpan={columns.length} className="empty">
                 {emptyText}
               </td>
             </tr>
@@ -146,13 +147,13 @@ export function Table<T>({
             <tr
               key={rowKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`border-b border-line last:border-0 ${onRowClick ? "cursor-pointer" : ""} ${rowClassName ? rowClassName(row) : onRowClick ? "hover:bg-accent-soft/60" : ""}`}
+              className={`${onRowClick ? "cursor-pointer" : ""} ${rowClassName ? rowClassName(row) : ""}`}
             >
               {columns.map((col) => (
                 <td
                   key={col.key}
                   style={styleOf(col.key)}
-                  className={`px-3 py-2 align-middle text-ink-body ${nowrap ? "whitespace-nowrap" : ""} ${fitCls(col.key)} ${col.className ?? ""}`}
+                  className={`${nowrap ? "whitespace-nowrap" : ""} ${fitCls(col.key)} ${col.className ?? ""}`}
                 >
                   {col.render(row)}
                 </td>

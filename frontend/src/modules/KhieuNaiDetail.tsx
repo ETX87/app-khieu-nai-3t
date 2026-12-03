@@ -644,6 +644,8 @@ export function KhieuNaiDetail({
         </div>
       </div>
 
+      <LuongXuLy kn={kn} />
+
       {kn.ma_phieu && kn.ma_phieu_tra_cuu !== "OK" && kn.trang_thai !== "Huy" && !isClosed && (
         <MaPhieuBanner kn={kn} canSync={!laCaNguoiKhacChiXem} onSaved={invalidate} />
       )}
@@ -2569,4 +2571,44 @@ function mapDongCaError(t: TFn, code: string): string {
   if (code === "INVALID_STATE") return t("detail.action.dongCaError.invalidState");
   if (code === "QUA_HAN_GIAI_TRINH") return t("detail.action.dongCaError.quaHanGiaiTrinh");
   return t("detail.action.dongCaError.default", { code });
+}
+
+// v1.090 giao dien Apple: dai LUONG XU LY (kieu .flow cua demo) dau man chi tiet - moc da qua xanh (✓), moc dang lam cam, chua toi xam.
+function LuongXuLy({ kn }: { kn: KhieuNai }) {
+  const { t } = useTranslation();
+  const tt = kn.trang_thai;
+  const daDanhGia =
+    kn.loi_nha_san_xuat !== "Chua danh gia" && kn.loi_lap_dat !== "Chua danh gia" && kn.loi_thai_do_ktv !== "Chua danh gia" &&
+    kn.loi_quy_trinh_nskx !== "Chua danh gia" && (kn.ket_luan_khieu_nai ?? "Chua danh gia") !== "Chua danh gia";
+  const qua = (n: number) => (tt === "Da ket thuc" ? 5 : tt === "Cho chot ket thuc" ? 3 : tt === "Dang xu ly" ? (daDanhGia ? 2 : 1) : 0) > n;
+  const huy = tt === "Huy";
+  const moc: { l: string; ngay?: string | null }[] = [
+    { l: t("gd.luong.tao"), ngay: kn.ngay_tiep_nhan },
+    { l: t("gd.luong.tiepNhan") },
+    { l: t("gd.luong.danhGia") },
+    { l: t("gd.luong.dongCa") },
+    { l: t("gd.luong.chot"), ngay: kn.ngay_ket_thuc },
+  ];
+  // moc hien tai = moc dau tien chua qua (Huy: dung o moc 2)
+  const cur = huy ? -1 : moc.findIndex((_, i) => !(i === 0 || qua(i - 1)));
+  return (
+    <div className="gd-p shrink-0 border-b border-line bg-surface px-3 pb-1 pt-2.5">
+      <div className="flow luong">
+        {moc.map((m, i) => {
+          const done = i === 0 || (!huy && qua(i - 1)) || (huy && i === 0);
+          const st = done ? "done" : i === cur ? "cur" : "";
+          return (
+            <div key={i} className={`st ${st}`}>
+              <div className="dot">{done ? "✓" : i + 1}</div>
+              <div className="lb">{m.l}</div>
+              {done && m.ngay && <div className="lb2 tnum">{fmtVN.date(m.ngay)}</div>}
+            </div>
+          );
+        })}
+        {huy && (
+          <div className="st huy"><div className="dot">✕</div><div className="lb">{t("list.statusOption.huy")}</div></div>
+        )}
+      </div>
+    </div>
+  );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Drawer } from "../components/ui/Drawer";
@@ -44,7 +44,11 @@ const TABS: { key: Tab; label: string }[] = [
 // 3 the Tong/Chua doc/Da doc + cuon vo han 10 dong/lan (giong Facebook) thay vi tai het 1 lan
 // (2026-09-21) - tranh doc/render toan bo lich su thong bao moi lan mo chuong.
 // onDark: đặt trên nền gradient tím của sidebar -> nút chuông dùng màu trắng.
-export function NotificationBell({ onOpenDetail, onDark }: { onOpenDetail: (id: string) => void; onDark?: boolean }) {
+// v1.090 giao dien Apple: trigger = tu ve nut mo (muc "Thong bao" tren thanh nav tim / nut tron tren thanh dien thoai).
+export function NotificationBell({ onOpenDetail, onDark, trigger }: {
+  onOpenDetail: (id: string) => void; onDark?: boolean;
+  trigger?: (open: () => void, unread: number) => ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("unread");
   const queryClient = useQueryClient();
@@ -138,7 +142,7 @@ export function NotificationBell({ onOpenDetail, onDark }: { onOpenDetail: (id: 
 
   return (
     <>
-      <button
+      {trigger ? trigger(() => setOpen(true), unread) : <button
         type="button"
         onClick={() => setOpen(true)}
         title="Thông báo"
@@ -150,7 +154,7 @@ export function NotificationBell({ onOpenDetail, onDark }: { onOpenDetail: (id: 
             {unread > 99 ? "99+" : unread}
           </span>
         )}
-      </button>
+      </button>}
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
@@ -162,9 +166,7 @@ export function NotificationBell({ onOpenDetail, onDark }: { onOpenDetail: (id: 
                 type="button"
                 onClick={togglePush}
                 disabled={push.busy}
-                className={`w-full rounded-lg border py-1.5 text-center text-sm font-semibold disabled:opacity-60 ${
-                  push.subscribed ? "border-line text-ink-soft" : "border-accent/50 text-accent-ink"
-                }`}
+                className={`btn w-full ${push.subscribed ? "" : "pri"}`}
               >
                 {push.subscribed ? "✓ Đã bật thông báo trên thiết bị này" : "🔔 Bật thông báo đẩy trên thiết bị này"}
               </button>
@@ -173,30 +175,29 @@ export function NotificationBell({ onOpenDetail, onDark }: { onOpenDetail: (id: 
               type="button"
               onClick={() => markAllRead.mutate()}
               disabled={unread === 0 || markAllRead.isPending}
-              className="w-full py-1.5 text-center text-sm font-semibold text-accent-ink disabled:cursor-default disabled:text-ink-faint"
+              className="btn ghost w-full"
             >
               Đánh dấu tất cả đã đọc
             </button>
           </div>
         }
       >
-        <div className="sticky top-0 z-10 flex gap-1 border-b border-line bg-surface p-2">
+        <div className="sticky top-0 z-10 bg-white/95 px-4 py-2.5 backdrop-blur"><div className="ctabs" style={{ width: "100%" }}>
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
-              className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
-                tab === t.key ? "bg-accent text-white" : "text-ink-soft hover:bg-accent-soft"
-              }`}
+              className={tab === t.key ? "on" : ""}
+              style={{ flex: 1, justifyContent: "center" }}
             >
               {t.label}
               {tabCount[t.key] != null && (
-                <span className={`ml-1 ${tab === t.key ? "text-white/80" : "text-ink-faint"}`}>({tabCount[t.key]})</span>
+                <span className="text-ink-faint">{tabCount[t.key]}</span>
               )}
             </button>
           ))}
-        </div>
+        </div></div>
 
         {listQuery.isLoading ? (
           <p className="px-4 py-6 text-center text-sm text-ink-soft">Đang tải...</p>
@@ -211,8 +212,8 @@ export function NotificationBell({ onOpenDetail, onDark }: { onOpenDetail: (id: 
                 key={row.id}
                 type="button"
                 onClick={() => handleRowClick(row)}
-                className={`rounded-lg border px-3 py-2.5 text-left text-xs transition-colors hover:bg-surface-2 ${
-                  row.da_doc ? "border-line bg-surface" : "border-accent/40 bg-accent-soft/40 font-medium"
+                className={`rounded-2xl px-3.5 py-3 text-left text-[13px] leading-snug shadow-card transition hover:-translate-y-px ${
+                  row.da_doc ? "bg-white text-ink-soft" : "bg-accent-soft font-semibold text-ink"
                 }`}
               >
                 <span className="mr-1">{LOAI_ICON[row.loai] ?? "🔔"}</span>

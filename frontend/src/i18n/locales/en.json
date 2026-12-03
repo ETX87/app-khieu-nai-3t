@@ -1206,5 +1206,24 @@
     "checklistPhanLoai": "Issue classification",
     "errCanPhanLoai": "Classify Issue group / Input issue (currently \"Pending review\") before closing.",
     "listMaPSai": "P code has no data yet"
+  },
+  "gd": {
+    "soCa": "{{n}}{{approx}} cases",
+    "nhomTrangThai": "Status",
+    "nhomChuY": "Needs attention",
+    "nhomNguon": "Source",
+    "nhomLoaiKh": "Customer type",
+    "khongLoc": "Showing all complaints",
+    "dockDsMoTa": "Click a row to open details · filter on the left or ≡ Filters",
+    "dockDongCaMoTa": "Bulk close: Manager review = Completed, move to Closed",
+    "sapXep": "Sort",
+    "hienThi": "Show",
+    "luong": {
+      "tao": "Created",
+      "tiepNhan": "CS received",
+      "danhGia": "Error review",
+      "dongCa": "CS lead closes",
+      "chot": "Manager finalizes"
+    }
   }
 }

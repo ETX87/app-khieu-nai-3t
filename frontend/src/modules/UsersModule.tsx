@@ -10,7 +10,8 @@ import { Select } from "../components/ui/Select";
 import { Input } from "../components/ui/Input";
 import { Table, type TableColumn } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
-import { Tabs } from "../components/ui/Tabs";
+import { useThanhTren } from "../gd/ThanhTren";
+import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
 import { useToast } from "../components/ui/Toast";
 
 const PAGE_SIZE = 20;
@@ -96,18 +97,22 @@ export function UsersModule({ user }: { user: AppUser }) {
     select: (d) => d.count,
   });
 
+  // v1.090 giao dien Apple: 2 tab nam tren thanh tren + menu phu cot 2.
+  const tabs = [
+    { k: "nguoi-dung", l: t("users.tabUsers"), c: pendingCount.data || null, red: true },
+    // Du lieu nhan su nhay cam hon danh sach users thuong nen chi Admin thay tab nay.
+    ...(isAdmin ? [{ k: "etx-nhan-su", l: t("users.tabEtx") }] : []),
+  ];
+  useThanhTren({ tieuDe: t("users.pageTitle"), tabs, tab, onTab: (k) => setTab(k as "nguoi-dung" | "etx-nhan-su") }, [tab, pendingCount.data, isAdmin, t]);
+  useMenuPhu(() => (
+    <>
+      <NhomMenu>{t("users.pageTitle")}</NhomMenu>
+      {tabs.map((x) => <MucMenu key={x.k} label={x.l} n={x.c ?? null} mau="do" on={tab === x.k} onClick={() => setTab(x.k as "nguoi-dung" | "etx-nhan-su")} />)}
+    </>
+  ), [tab, pendingCount.data, isAdmin, t]);
+
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold text-ink lg:text-[21px]">{t("users.pageTitle")}</h2>
-      <Tabs
-        tabs={[
-          { key: "nguoi-dung", label: t("users.tabUsers"), count: pendingCount.data },
-          // Du lieu nhan su nhay cam hon danh sach users thuong nen chi Admin thay tab nay.
-          ...(isAdmin ? [{ key: "etx-nhan-su", label: t("users.tabEtx") }] : []),
-        ]}
-        active={tab}
-        onChange={(k) => setTab(k as "nguoi-dung" | "etx-nhan-su")}
-      />
+    <div className="gd-p trang">
       {tab === "nguoi-dung" && <NguoiDungTab user={user} />}
       {tab === "etx-nhan-su" && isAdmin && <EtxNhanSuTab />}
     </div>

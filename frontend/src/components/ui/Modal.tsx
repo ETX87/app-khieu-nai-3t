@@ -19,6 +19,7 @@ const WIDTH_CLASSES: Record<"md" | "lg" | "xl", string> = {
 const FOCUSABLE =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+// v1.090 giao dien Apple: popup = nen mo (blur) + the bo 22px; dien thoai = tam truot tu day (CSS .mdl trong gd/app.css).
 // Mac dinh "bg-surface" (item: KHONG duoc dat bg-surface CO DINH cung voi panelClassName tren
 // cung 1 element - 2 class bg-* cung specificity se "an nhau" theo thu tu CSS duoc Tailwind sinh ra
 // (alphabet theo ten mau), khong theo thu tu trong className string -> co mau (vd bg-red-50) bi
@@ -98,8 +99,8 @@ export function Modal({ open, onClose, title, actions, children, width = "lg", p
     const fullscreenMobile = title !== undefined;
     return (
       <div
-        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 ${
-          fullscreenMobile ? "lg:p-4" : "p-2 sm:p-4"
+        className={`mdl-scrim gd-p fixed inset-0 z-50 flex items-center justify-center ${
+          fullscreenMobile ? "lg:p-4" : "p-0 sm:p-4"
         }`}
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) onClose();
@@ -110,24 +111,24 @@ export function Modal({ open, onClose, title, actions, children, width = "lg", p
           role="dialog"
           aria-modal="true"
           tabIndex={-1}
-          className={`flex max-w-[1700px] flex-col overflow-hidden shadow-2xl outline-none transition-colors duration-300 ${
+          className={`mdl mdl-full flex max-w-[1700px] flex-col overflow-hidden outline-none transition-colors duration-300 ${
             fullscreenMobile
-              ? "h-[100dvh] w-full pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] lg:h-[95vh] lg:w-[97vw] lg:rounded-xl lg:pb-0 lg:pt-0"
-              : "h-[95vh] w-[97vw] rounded-xl"
+              ? "h-[100dvh] w-full pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] lg:h-[95vh] lg:w-[97vw] lg:pb-0 lg:pt-0"
+              : "h-[100dvh] w-full sm:h-[95vh] sm:w-[97vw]"
           } ${panelClassName}`}
         >
           {title === undefined ? (
             children
           ) : (
             <>
-              <div className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-3.5">
-                <h2 className="text-base font-bold text-ink">{title}</h2>
+              <div className="mdl-hd flex shrink-0 items-center gap-3">
+                <h2 className="mdl-t">{title}</h2>
                 <div className="ml-auto flex items-center gap-3">
                   {actions}
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-lg p-2.5 text-ink-soft hover:bg-accent-soft hover:text-accent-ink lg:p-1.5"
+                    className="xb"
                     aria-label="Đóng"
                   >
                     ✕
@@ -144,7 +145,7 @@ export function Modal({ open, onClose, title, actions, children, width = "lg", p
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8"
+      className="mdl-scrim gd-p fixed inset-0 z-50 flex items-end justify-center overflow-y-auto sm:items-center sm:p-8"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -154,27 +155,27 @@ export function Modal({ open, onClose, title, actions, children, width = "lg", p
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={`w-full ${WIDTH_CLASSES[width]} rounded-xl shadow-xl outline-none transition-colors duration-300 ${panelClassName}`}
+        className={`mdl w-full ${WIDTH_CLASSES[width]} outline-none transition-colors duration-300 ${panelClassName}`}
       >
         {title === undefined ? (
           <div className="max-h-[85vh] overflow-y-auto">{children}</div>
         ) : (
           <>
-            <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-              <h2 className="text-base font-bold text-ink">{title}</h2>
+            <div className="mdl-hd flex items-center gap-3">
+              <h2 className="mdl-t">{title}</h2>
               <div className="ml-auto flex items-center gap-3">
                 {actions}
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg p-1 text-ink-soft hover:bg-accent-soft hover:text-accent-ink"
+                  className="xb"
                   aria-label="Đóng"
                 >
                   ✕
                 </button>
               </div>
             </div>
-            <div className="max-h-[80vh] overflow-y-auto px-5 py-4">{children}</div>
+            <div className="mdl-bd max-h-[80vh] overflow-y-auto">{children}</div>
           </>
         )}
       </div>

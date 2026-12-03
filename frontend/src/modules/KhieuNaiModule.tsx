@@ -6,7 +6,6 @@ import type { AppUser, KhieuNai, KhieuNaiStats } from "../api/types";
 import { useSettingsOptions } from "../api/useSettingsOptions";
 import { fmtVN } from "../lib/formatVN";
 import { mucDoTone, MUC_DO_CARD_BG, MUC_DO_CARD_HOVER_BG, vipGlowClass, sortMucDoOptions } from "../lib/severity";
-import { Card } from "../components/ui/Card";
 import { Btn } from "../components/ui/Btn";
 import { Select } from "../components/ui/Select";
 import { Input } from "../components/ui/Input";
@@ -22,6 +21,9 @@ import { FilterSelect } from "../components/ui/FilterSelect";
 import { daDongBo, laIdCrmSai } from "../lib/crm";
 import { MocTonBadge, MocTonChips } from "../lib/mocTon";
 import { LoiIconLegend, LoiIcons } from "../lib/loiIcons";
+import { useThanhTren, TamTruot } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
+import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
 
 function getStatusOptions(t: (k: string) => string) {
   return [
@@ -222,7 +224,7 @@ export function KhieuNaiModule({
   user, initialFilter, openDetailRequest,
 }: {
   user: AppUser;
-  initialFilter?: { trang_thai?: string; chua_dong_bo?: string; cho_tn_cskh?: boolean; qua_han_giai_trinh?: boolean } | null;
+  initialFilter?: { trang_thai?: string; chua_dong_bo?: string; cho_tn_cskh?: boolean; qua_han_giai_trinh?: boolean; q?: string } | null;
   // Mo thang 1 don tu chuong thong bao (App.tsx) - object moi moi lan bam nen luon kich hoat lai
   // duoc ke ca bam trung 1 thong bao 2 lan lien tiep.
   openDetailRequest?: { id: string } | null;
@@ -350,7 +352,10 @@ export function KhieuNaiModule({
         chuaDongBo: initialFilter.chua_dong_bo ?? "",
         choTnCskh: initialFilter.cho_tn_cskh ?? false,
         quaHanGiaiTrinh: initialFilter.qua_han_giai_trinh ?? false,
+        // v1.090: o tim tren thanh tren (moi man) + Enter -> mo danh sach loc theo chuoi tim
+        q: initialFilter.q ?? "",
       }));
+      setQInput(initialFilter.q ?? "");
       setPage(1);
     }
   }, [initialFilter]);
@@ -571,234 +576,197 @@ export function KhieuNaiModule({
     setPage(1);
   };
 
-  const selCls =
-    "rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/15 lg:px-2 lg:py-1 lg:text-xs";
+  // v1.090 giao dien Apple: o loc trong tam truot "Bo loc" dung kieu o nhap .inp cua khung.
+  const selCls = "inp";
+  const nStat = (v: number | undefined) => (stats ? v ?? 0 : null);
+
+  // ---------- thanh tren: tieu de + o tim (Enter = tim) + ≡ BO LOC ----------
+  useThanhTren({
+    tieuDe: t("list.title"),
+    phu: query.data ? t("gd.soCa", { n: total, approx: totalIsApprox ? "+" : "" }) : undefined,
+    boLoc: () => setFiltersOpen(true),
+    timEnter: (s) => { setQInput(s); set("q", s); },
+  }, [total, totalIsApprox, !!query.data, t]);
+
+  // ---------- cot 2: menu phu = loc nhanh (trang thai / can chu y / nguon / loai khach) ----------
+  const datTrangThai = (v: string) => { setF((p) => ({ ...p, trangThai: v, chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, caCuaToi: false })); };
+  useMenuPhu(() => (
+    <>
+      {canCreate && <button className="btn pri sm new" style={{ margin: "4px 6px 8px", width: "calc(100% - 12px)" }} onClick={() => setChonCachTao(true)}>{t("home.createNew")}</button>}
+      <NhomMenu>{t("gd.nhomTrangThai")}</NhomMenu>
+      {TRANG_THAI_QUICK_OPTIONS.map((o) => (
+        <MucMenu key={o.value || "all"} label={o.label} n={TRANG_THAI_QUICK_COUNT[o.value] ?? null}
+          mau={o.value === "Cho tiep nhan" ? "do" : o.value === "Cho chot ket thuc" ? "cam" : ""}
+          on={f.trangThai === o.value && !f.chuaDongBo && !f.choTnCskh && !f.quaHanGiaiTrinh && !f.caCuaToi}
+          onClick={() => { datTrangThai(o.value); setPage(1); }} />
+      ))}
+      <NhomMenu>{t("gd.nhomChuY")}</NhomMenu>
+      <MucMenu label={t("list.myCases")} on={f.caCuaToi} onClick={() => set("caCuaToi", !f.caCuaToi)} />
+      <MucMenu label={t("home.stat.pendingSyncCrm")} n={nStat(stats?.ton_cho_dong_bo)} mau="cam" on={f.chuaDongBo === "cho"} onClick={() => set("chuaDongBo", f.chuaDongBo === "cho" ? "" : "cho")} />
+      <MucMenu label={t("home.stat.crmIdWrong")} n={nStat(stats?.ton_crm_sai)} mau="do" on={f.chuaDongBo === "sai"} onClick={() => set("chuaDongBo", f.chuaDongBo === "sai" ? "" : "sai")} />
+      <MucMenu label={t("home.stat.pendingTnCskh")} n={nStat(stats?.cho_tn_cskh)} mau="tim" on={f.choTnCskh} onClick={() => set("choTnCskh", !f.choTnCskh)} />
+      <MucMenu label={t("home.stat.overdueExplain")} n={nStat(stats?.qua_han_giai_trinh)} mau="do" on={f.quaHanGiaiTrinh} onClick={() => set("quaHanGiaiTrinh", !f.quaHanGiaiTrinh)} />
+      <NhomMenu>{t("gd.nhomNguon")}</NhomMenu>
+      {NGUON_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} on={f.nguon === o.value} onClick={() => set("nguon", o.value)} />)}
+      <NhomMenu>{t("gd.nhomLoaiKh")}</NhomMenu>
+      {LOAI_KH_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} title={o.title} on={f.loaiKh === o.value} onClick={() => set("loaiKh", o.value)} />)}
+    </>
+  ), [f, stats, canCreate, t]);
+
+  // chip "dang loc" (bam × de bo tung dieu kien)
+  const chips: { k: string; l: string; bo: () => void }[] = [];
+  const nhanTT = (v: string) => TRANG_THAI_QUICK_OPTIONS.find((o) => o.value === v)?.label ?? v;
+  if (f.q) chips.push({ k: "q", l: `“${f.q}”`, bo: () => { setQInput(""); set("q", ""); } });
+  if (f.trangThai) chips.push({ k: "tt", l: nhanTT(f.trangThai), bo: () => set("trangThai", "") });
+  if (f.nguon) chips.push({ k: "ng", l: NGUON_QUICK_OPTIONS.find((o) => o.value === f.nguon)?.label ?? f.nguon, bo: () => set("nguon", "") });
+  if (f.loaiKh) chips.push({ k: "lk", l: LOAI_KH_QUICK_OPTIONS.find((o) => o.value === f.loaiKh)?.label ?? f.loaiKh, bo: () => set("loaiKh", "") });
+  if (f.caCuaToi) chips.push({ k: "ct", l: t("list.myCases"), bo: () => set("caCuaToi", false) });
+  if (f.chuaDongBo) chips.push({ k: "crm", l: CRM_TRANG_THAI_OPTIONS.find((o) => o.value === f.chuaDongBo)?.label ?? f.chuaDongBo, bo: () => set("chuaDongBo", "") });
+  if (f.choTnCskh) chips.push({ k: "tn", l: t("list.waitingTnCskhClose"), bo: () => set("choTnCskh", false) });
+  if (f.quaHanGiaiTrinh) chips.push({ k: "qh", l: t("list.overdueExplain"), bo: () => set("quaHanGiaiTrinh", false) });
+  if (f.mucDo) chips.push({ k: "md", l: f.mucDo, bo: () => set("mucDo", "") });
+  if (f.nhomVanDe) chips.push({ k: "nvd", l: f.nhomVanDe, bo: () => set("nhomVanDe", "") });
+  if (f.nhomYeuCau) chips.push({ k: "nyc", l: f.nhomYeuCau, bo: () => set("nhomYeuCau", "") });
+  if (f.tuNgay || f.denNgay) chips.push({ k: "ngay", l: `${f.tuNgay ? fmtVN.date(f.tuNgay) : "…"} → ${f.denNgay ? fmtVN.date(f.denNgay) : "…"}`, bo: () => { setF((p) => ({ ...p, tuNgay: "", denNgay: "" })); setPage(1); } });
+  if (f.tinh) chips.push({ k: "tinh", l: [f.tinh, f.quanHuyen].filter(Boolean).join(" · "), bo: () => { setF((p) => ({ ...p, tinh: "", quanHuyen: "" })); setPage(1); } });
+  if (f.loi) chips.push({ k: "loi", l: LOI_OPTIONS.find((o) => o.value === f.loi)?.label ?? f.loi, bo: () => set("loi", "") });
+  if (f.nguoiTaoVaiTro) chips.push({ k: "nt", l: f.nguoiTaoVaiTro, bo: () => set("nguoiTaoVaiTro", "") });
+  if (f.tonToiThieu) chips.push({ k: "ton", l: TON_TOI_THIEU_OPTIONS.find((o) => o.value === f.tonToiThieu)?.label ?? f.tonToiThieu, bo: () => set("tonToiThieu", "") });
+  if (f.thangDong) chips.push({ k: "thd", l: `${t("list.closeMonth")} ${f.thangDong}`, bo: () => set("thangDong", "") });
+  if (f.mocTon.length) chips.push({ k: "mt", l: `${t("list.col.mocTon")} (${f.mocTon.length})`, bo: () => set("mocTon", []) });
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-ink lg:text-[21px]">{t("list.title")}</h2>
-        {canCreate && (
-          <Btn variant="primary" onClick={() => setChonCachTao(true)}>{t("home.createNew")}</Btn>
-        )}
+    <div className="gd-p trang">
+      <div className="hang">
+        <div className="chips">
+          {chips.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t("gd.khongLoc")}</span>}
+          {chips.map((c) => <span key={c.k} className="chip-x">{c.l}<button type="button" aria-label="Bỏ lọc" onClick={c.bo}>×</button></span>)}
+          {activeFilterCount > 0 && <button type="button" className="btn ghost sm" onClick={resetFilters}>{t("list.clearFilters", { count: activeFilterCount })}</button>}
+        </div>
+        <div className="sp" />
+        <button type="button" className="btn sm" onClick={() => setFiltersOpen(true)}>≡ {t("list.filters")}{activeFilterCount > 0 ? ` · ${activeFilterCount}` : ""}</button>
+        <FilterSelect className="inp inp-sm" value={f.sort} onChange={(v) => set("sort", v)} options={SORT_OPTIONS} />
+        <FilterSelect className="inp inp-sm" value={f.pageSize} onChange={(v) => set("pageSize", v)} options={PAGE_SIZE_OPTIONS} />
       </div>
 
-      <Card>
-        {/* Thanh loc nhanh luon 1 dong (ten trang thai rut gon), man hep thi cuon ngang thay vi xuong dong. */}
-        <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((o) => !o)}
-            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-ink-body hover:bg-accent-soft hover:text-accent-ink lg:px-2.5 lg:py-1 lg:text-xs"
-          >
-            {t("list.filters")}
-            {activeFilterCount > 0 && (
-              <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold leading-none text-white lg:text-[10px]">
-                {activeFilterCount}
-              </span>
+      {query.isLoading && <div className="card empty">{t("common.loading")}</div>}
+      {query.isError && <div className="bn red">{t("list.loadError")}</div>}
+      {query.data && (
+        <>
+          <div className="flex flex-col gap-2 md:hidden">
+            {eligibleOnPage.length > 0 && (
+              <label className="card flex items-center gap-3" style={{ padding: "10px 14px" }}>
+                {pageCheckbox}
+                <span className="text-sm font-medium">{t("list.selectAllEligible", { count: eligibleOnPage.length })}</span>
+              </label>
             )}
-            <span className="text-xs text-ink-soft lg:text-[10px]">{filtersOpen ? "▲" : "▼"}</span>
-          </button>
-          <div className="flex shrink-0 items-center gap-0.5 rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line">
-            {NGUON_QUICK_OPTIONS.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                onClick={() => set("nguon", o.value)}
-                className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors lg:px-2.5 lg:py-1 lg:text-xs ${
-                  f.nguon === o.value ? "bg-accent text-white shadow-brand" : "text-ink-soft hover:bg-surface hover:text-accent-ink"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5 rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line">
-            {LOAI_KH_QUICK_OPTIONS.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                title={o.title}
-                onClick={() => set("loaiKh", o.value)}
-                className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors lg:px-2.5 lg:py-1 lg:text-xs ${
-                  f.loaiKh === o.value ? "bg-accent text-white shadow-brand" : "text-ink-soft hover:bg-surface hover:text-accent-ink"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5 rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line">
-            {TRANG_THAI_QUICK_OPTIONS.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                title={o.label}
-                onClick={() => set("trangThai", o.value)}
-                className={`flex items-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors lg:px-2.5 lg:py-1 lg:text-xs ${
-                  f.trangThai === o.value ? "bg-accent text-white shadow-brand" : "text-ink-soft hover:bg-surface hover:text-accent-ink"
-                }`}
-              >
-                {f.trangThai === o.value ? o.label : o.short}
-                {TRANG_THAI_QUICK_COUNT[o.value] != null && (
-                  <span
-                    title={t("list.quickCountTitle")}
-                    className={`rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none lg:text-[10px] ${
-                      f.trangThai === o.value ? "bg-white/25 text-white" : "bg-surface text-ink-soft"
-                    }`}
-                  >
-                    {TRANG_THAI_QUICK_COUNT[o.value]}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-          {activeFilterCount > 0 && (
-            <button onClick={resetFilters} className="shrink-0 whitespace-nowrap text-sm font-medium text-accent hover:underline lg:text-xs">
-              {t("list.clearFilters", { count: activeFilterCount })}
-            </button>
-          )}
-        </div>
-
-        {filtersOpen && (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <FilterSelect className={selCls} value={f.trangThai} onChange={(v) => set("trangThai", v)} allLabel={t("list.allStatus")}
-              options={STATUS_OPTIONS} />
-            <FilterSelect className={selCls} value={f.mucDo} onChange={(v) => set("mucDo", v)} allLabel={t("list.allSeverity")}
-              options={(sortMucDoOptions(mucDoOpts.data ?? [])).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} />
-            <FilterSelect className={selCls} value={f.nhomVanDe} onChange={(v) => set("nhomVanDe", v)} allLabel={t("list.allIssueGroup")}
-              options={(nhomVanDeOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} />
-            <FilterSelect className={selCls} value={f.nhomYeuCau} onChange={(v) => set("nhomYeuCau", v)} allLabel={t("list.allRequestGroup")}
-              options={(nhomYeuCauOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} />
-            <label className="flex items-center gap-1 text-sm text-ink-soft lg:text-xs">
-              {t("list.from")} <input type="date" className={selCls} value={f.tuNgay} onChange={(e) => set("tuNgay", e.target.value)} />
-            </label>
-            <label className="flex items-center gap-1 text-sm text-ink-soft lg:text-xs">
-              {t("list.to")} <input type="date" className={selCls} value={f.denNgay} onChange={(e) => set("denNgay", e.target.value)} />
-            </label>
-            <FilterSelect className={selCls} value={f.tinh} onChange={(v) => { setF((p) => ({ ...p, tinh: v, quanHuyen: "" })); setPage(1); }}
-              allLabel={t("list.allProvince")} options={TINH_OPTIONS} />
-            {f.tinh && (
-              <FilterSelect className={selCls} value={f.quanHuyen} onChange={(v) => set("quanHuyen", v)} allLabel={t("list.allDistrict")}
-                options={QUAN_HUYEN_OPTIONS} />
-            )}
-            <FilterSelect className={selCls} value={f.loi} onChange={(v) => set("loi", v)} allLabel={t("list.allErrorType")}
-              options={LOI_OPTIONS} />
-            <FilterSelect className={selCls} value={f.chuaDongBo} onChange={(v) => set("chuaDongBo", v)} allLabel={t("list.allCrmStatus")}
-              options={CRM_TRANG_THAI_OPTIONS} />
-            <label className="flex items-center gap-1 text-sm text-ink-soft lg:text-xs">
-              <input type="checkbox" checked={f.choTnCskh} onChange={(e) => set("choTnCskh", e.target.checked)} /> {t("list.waitingTnCskhClose")}
-            </label>
-            <label className="flex items-center gap-1 text-sm text-ink-soft lg:text-xs">
-              <input type="checkbox" checked={f.quaHanGiaiTrinh} onChange={(e) => set("quaHanGiaiTrinh", e.target.checked)} /> {t("list.overdueExplain")}
-            </label>
-            <label className="flex items-center gap-1 text-sm text-ink-soft lg:text-xs">
-              <input type="checkbox" checked={f.caCuaToi} onChange={(e) => set("caCuaToi", e.target.checked)} /> {t("list.myCases")}
-            </label>
-            <FilterSelect className={selCls} value={f.nguoiTaoVaiTro} onChange={(v) => set("nguoiTaoVaiTro", v)} allLabel={t("list.allCreator")}
-              options={NGUOI_TAO_VAI_TRO_OPTIONS} />
-            <FilterSelect className={selCls} value={f.tonToiThieu} onChange={(v) => set("tonToiThieu", v)} allLabel={t("list.allDuration")}
-              options={TON_TOI_THIEU_OPTIONS} />
-            <label className="flex items-center gap-1 text-sm text-ink-soft lg:text-xs">
-              {t("list.closeMonth")}
-              <input type="month" className={selCls} value={f.thangDong} onChange={(e) => set("thangDong", e.target.value)} />
-            </label>
-            <MocTonChips value={f.mocTon} onChange={(v) => set("mocTon", v)} />
-          </div>
-        )}
-
-        <form onSubmit={submitSearch} className="mb-4 flex flex-wrap items-center gap-2">
-          <Input
-            className="max-w-xs"
-            value={qInput}
-            onChange={(e) => setQInput(e.target.value)}
-            placeholder={t("list.searchPlaceholder")}
-          />
-          <Btn type="submit" variant="secondary" size="touch">{t("list.search")}</Btn>
-          <div className="ml-auto flex items-center gap-2">
-            <FilterSelect className={selCls} value={f.sort} onChange={(v) => set("sort", v)}
-              options={SORT_OPTIONS} />
-            <FilterSelect className={selCls} value={f.pageSize} onChange={(v) => set("pageSize", v)}
-              options={PAGE_SIZE_OPTIONS} />
-          </div>
-        </form>
-
-        {canBulkChot && selectedIds.size > 0 && (
-          <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-sm shadow-card">
-            <span className="font-medium text-ink">{t("list.selected", { count: selectedIds.size })}</span>
-            <Btn size="touch" variant="primary" disabled={bulkDongCa.isPending} onClick={() => setConfirmDongCa(true)}>
-              {bulkDongCa.isPending ? t("list.closing") : t("list.closeCases", { count: selectedIds.size })}
-            </Btn>
-            <button type="button" className="text-sm text-ink-soft hover:underline lg:text-xs" onClick={() => setSelectedIds(new Set())}>
-              {t("list.deselect")}
-            </button>
-          </div>
-        )}
-
-        {query.isLoading && <p className="py-8 text-center text-sm text-ink-soft">{t("common.loading")}</p>}
-        {query.isError && <p className="py-8 text-center text-sm text-red-600">{t("list.loadError")}</p>}
-        {query.data && (
-          <>
-            <div className="flex flex-col gap-2 md:hidden">
-              {eligibleOnPage.length > 0 && (
-                <label className="flex items-center gap-3 rounded-lg border border-line bg-white px-3 py-3 text-sm font-medium text-ink">
-                  {pageCheckbox}
-                  {t("list.selectAllEligible", { count: eligibleOnPage.length })}
-                </label>
-              )}
-              {query.data.items.length === 0 && <p className="py-8 text-center text-sm text-ink-soft">{t("common.noData")}</p>}
-              {query.data.items.map((r) =>
-                canBulkChot && duocDongCaHangLoat(r) ? (
-                  <div key={r.id} className="flex items-stretch gap-2">
-                    <label className="flex shrink-0 items-center rounded-lg border border-line bg-white px-3" aria-label={t("list.selectOneAria", { id: r.id })}>
-                      <input
-                        type="checkbox"
-                        className="h-5 w-5 accent-accent"
-                        checked={selectedIds.has(r.id)}
-                        onChange={() => toggleSelect(r.id)}
-                      />
-                    </label>
-                    <div className="min-w-0 flex-1">
-                      <KhieuNaiCard kn={r} onClick={() => setDetailId(r.id)} />
-                    </div>
+            {query.data.items.length === 0 && <div className="card empty">{t("common.noData")}</div>}
+            {query.data.items.map((r) =>
+              canBulkChot && duocDongCaHangLoat(r) ? (
+                <div key={r.id} className="flex items-stretch gap-2">
+                  <label className="card flex shrink-0 items-center" style={{ padding: "0 12px" }} aria-label={t("list.selectOneAria", { id: r.id })}>
+                    <input type="checkbox" className="h-5 w-5" checked={selectedIds.has(r.id)} onChange={() => toggleSelect(r.id)} />
+                  </label>
+                  <div className="min-w-0 flex-1">
+                    <KhieuNaiCard kn={r} onClick={() => setDetailId(r.id)} />
                   </div>
-                ) : (
-                  <KhieuNaiCard key={r.id} kn={r} onClick={() => setDetailId(r.id)} />
-                ),
-              )}
+                </div>
+              ) : (
+                <KhieuNaiCard key={r.id} kn={r} onClick={() => setDetailId(r.id)} />
+              ),
+            )}
+          </div>
+          <div className="hidden md:block">
+            <Table
+              columns={columns}
+              rows={query.data.items}
+              rowKey={(r) => r.id}
+              onRowClick={(r) => setDetailId(r.id)}
+              sort={{ field: sortField, dir: sortDir === "asc" ? "asc" : "desc" }}
+              onSort={handleSort}
+              nowrap
+              resizeKey="phan-anh"
+              emptyText={t("common.noData")}
+              rowClassName={(r) =>
+                `${MUC_DO_CARD_BG[mucDoTone(r.muc_do)]} ${MUC_DO_CARD_HOVER_BG[mucDoTone(r.muc_do)]} ${vipGlowClass(r.phan_loai_kh)} ${r.trang_thai === "Huy" ? "line-through opacity-60" : ""} ${selectedIds.has(r.id) ? "sel" : ""}`
+              }
+            />
+          </div>
+          <div className="pager">
+            <span>{t("list.totalFooter", { total, approx: totalIsApprox ? "+" : "", page, totalPages })}</span>
+            <LoiIconLegend />
+            <div className="flex gap-2">
+              <Btn size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>‹ {t("list.prev")}</Btn>
+              <Btn size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{t("list.next")} ›</Btn>
             </div>
-            <div className="hidden md:block">
-              <Table
-                columns={columns}
-                rows={query.data.items}
-                rowKey={(r) => r.id}
-                onRowClick={(r) => setDetailId(r.id)}
-                sort={{ field: sortField, dir: sortDir === "asc" ? "asc" : "desc" }}
-                onSort={handleSort}
-                nowrap
-                resizeKey="phan-anh"
-                rowClassName={(r) =>
-                  `${MUC_DO_CARD_BG[mucDoTone(r.muc_do)]} ${MUC_DO_CARD_HOVER_BG[mucDoTone(r.muc_do)]} ${vipGlowClass(r.phan_loai_kh)} ${r.trang_thai === "Huy" ? "line-through opacity-60" : ""}`
-                }
-              />
+          </div>
+        </>
+      )}
+
+      {/* ---------- thanh viec ghim day: chon nhieu -> Dong ca hang loat; khong chon -> Tao phan anh ---------- */}
+      {canBulkChot && selectedIds.size > 0 ? (
+        <ThanhViec buocXanh buoc={t("list.selected", { count: selectedIds.size })} vaiTro={user.vai_tro ?? undefined}
+          moTa={t("gd.dockDongCaMoTa")}
+          chinh={{ label: bulkDongCa.isPending ? t("list.closing") : t("list.closeCases", { count: selectedIds.size }), onClick: () => setConfirmDongCa(true), tat: bulkDongCa.isPending }}
+          phu={[{ label: t("list.deselect"), onClick: () => setSelectedIds(new Set()) }]} />
+      ) : canCreate ? (
+        <ThanhViec buoc={t("list.title")} vaiTro={user.vai_tro ?? undefined} moTa={t("gd.dockDsMoTa")}
+          chinh={{ label: t("home.createNew"), onClick: () => setChonCachTao(true) }}
+          phu={activeFilterCount > 0 ? [{ label: t("list.clearFilters", { count: activeFilterCount }), onClick: resetFilters }] : []} />
+      ) : null}
+
+      {/* ---------- tam truot: bo loc nang cao (toan bo dieu kien loc cu) ---------- */}
+      {filtersOpen && (
+        <TamTruot tieuDe={t("list.filters")} onClose={() => setFiltersOpen(false)}
+          chan={activeFilterCount > 0 ? <button className="btn ghost" onClick={resetFilters}>{t("list.clearFilters", { count: activeFilterCount })}</button> : undefined}>
+          <div className="locgrid">
+            <label className="w2"><span className="fl">{t("list.search")}</span>
+              <form onSubmit={submitSearch} className="flex gap-2">
+                <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder={t("list.searchPlaceholder")} />
+                <Btn type="submit" variant="primary">{t("list.search")}</Btn>
+              </form>
+            </label>
+            <label><span className="fl">{t("list.col.status")}</span>
+              <FilterSelect className={selCls} value={f.trangThai} onChange={(v) => set("trangThai", v)} allLabel={t("list.allStatus")} options={STATUS_OPTIONS} /></label>
+            <label><span className="fl">{t("list.col.severity")}</span>
+              <FilterSelect className={selCls} value={f.mucDo} onChange={(v) => set("mucDo", v)} allLabel={t("list.allSeverity")}
+                options={(sortMucDoOptions(mucDoOpts.data ?? [])).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} /></label>
+            <label><span className="fl">{t("list.col.issueGroup")}</span>
+              <FilterSelect className={selCls} value={f.nhomVanDe} onChange={(v) => set("nhomVanDe", v)} allLabel={t("list.allIssueGroup")}
+                options={(nhomVanDeOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} /></label>
+            <label><span className="fl">{t("list.allRequestGroup")}</span>
+              <FilterSelect className={selCls} value={f.nhomYeuCau} onChange={(v) => set("nhomYeuCau", v)} allLabel={t("list.allRequestGroup")}
+                options={(nhomYeuCauOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} /></label>
+            <label><span className="fl">{t("list.from")}</span><input type="date" className={selCls} value={f.tuNgay} onChange={(e) => set("tuNgay", e.target.value)} /></label>
+            <label><span className="fl">{t("list.to")}</span><input type="date" className={selCls} value={f.denNgay} onChange={(e) => set("denNgay", e.target.value)} /></label>
+            <label><span className="fl">{t("list.allProvince")}</span>
+              <FilterSelect className={selCls} value={f.tinh} onChange={(v) => { setF((p) => ({ ...p, tinh: v, quanHuyen: "" })); setPage(1); }}
+                allLabel={t("list.allProvince")} options={TINH_OPTIONS} /></label>
+            {f.tinh ? (
+              <label><span className="fl">{t("list.allDistrict")}</span>
+                <FilterSelect className={selCls} value={f.quanHuyen} onChange={(v) => set("quanHuyen", v)} allLabel={t("list.allDistrict")} options={QUAN_HUYEN_OPTIONS} /></label>
+            ) : <span />}
+            <label><span className="fl">{t("list.allErrorType")}</span>
+              <FilterSelect className={selCls} value={f.loi} onChange={(v) => set("loi", v)} allLabel={t("list.allErrorType")} options={LOI_OPTIONS} /></label>
+            <label><span className="fl">{t("list.allCrmStatus")}</span>
+              <FilterSelect className={selCls} value={f.chuaDongBo} onChange={(v) => set("chuaDongBo", v)} allLabel={t("list.allCrmStatus")} options={CRM_TRANG_THAI_OPTIONS} /></label>
+            <label><span className="fl">{t("list.allCreator")}</span>
+              <FilterSelect className={selCls} value={f.nguoiTaoVaiTro} onChange={(v) => set("nguoiTaoVaiTro", v)} allLabel={t("list.allCreator")} options={NGUOI_TAO_VAI_TRO_OPTIONS} /></label>
+            <label><span className="fl">{t("list.allDuration")}</span>
+              <FilterSelect className={selCls} value={f.tonToiThieu} onChange={(v) => set("tonToiThieu", v)} allLabel={t("list.allDuration")} options={TON_TOI_THIEU_OPTIONS} /></label>
+            <label><span className="fl">{t("list.closeMonth")}</span><input type="month" className={selCls} value={f.thangDong} onChange={(e) => set("thangDong", e.target.value)} /></label>
+            <span />
+            <div className="w2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={f.caCuaToi} onChange={(e) => set("caCuaToi", e.target.checked)} /> {t("list.myCases")}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={f.choTnCskh} onChange={(e) => set("choTnCskh", e.target.checked)} /> {t("list.waitingTnCskhClose")}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={f.quaHanGiaiTrinh} onChange={(e) => set("quaHanGiaiTrinh", e.target.checked)} /> {t("list.overdueExplain")}</label>
             </div>
-            <div className="mt-3">
-              <LoiIconLegend />
-            </div>
-            <div className="mt-3 flex items-center justify-between text-sm text-ink-soft">
-              <span>
-                {t("list.totalFooter", {
-                  total, approx: totalIsApprox ? "+" : "", page, totalPages,
-                })}
-              </span>
-              <div className="flex gap-2">
-                <Btn size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>{t("list.prev")}</Btn>
-                <Btn size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{t("list.next")}</Btn>
-              </div>
-            </div>
-          </>
-        )}
-      </Card>
+            <div className="w2"><span className="fl">{t("list.col.mocTon")}</span><MocTonChips value={f.mocTon} onChange={(v) => set("mocTon", v)} /></div>
+            <label><span className="fl">{t("gd.sapXep")}</span><FilterSelect className={selCls} value={f.sort} onChange={(v) => set("sort", v)} options={SORT_OPTIONS} /></label>
+            <label><span className="fl">{t("gd.hienThi")}</span><FilterSelect className={selCls} value={f.pageSize} onChange={(v) => set("pageSize", v)} options={PAGE_SIZE_OPTIONS} /></label>
+          </div>
+        </TamTruot>
+      )}
 
       <ChonCachTaoModal
         open={chonCachTao}

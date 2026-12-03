@@ -14,7 +14,8 @@ import { sortMucDoOptions } from "../lib/severity";
 import { NGUON_OPTIONS } from "./KhieuNaiForm";
 import { FilterSelect } from "../components/ui/FilterSelect";
 import { KpiCard } from "../components/ui/KpiCard";
-import { Tabs } from "../components/ui/Tabs";
+import { useThanhTren } from "../gd/ThanhTren";
+import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
 import { BaoCaoDrillModal, DrillNum, type DrillSpec, type DrillState } from "./BaoCaoDrill";
 import { Donut, InlineStackedBar, Legend, LineChart, SERIES, STATUS_GOOD, STATUS_WARN, StackedColumns } from "../components/charts/Charts";
 
@@ -242,7 +243,6 @@ function SectionHeader({ title, sub, right }: { title: string; sub?: ReactNode; 
     <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
       <div className="min-w-0">
         <h3 className="flex items-center gap-2 text-base font-bold text-ink">
-          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-brand-500 to-brand-700" />
           {title}
         </h3>
         {sub && <p className="mt-0.5 text-xs text-ink-soft">{sub}</p>}
@@ -255,15 +255,13 @@ function SectionHeader({ title, sub, right }: { title: string; sub?: ReactNode; 
 // Nhom nut dang "vien nang" (giong bo loc nhanh man Phan anh - DESIGN_SYSTEM.md 6.6).
 function PillGroup<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-0.5 rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line">
+    <div className="seg">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors lg:px-2.5 lg:py-1 lg:text-xs ${
-            value === o.value ? "bg-accent text-white shadow-brand" : "text-ink-soft hover:bg-surface hover:text-accent-ink"
-          }`}
+          className={value === o.value ? "on" : ""}
         >
           {o.label}
         </button>
@@ -275,7 +273,7 @@ function PillGroup<T extends string>({ value, options, onChange }: { value: T; o
 // O so lieu nho co cham mau series (tong hop khoang ngay).
 function MiniStat({ label, value, color, sub }: { label: string; value: ReactNode; color?: string; sub?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-surface-2/60 px-3 py-2.5">
+    <div className="rounded-xl bg-surface-2 px-3 py-2.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-body">
         {color && <i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />}
         {label}
@@ -557,7 +555,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
   const maxNhom = Math.max(1, ...(sla?.theo_nhom_van_de.map((n) => n.so_ca) ?? [1]));
 
   const selCls =
-    "rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/15 lg:px-2 lg:py-1 lg:text-xs";
+    "inp inp-sm";
 
   const [xemHetNgay, setXemHetNgay] = useState(false);
   const [moBangTocDo, setMoBangTocDo] = useState(false);
@@ -700,26 +698,23 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
     });
   };
 
-  return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-hero text-white shadow-brand">{TITLE_ICONS.baoCao}</span>
-        <div>
-          <h2 className="text-xl font-bold text-ink lg:text-[21px]">{t("report.pageTitle")}</h2>
-          <p className="text-xs text-ink-soft">{t("report.pageSub")}</p>
-          <p className="text-xs text-accent-ink">{t("report.drill.hint")}</p>
-        </div>
-      </div>
+  // v1.090 giao dien Apple: 3 tab bao cao nam tren thanh tren + menu phu cot 2.
+  const TABS_BC: { k: "tong-quan" | "van-hanh" | "toc-do"; l: string }[] = [
+    { k: "tong-quan", l: t("report.tabOverview") },
+    { k: "van-hanh", l: t("report.tabDaily") },
+    { k: "toc-do", l: t("report.tabSpeed") },
+  ];
+  useThanhTren({ tieuDe: t("report.pageTitle"), tabs: TABS_BC, tab, onTab: (k) => setTab(k as typeof tab) }, [tab, t]);
+  useMenuPhu(() => (
+    <>
+      <NhomMenu>{t("report.pageTitle")}</NhomMenu>
+      {TABS_BC.map((x) => <MucMenu key={x.k} label={x.l} on={tab === x.k} onClick={() => setTab(x.k)} />)}
+    </>
+  ), [tab, t]);
 
-      <Tabs
-        tabs={[
-          { key: "tong-quan", label: t("report.tabOverview") },
-          { key: "van-hanh", label: t("report.tabDaily") },
-          { key: "toc-do", label: t("report.tabSpeed") },
-        ]}
-        active={tab}
-        onChange={(k) => setTab(k as "tong-quan" | "van-hanh" | "toc-do")}
-      />
+  return (
+    <div className="gd-p trang">
+      <div className="bn tim"><span>{t("report.pageSub")}</span><span className="sp" /><span style={{ fontSize: 12.5 }}>{t("report.drill.hint")}</span></div>
 
       {/* ============ TAB: TONG QUAN THEO THANG ============ */}
       {tab === "tong-quan" && (
@@ -737,7 +732,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-4">
+      <div className="kpis">
         <KpiCard label={t("report.kpi.newCases")} value={sla?.tong_phat_sinh_trong_thang ?? "…"} tone="slate" icon="inbox" sub={t("report.kpi.newCasesSub")}
           onClick={sla && thangHieuLuc ? () => moDrill({ title: t("report.drill.newCases") + sauThang, params: { ...locThang, thang_tiep_nhan: thangHieuLuc } }) : undefined} />
         <KpiCard label={t("report.kpi.done")} value={sla?.tong_da_ket_thuc ?? "…"} tone="green" icon="xong" sub={t("report.kpi.doneSub")} onClick={sla ? () => onSlaCell("done", null) : undefined} />

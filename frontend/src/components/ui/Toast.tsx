@@ -12,10 +12,11 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue>({ showToast: () => {} });
 
+// v1.090 giao dien Apple: thong bao nhanh = vien thuoc toi mo (blur) giua day man hinh, cham mau theo loai.
 const TONE_CLASSES: Record<ToastItem["tone"], string> = {
-  info: "bg-ink text-white",
-  success: "bg-green-600 text-white",
-  error: "bg-red-600 text-white",
+  info: "",
+  success: "ok",
+  error: "err",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -33,9 +34,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2">
+      <div className="toast-ds" role="status" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`rounded-lg px-4 py-2.5 text-sm font-medium shadow-pop ${TONE_CLASSES[t.tone]}`}>
+          <div key={t.id} className={`toast-it ${TONE_CLASSES[t.tone]}`}>
             {t.message}
           </div>
         ))}

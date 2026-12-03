@@ -5,6 +5,10 @@ import { AuthProvider } from "./auth/AuthContext";
 import { ToastProvider } from "./components/ui/Toast";
 import App from "./App";
 import "./index.css";
+// v1.090 khung giao dien Apple 3 cot (kit khung-giao-dien-3t): demo.css (doi mau tim) -> bo-sung.css -> app.css (rieng app, phai thang)
+import "./gd/demo.css";
+import "./gd/bo-sung.css";
+import "./gd/app.css";
 import "./i18n";
 import { CuaSoThongTin } from "./components/CuaSoThongTin";
 

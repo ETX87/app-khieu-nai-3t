@@ -1206,5 +1206,24 @@
     "checklistPhanLoai": "Klasifikasi masalah",
     "errCanPhanLoai": "Klasifikasikan Grup masalah / Masalah awal (masih \"Menunggu penilaian\") sebelum menutup kasus.",
     "listMaPSai": "Kode P belum ada data"
+  },
+  "gd": {
+    "soCa": "{{n}}{{approx}} kasus",
+    "nhomTrangThai": "Status",
+    "nhomChuY": "Perlu perhatian",
+    "nhomNguon": "Sumber",
+    "nhomLoaiKh": "Jenis pelanggan",
+    "khongLoc": "Menampilkan semua keluhan",
+    "dockDsMoTa": "Klik baris untuk detail · filter di kiri atau ≡ Filter",
+    "dockDongCaMoTa": "Tutup massal: Penilaian manajer = Selesai, pindah ke Ditutup",
+    "sapXep": "Urutkan",
+    "hienThi": "Tampilkan",
+    "luong": {
+      "tao": "Dibuat",
+      "tiepNhan": "CS menerima",
+      "danhGia": "Evaluasi kesalahan",
+      "dongCa": "Ketua CS menutup",
+      "chot": "Manajer finalisasi"
+    }
   }
 }

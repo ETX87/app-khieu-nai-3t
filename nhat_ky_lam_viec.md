@@ -3,6 +3,22 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.090: Chuyển giao diện sang khung Apple 3 cột (theo demo đã duyệt)
+
+**Yêu cầu (nguyên văn):** "ok. chuyển đổi giao diện cho web tiepnhan.dichvu3t.dev. đảm bảo 100% chuyển đổi giao diện mới và các chức năng vẫn đầy đủ".
+
+**Đã làm:**
+- Chép kit `khung-giao-dien-3t` vào `frontend/src/gd/` (`demo.css` đổi màu vàng → tím thương hiệu `#6d32e8/#5b21db`, `bo-sung.css`, `ThanhTren.tsx`, `Khoi.tsx`) + `components/ThanhViec.tsx`; phần riêng của app ở `gd/app.css`. Bỏ font web "Plus Jakarta Sans" → font hệ thống; token màu nền/chữ/viền kiểu iOS.
+- Khung mới `layout/AppShell.tsx` thay `Sidebar` + `BottomNav` + thanh trên điện thoại: cột 1 tím (module, Thông báo, tài khoản), cột 2 menu phụ (module đăng ký qua `useMenuPhu`), thanh trên (tiêu đề, tab, ↻, ô tìm — Enter mở danh sách Phản ánh lọc theo chuỗi, ≡ Bộ lọc). Điện thoại: thanh tím, menu phụ thành hàng viên thuốc, ⊞ chuyển mục, tấm trượt từ đáy. Tấm "Tài khoản" giữ đủ: đổi công ty, đổi ngôn ngữ, đăng xuất, phiên bản.
+- Thành phần dùng chung đổi giao diện, giữ nguyên API: `Btn` (viên thuốc), `Card` (bo 20 + bóng mềm), `Badge`, `Tabs`, `Input/Select`, `KpiCard`, `Table` (.tbl, vẫn kéo đổi độ rộng cột), `Modal` (nền mờ, bo 22; điện thoại = tấm đáy), `Drawer`, `Toast` (viên thuốc giữa đáy), `ThangFilter`.
+- Phản ánh: menu phụ = lọc nhanh trạng thái / cần chú ý / nguồn / loại khách (kèm số đếm); chip "đang lọc" bấm × để bỏ; toàn bộ bộ lọc nâng cao chuyển vào tấm trượt ≡ Bộ lọc; thanh việc ghim đáy = "+ Tạo phản ánh" hoặc "Đóng ca (n)" khi tích chọn.
+- Chi tiết: thêm dải luồng xử lý (Tạo → CSKH tiếp nhận → Đánh giá lỗi → TN CSKH đóng ca → QL chốt; Hủy đỏ). Mọi nút / quyền / hộp sửa giữ nguyên.
+- Trang chủ, Báo cáo (3 tab lên thanh trên), Cấu hình (nhóm danh mục lên menu phụ), Người dùng (2 tab lên thanh trên): chuyển khung mới, KPI kiểu Apple.
+
+**Kiểm thử:** typecheck + build 0 lỗi. Chạy worker + vite cục bộ (dev-login), chụp Playwright 5 màn × 1440 / 390: không tràn ngang trang, 0 lỗi console; đã mở thử popup chọn cách tạo, form tạo đầy đủ, chi tiết (desktop + điện thoại), thông báo, tài khoản, lọc theo menu phụ.
+
+**Còn dở:** nội dung bên trong chi tiết / form vẫn là bố cục cũ (đã đổi màu, ô nhập, nút sang kiểu mới); màn đăng nhập và chọn công ty chỉ đổi token màu.
+
 ## 03/12/2026 — v1.089: Tạo nhanh bằng mã P + tra mã phiếu bán hàng
 
 **Yêu cầu (nguyên văn):** dán tài liệu "API tra ID Ecodeal theo mã phiếu — app Gọi phiếu bán hàng"; rồi "anh cần xây dựng khi nhân vật tạo 1 ghi nhận khiếu nại. sẽ có 2 lựa chọn - tạo nhanh bằng mã P hoặc tạo đầy đủ … Ảnh tối đa 10 (không bắt buộc), video tối đa 3 … Nguồn: NSKX … (nếu mã P không đúng, hiện cảnh báo cho người nhập nhưng vẫn cho lưu - đồng thời hiện cảnh báo đó suốt đến khi ấn đồng bộ thủ công mà load được dữ liệu về). "Người báo" = người tạo, "Sản phẩm" theo API kéo về. "Phân loại vấn đề" Direct sale, Nhóm và loại vấn đề = "Chờ đánh giá" …"; "luôn thực hiện theo nguyên tắc tạo file md, đẩy key lên etx, push rồi deploy tự động".

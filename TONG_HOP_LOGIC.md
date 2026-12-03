@@ -78,3 +78,7 @@ DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · Ap
 ## Cửa sổ thông tin eOffice (popup Giám đốc)
 
 `GET /api/cua-so` (không cần đăng nhập) → Worker gọi `csApi` eOffice bằng secret `CUA_SO_KHOA`, đệm 60 giây, kèm tranh SVG. Frontend `CuaSoThongTin` hiện mỗi lần mở app (và khi quay lại sau ≥ 10 phút ẩn), nút "Vào app" khoá theo `khoaNutGiay`. Lỗi / chậm / chưa có khoá → không hiện, vào app bình thường. Cùng 1 bộ mã ở mọi app hệ DVBH (bản gốc ở linh-kien-app).
+
+## Giao diện (v1.090 — khung Apple 3 cột)
+
+Khung `layout/AppShell.tsx` (kit `khung-giao-dien-3t`, CSS `gd/demo.css` màu tím + `gd/app.css`): cột 1 module, cột 2 menu phụ do module đăng ký (`useMenuPhu`), thanh trên (`useThanhTren`: tiêu đề, tab, ô tìm, ≡ Bộ lọc), thanh việc ghim đáy (`ThanhViec`). Điều hướng vẫn theo state module (`khieunai_active_module`), không router. Ô tìm trên thanh trên + Enter → danh sách Phản ánh lọc `q`. Bộ lọc danh sách vẫn lưu `khieunai_list_filter`.

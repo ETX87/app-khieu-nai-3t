@@ -1,3 +1,6 @@
+import { Fragment } from "react";
+import { useThanhTren } from "../gd/ThanhTren";
+import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -103,36 +106,27 @@ export function SettingsModule() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SettingsNhom>("nhom_van_de");
 
-  return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold text-ink lg:text-[21px]">{t("settings.pageTitle")}</h2>
+  // v1.090 giao dien Apple: nhom danh muc = menu phu cot 2 (thay cot nav trong trang); danh muc dang chon = tieu de phu.
+  const nhan = TAB_GROUPS.flatMap((g) => g.items).find((x) => x.key === tab)?.label;
+  useThanhTren({ tieuDe: t("settings.pageTitle"), phu: nhan }, [nhan, t]);
+  useMenuPhu(() => (
+    <>
+      {TAB_GROUPS.map((g) => (
+        <Fragment key={g.group}>
+          <NhomMenu>{g.group}</NhomMenu>
+          {g.items.map((x) => <MucMenu key={x.key} label={x.label} on={tab === x.key} onClick={() => setTab(x.key)} />)}
+        </Fragment>
+      ))}
+    </>
+  ), [tab, t]);
 
+  return (
+    <div className="gd-p trang">
+      <div className="min-w-0">
+        <OptionsPanel nhom={tab} />
+      </div>
       <GoogleDriveCard />
       <NgayNghiCard />
-
-      <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <nav className="flex shrink-0 flex-col gap-3 md:w-52">
-          {TAB_GROUPS.map((g) => (
-            <div key={g.group}>
-              <p className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">{g.group}</p>
-              {g.items.map((t) => (
-                <button
-                  key={t.key}
-                  onClick={() => setTab(t.key)}
-                  className={`block w-full rounded-lg px-2 py-1.5 text-left text-sm font-medium ${
-                    tab === t.key ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-accent-soft hover:text-ink"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="min-w-0 flex-1">
-          <OptionsPanel nhom={tab} />
-        </div>
-      </div>
     </div>
   );
 }

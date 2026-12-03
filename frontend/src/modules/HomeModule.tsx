@@ -17,6 +17,9 @@ import { ChonCachTaoModal, TaoNhanhModal } from "./TaoNhanh";
 import { KhieuNaiCard } from "./KhieuNaiCard";
 import { KpiCard as StatCard } from "../components/ui/KpiCard";
 import { useRef, useState } from "react";
+import { useThanhTren } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
+import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
 import type { AppUser } from "../api/types";
 
 interface ListResponse {
@@ -26,7 +29,7 @@ interface ListResponse {
 
 interface HomeProps {
   user: AppUser;
-  onOpenList: (filter: { trang_thai?: string; chua_dong_bo?: string; cho_tn_cskh?: boolean; qua_han_giai_trinh?: boolean }) => void;
+  onOpenList: (filter: { trang_thai?: string; chua_dong_bo?: string; cho_tn_cskh?: boolean; qua_han_giai_trinh?: boolean; q?: string }) => void;
   onOpenModule: (m: "trang-chu" | "khieu-nai" | "settings" | "users") => void;
 }
 
@@ -161,24 +164,33 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
   const s = statsQuery.data;
   const maxNhom = Math.max(1, ...(s?.theoNhomVanDe.map((x) => x.so_luong) ?? [1]));
 
+  // v1.090 giao dien Apple: thanh tren (tieu de) + menu phu cot 2 (loi tat sang danh sach da loc) + thanh viec ghim day (Tao phan anh).
+  useThanhTren({ tieuDe: t("nav.trangChu"), phu: t("home.heroTitle") }, [t]);
+  useMenuPhu(() => (
+    <>
+      {canCreate && <button className="btn pri sm new" style={{ margin: "4px 6px 8px", width: "calc(100% - 12px)" }} onClick={() => setChonCachTao(true)}>{t("home.createNew")}</button>}
+      <NhomMenu>{t("gd.nhomTrangThai")}</NhomMenu>
+      <MucMenu label={t("home.stat.total")} n={s ? s.tong ?? 0 : null} onClick={() => onOpenList({})} />
+      <MucMenu label={t("home.stat.pending")} n={s ? s.cho_tiep_nhan ?? 0 : null} mau="do" onClick={() => onOpenList({ trang_thai: "Cho tiep nhan" })} />
+      <MucMenu label={t("home.stat.processing")} n={s ? s.dang_xu_ly ?? 0 : null} onClick={() => onOpenList({ trang_thai: "Dang xu ly" })} />
+      <MucMenu label={t("home.stat.pendingClose")} n={s ? s.cho_chot_ket_thuc ?? 0 : null} mau="cam" onClick={() => onOpenList({ trang_thai: "Cho chot ket thuc" })} />
+      <MucMenu label={t("home.stat.done")} n={s ? s.da_ket_thuc ?? 0 : null} onClick={() => onOpenList({ trang_thai: "Da ket thuc" })} />
+      <MucMenu label={t("home.stat.cancelled")} n={s ? s.huy ?? 0 : null} onClick={() => onOpenList({ trang_thai: "Huy" })} />
+      <NhomMenu>{t("gd.nhomChuY")}</NhomMenu>
+      <MucMenu label={t("home.stat.pendingSyncCrm")} n={s ? s.ton_cho_dong_bo ?? 0 : null} mau="cam" onClick={() => onOpenList({ chua_dong_bo: "cho" })} />
+      <MucMenu label={t("home.stat.crmIdWrong")} n={s ? s.ton_crm_sai ?? 0 : null} mau="do" onClick={() => onOpenList({ chua_dong_bo: "sai" })} />
+      <MucMenu label={t("home.stat.pendingTnCskh")} n={s ? s.cho_tn_cskh ?? 0 : null} mau="tim" onClick={() => onOpenList({ cho_tn_cskh: true })} />
+      <MucMenu label={t("home.stat.overdueExplain")} n={s ? s.qua_han_giai_trinh ?? 0 : null} mau="do" onClick={() => onOpenList({ qua_han_giai_trinh: true })} />
+    </>
+  ), [s, canCreate, t]);
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 relative overflow-hidden rounded-[14px] bg-hero px-6 py-6 text-white shadow-brand sm:flex-row sm:items-center sm:justify-between">
-        <span className="pointer-events-none absolute -right-6 -top-10 select-none text-[140px] font-extrabold leading-none text-white/10">3T</span>
-        <div className="relative">
-          <h2 className="text-xl font-bold">{t("home.heroTitle")}</h2>
-          <p className="mt-1 text-sm text-white/80">{t("home.heroSubtitle")}</p>
-        </div>
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => setChonCachTao(true)}
-            className="relative shrink-0 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-accent shadow-pop transition hover:-translate-y-0.5"
-          >
-            {t("home.createNew")}
-          </button>
-        )}
-      </div>
+    <div className="gd-p trang">
+      {canCreate && (
+        <ThanhViec buoc={t("nav.trangChu")} vaiTro={user.vai_tro ?? undefined} moTa={t("home.heroSubtitle")}
+          chinh={{ label: t("home.createNew"), onClick: () => setChonCachTao(true) }}
+          phu={[{ label: t("nav.phanAnh"), onClick: () => onOpenList({}) }]} />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-ink-soft">
@@ -191,14 +203,14 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <FilterSelect
-            className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/15 lg:px-2 lg:py-1 lg:text-xs"
+            className="inp inp-sm"
             value={nguon} onChange={setNguon} allLabel={t("home.allSources")} options={NGUON_OPTIONS}
           />
           <ThangFilter value={thang} onChange={setThang} />
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-10">
+      <div className="kpis">
         <StatCard label={t("home.stat.total")} value={s?.tong ?? 0} tone="brand" icon="tong" onClick={() => onOpenList({})} />
         <StatCard label={t("home.stat.pending")} value={s?.cho_tiep_nhan ?? 0} tone="red" icon="inbox" onClick={() => onOpenList({ trang_thai: "Cho tiep nhan" })} />
         <StatCard label={t("home.stat.processing")} value={s?.dang_xu_ly ?? 0} tone="blue" icon="dangXuLy" onClick={() => onOpenList({ trang_thai: "Dang xu ly" })} />
@@ -215,10 +227,12 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
         <button
           type="button"
           onClick={() => onOpenModule("users")}
-          className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-left text-sm font-medium text-amber-800 hover:shadow-md"
+          className="bn"
+          style={{ border: 0, textAlign: "left", cursor: "pointer" }}
         >
           <span>{t("home.pendingUsers", { count: pendingUsersQuery.data })}</span>
-          <span className="text-xs">{t("home.openUsers")}</span>
+          <span className="sp" />
+          <b style={{ fontSize: 12.5 }}>{t("home.openUsers")}</b>
         </button>
       )}
 
@@ -257,7 +271,7 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
             <button
               key={r.id}
               onClick={() => setDetailId(r.id)}
-              className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-3 text-left text-base transition-colors hover:border-brand-200 hover:bg-accent-soft/60 lg:py-2 lg:text-sm"
+              className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3.5 py-3 text-left text-base transition-colors hover:bg-accent-soft lg:py-2.5 lg:text-sm"
             >
               <span className="min-w-0 flex-1 truncate">
                 <span className="font-mono text-xs text-ink-soft">{r.id}</span> · {r.ten_khach ?? "—"} ·{" "}

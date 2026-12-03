@@ -1206,5 +1206,24 @@
     "checklistPhanLoai": "Phân loại vấn đề",
     "errCanPhanLoai": "Cần phân loại Nhóm vấn đề / Vấn đề đầu vào (đang \"Chờ đánh giá\") trước khi đóng / chốt ca.",
     "listMaPSai": "Mã P chưa lấy được dữ liệu"
+  },
+  "gd": {
+    "soCa": "{{n}}{{approx}} ca",
+    "nhomTrangThai": "Trạng thái",
+    "nhomChuY": "Cần chú ý",
+    "nhomNguon": "Nguồn",
+    "nhomLoaiKh": "Loại khách",
+    "khongLoc": "Đang xem tất cả phản ánh",
+    "dockDsMoTa": "Bấm 1 dòng để mở chi tiết · lọc ở cột trái hoặc ≡ Bộ lọc",
+    "dockDongCaMoTa": "Đóng ca hàng loạt: Đánh giá QL = Đã hoàn thành, chuyển Đã kết thúc",
+    "sapXep": "Sắp xếp",
+    "hienThi": "Hiển thị",
+    "luong": {
+      "tao": "Tạo phản ánh",
+      "tiepNhan": "CSKH tiếp nhận",
+      "danhGia": "Đánh giá lỗi",
+      "dongCa": "TN CSKH đóng ca",
+      "chot": "QL chốt kết thúc"
+    }
   }
 }

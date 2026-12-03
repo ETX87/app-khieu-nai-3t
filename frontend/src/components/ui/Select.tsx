@@ -10,12 +10,10 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   placeholder?: string;
 }
 
+// v1.090 giao dien Apple: cung kieu o nhap .inp (khong vien, nen xam lom).
 export function Select({ options, placeholder, className = "", ...rest }: SelectProps) {
   return (
-    <select
-      className={`w-full rounded-lg border border-field-border bg-field-bg px-3 py-2.5 text-base text-ink focus:border-accent focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-2 disabled:text-ink-faint lg:px-2.5 lg:py-1.5 lg:text-sm ${className}`}
-      {...rest}
-    >
+    <select className={`inp ${className}`} {...rest}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>
