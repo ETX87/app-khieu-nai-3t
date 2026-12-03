@@ -1301,7 +1301,8 @@
       "tatCa": "Tất cả phản ánh",
       "maP": "Mã P chưa lấy dữ liệu",
       "choPhanLoai": "Chờ đánh giá phân loại",
-      "camCo": "Cắm cờ"
+      "camCo": "Cắm cờ",
+      "vip6h": "VIP > 6h"
     },
     "bang": {
       "ngayTiepNhan": "Ngày tiếp nhận",
@@ -1323,12 +1324,29 @@
       "khongCoViec": "Không có việc",
       "viecMoTa": "{{t}} · cũ nhất {{id}}",
       "moCaDau": "Mở ca đầu tiên",
-      "moViec": "Mở việc của tôi"
+      "moViec": "Mở việc của tôi",
+      "sub": {
+        "thang": "tháng {{m}}",
+        "crm": "ID đúng, KTV chưa xong",
+        "crmSai": "cần sửa ID",
+        "tnCskh": "sẵn sàng đóng ca",
+        "quaHan": "ca bị khoá sửa"
+      }
     },
     "xacNhan": {
       "tieuDe": "Confirm",
       "khong": "No",
       "dongY": "OK"
+    },
+    "moc": {
+      "tieuDe": "Mốc tồn (thời gian từ tiếp nhận) · chấm đỏ = quá hạn giải trình",
+      "bam": "Bấm 1 mốc để lọc",
+      "dangLoc": "Đang lọc: {{k}} · {{l}}",
+      "boLoc": "Bỏ lọc ×",
+      "quaHan": "{{n}} quá hạn giải trình"
+    },
+    "bc": {
+      "chuyenDe": "Chuyên đề"
     }
   }
 }

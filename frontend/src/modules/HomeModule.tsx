@@ -208,6 +208,7 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
     />
   );
   const k0 = myItems[0];
+  const thangTxt = t("gd.home.sub.thang", { m: thang ? `${thang.slice(5)}` : s ? s.thang.slice(5) : "" });
 
   return (
     <>
@@ -262,16 +263,16 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
       )}
 
       <div className="kpis">
-        <StatCard label={t("home.stat.total")} value={s?.tong ?? 0} tone="brand" icon="tong" onClick={() => onOpenList({})} />
-        <StatCard label={t("home.stat.pending")} value={s?.cho_tiep_nhan ?? 0} tone="red" icon="inbox" onClick={() => onOpenList({ trang_thai: "Cho tiep nhan" })} />
+        <StatCard label={t("home.stat.total")} value={s?.tong ?? 0} tone="slate" icon="tong" onClick={() => onOpenList({})} />
+        <StatCard label={t("home.stat.pending")} value={s?.cho_tiep_nhan ?? 0} tone="amber" icon="inbox" onClick={() => onOpenList({ trang_thai: "Cho tiep nhan" })} />
         <StatCard label={t("home.stat.processing")} value={s?.dang_xu_ly ?? 0} tone="blue" icon="dangXuLy" onClick={() => onOpenList({ trang_thai: "Dang xu ly" })} />
-        <StatCard label={t("home.stat.pendingClose")} value={s?.cho_chot_ket_thuc ?? 0} tone="amber" icon="choChot" onClick={() => onOpenList({ trang_thai: "Cho chot ket thuc" })} />
-        <StatCard label={t("home.stat.done")} value={s?.da_ket_thuc ?? 0} tone="green" icon="xong" onClick={() => onOpenList({ trang_thai: "Da ket thuc" })} />
-        <StatCard label={t("home.stat.cancelled")} value={s?.huy ?? 0} tone="slate" icon="huy" onClick={() => onOpenList({ trang_thai: "Huy" })} />
-        <StatCard label={t("home.stat.pendingSyncCrm")} value={s?.ton_cho_dong_bo ?? 0} tone="cyan" icon="dongBo" onClick={() => onOpenList({ chua_dong_bo: "cho" })} />
-        <StatCard label={t("home.stat.crmIdWrong")} value={s?.ton_crm_sai ?? 0} tone="red" icon="canhBao" onClick={() => onOpenList({ chua_dong_bo: "sai" })} />
-        <StatCard label={t("home.stat.pendingTnCskh")} value={s?.cho_tn_cskh ?? 0} tone="brand" icon="nguoi" onClick={() => onOpenList({ cho_tn_cskh: true })} />
-        <StatCard label={t("home.stat.overdueExplain")} value={s?.qua_han_giai_trinh ?? 0} tone="red" icon="quaHan" onClick={() => onOpenList({ qua_han_giai_trinh: true })} />
+        <StatCard label={t("home.stat.pendingClose")} value={s?.cho_chot_ket_thuc ?? 0} tone="brand" icon="choChot" onClick={() => onOpenList({ trang_thai: "Cho chot ket thuc" })} />
+        <StatCard label={t("home.stat.done")} value={s?.da_ket_thuc ?? 0} tone="green" sub={thangTxt} icon="xong" onClick={() => onOpenList({ trang_thai: "Da ket thuc" })} />
+        <StatCard label={t("home.stat.cancelled")} value={s?.huy ?? 0} tone="slate" sub={thangTxt} icon="huy" onClick={() => onOpenList({ trang_thai: "Huy" })} />
+        <StatCard label={t("home.stat.pendingSyncCrm")} value={s?.ton_cho_dong_bo ?? 0} tone="cyan" sub={t("gd.home.sub.crm")} icon="dongBo" onClick={() => onOpenList({ chua_dong_bo: "cho" })} />
+        <StatCard label={t("home.stat.crmIdWrong")} value={s?.ton_crm_sai ?? 0} tone="red" sub={t("gd.home.sub.crmSai")} icon="canhBao" onClick={() => onOpenList({ chua_dong_bo: "sai" })} />
+        <StatCard label={t("home.stat.pendingTnCskh")} value={s?.cho_tn_cskh ?? 0} tone="slate" sub={t("gd.home.sub.tnCskh")} icon="nguoi" onClick={() => onOpenList({ cho_tn_cskh: true })} />
+        <StatCard label={t("home.stat.overdueExplain")} value={s?.qua_han_giai_trinh ?? 0} tone="red" sub={t("gd.home.sub.quaHan")} icon="quaHan" onClick={() => onOpenList({ qua_han_giai_trinh: true })} />
       </div>
 
       <div className="card" style={{ padding: "14px 16px" }}>{bangViec}</div>

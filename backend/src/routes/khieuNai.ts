@@ -483,6 +483,23 @@ app.get("/", async (c) => {
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const offset = (page - 1) * pageSize;
 
+  // v1.096 dai "Moc ton" (theo demo) o man Phan anh: dem so ca theo tung moc + so ca qua han giai trinh
+  // trong moc, cung bo loc voi danh sach (frontend goi rieng, KHONG kem moc_ton). Quet toi da 50000 dong.
+  if (c.req.query("dem_moc") === "1") {
+    const mocCase = `CASE ${Object.entries(MOC_TON).map(([k, [lo, hi]]) => (hi == null ? `WHEN d >= ${lo} THEN '${k}'` : `WHEN d >= ${lo} AND d < ${hi} THEN '${k}'`)).join(" ")} ELSE '0-1' END`;
+    const qhSql = `(trang_thai NOT IN ('Da ket thuc', 'Huy') AND datetime('now', '+7 hours') > datetime(
+         COALESCE((SELECT MAX(t.ngay_tao) FROM khieu_nai_tien_trinh t
+                   WHERE t.khieu_nai_id = khieu_nai.id AND t.ly_do_xu_ly_cham IS NOT NULL), ngay_tiep_nhan), '+24 hours'))`;
+    const rs = await c.env.DB.prepare(
+      `SELECT ${mocCase} as moc, COUNT(*) as n, SUM(qh) as qh
+         FROM (SELECT ${SO_NGAY_TON_SQL} as d, ${qhSql} as qh FROM khieu_nai ${where} LIMIT 50000)
+        GROUP BY moc`,
+    ).bind(...binds).all<{ moc: string; n: number; qh: number }>();
+    const moc_dem: Record<string, { n: number; qh: number }> = {};
+    for (const r of rs.results) moc_dem[r.moc] = { n: r.n, qh: r.qh ?? 0 };
+    return c.json({ moc_dem });
+  }
+
   // View mac dinh "Tat ca" (khong loc gi + sap xep tiep nhan moi nhat, dung MOI khi mo module): ca
   // "ton" (chua Da ket thuc/Huy) luon len truoc, sap theo ngay tiep nhan moi nhat, tong chi dem so
   // ca ton (bi chan boi luong cong viec dang xu ly - khong phinh to theo lich su nam nay qua nam
@@ -542,6 +559,8 @@ const GOC_SQL: Record<string, string> = {
   map: "(ma_phieu IS NOT NULL AND ma_phieu != '' AND COALESCE(ma_phieu_tra_cuu, '') != 'OK')",
   cdg: "(nhom_van_de = 'Chờ đánh giá' OR van_de_dau_vao = 'Chờ đánh giá')",
   co: "(cam_co IN ('Co do', 'Co vang'))",
+  // v1.096: VIP xu ly qua 6 gio (ca ton) - menu "VIP > 6h" theo demo
+  vip: "(phan_loai_kh LIKE '%vip%' AND (julianday(datetime('now','+7 hours')) - julianday(ngay_tiep_nhan)) * 24 > 6)",
 };
 
 app.get("/stats", async (c) => {
@@ -593,12 +612,13 @@ app.get("/stats", async (c) => {
              THEN 1 ELSE 0 END) as qua_han_giai_trinh,
        SUM(CASE WHEN ${TON_SQL} AND ${GOC_SQL.map} THEN 1 ELSE 0 END) as ton_ma_p_loi,
        SUM(CASE WHEN ${TON_SQL} AND ${GOC_SQL.cdg} THEN 1 ELSE 0 END) as ton_cho_phan_loai,
+       SUM(CASE WHEN ${TON_SQL} AND ${GOC_SQL.vip} THEN 1 ELSE 0 END) as ton_vip_6h,
        SUM(CASE WHEN ${TON_SQL} AND ${GOC_SQL.co} THEN 1 ELSE 0 END) as ton_cam_co
      FROM khieu_nai ${where}`,
   ).bind(...binds).first<{
     tong: number; cho_tiep_nhan: number; dang_xu_ly: number; cho_chot_ket_thuc: number; da_ket_thuc: number; huy: number;
     ton_dong_crm: number; ton_cho_dong_bo: number; ton_crm_sai: number; cho_tn_cskh: number; qua_han_giai_trinh: number;
-    ton_ma_p_loi: number; ton_cho_phan_loai: number; ton_cam_co: number;
+    ton_ma_p_loi: number; ton_cho_phan_loai: number; ton_cam_co: number; ton_vip_6h: number;
   }>();
 
   const { results: theoNhomVanDe } = await c.env.DB.prepare(

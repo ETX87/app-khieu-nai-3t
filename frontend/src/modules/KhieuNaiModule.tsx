@@ -20,7 +20,7 @@ import { KhieuNaiDetail } from "./KhieuNaiDetail";
 import { KhieuNaiCard } from "./KhieuNaiCard";
 import { FilterSelect } from "../components/ui/FilterSelect";
 import { daDongBo, laIdCrmSai } from "../lib/crm";
-import { MocTonBadge, MocTonChips, mocTonCua } from "../lib/mocTon";
+import { MOC_TON, MocTonBadge, MocTonChips, mocTonCua } from "../lib/mocTon";
 import { LoiIconLegend, LoiIcons } from "../lib/loiIcons";
 import { useThanhTren, TamTruot } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
@@ -426,9 +426,8 @@ export function KhieuNaiModule({
 
   const [sortField, sortDir] = f.sort.split("|");
 
-  const query = useQuery({
-    queryKey: ["khieu-nai", { ...f, page }],
-    queryFn: () => {
+  // tham so loc dung chung cho danh sach + dai Moc ton (dai Moc ton khong kem moc_ton de dem du moi moc)
+  const thamSo = (coMoc: boolean) => {
       const p = new URLSearchParams();
       if (f.trangThai === TRANG_THAI_TON) p.set("chua_dong", "1");
       else if (f.trangThai) p.set("trang_thai", f.trangThai);
@@ -450,14 +449,30 @@ export function KhieuNaiModule({
       if (f.tinh) p.set("tinh", f.tinh);
       if (f.tinh && f.quanHuyen) p.set("quan_huyen", f.quanHuyen);
       if (f.loi) p.set("loi", f.loi);
-      if (f.mocTon.length) p.set("moc_ton", f.mocTon.join(","));
+      if (coMoc && f.mocTon.length) p.set("moc_ton", f.mocTon.join(","));
       if (f.q) p.set("q", f.q);
+      return p;
+  };
+  const query = useQuery({
+    queryKey: ["khieu-nai", { ...f, page }],
+    queryFn: () => {
+      const p = thamSo(true);
       p.set("sort", sortField);
       p.set("dir", sortDir);
       p.set("page", String(page));
       p.set("pageSize", f.pageSize);
       return api.get<ListResponse>(`/khieu-nai?${p.toString()}`);
     },
+    placeholderData: (prev) => prev,
+  });
+
+  // v1.096 dai "Moc ton" theo demo (an o goc nhin Da ket thuc / Huy)
+  const anMoc = f.trangThai === "Da ket thuc" || f.trangThai === "Huy";
+  const thamSoMoc = thamSo(false).toString();
+  const mocQuery = useQuery({
+    queryKey: ["khieu-nai-moc", thamSoMoc],
+    enabled: !anMoc,
+    queryFn: () => api.get<{ moc_dem: Record<string, { n: number; qh: number }> }>(`/khieu-nai?${thamSoMoc}${thamSoMoc ? "&" : ""}dem_moc=1`),
     placeholderData: (prev) => prev,
   });
 
@@ -563,6 +578,7 @@ export function KhieuNaiModule({
       {muc("map", t("gd.menu.maP"), { goc: "map" }, nStat(stats?.ton_ma_p_loi), "do")}
       {muc("cdg", t("gd.menu.choPhanLoai"), { goc: "cdg" }, nStat(stats?.ton_cho_phan_loai), "tim")}
       {muc("co", t("gd.menu.camCo"), { goc: "co" }, nStat(stats?.ton_cam_co))}
+      {muc("vip", t("gd.menu.vip6h"), { goc: "vip" }, nStat(stats?.ton_vip_6h), "tim")}
       {muc("toi", t("list.myCases"), { caCuaToi: true }, null)}
       <NhomMenu>{t("gd.menu.daDong")}</NhomMenu>
       {muc("kt", t("list.statusOption.daKetThuc"), { trangThai: "Da ket thuc" }, null)}
@@ -616,6 +632,31 @@ export function KhieuNaiModule({
 
       {query.isLoading && <div className="card empty">{t("common.loading")}</div>}
       {query.isError && <div className="bn red">{t("list.loadError")}</div>}
+      {!anMoc && mocQuery.data && (
+        <div className="card" style={{ padding: "16px 18px 12px" }}>
+          <div className="fhead">
+            <h3>{t("gd.moc.tieuDe")}</h3>
+            <span className="badge">{f.mocTon.length === 1 ? t("gd.moc.dangLoc", { k: `M${MOC_TON.findIndex((m) => m.key === f.mocTon[0]) + 1}`, l: t(`list.mocTon.${f.mocTon[0]}`) }) : t("gd.moc.bam")}</span>
+            <div className="sp" />
+            {f.mocTon.length > 0 && <button type="button" className="lnk" onClick={() => set("mocTon", [])}>{t("gd.moc.boLoc")}</button>}
+          </div>
+          <div className="flow many">
+            {MOC_TON.map((m, i) => {
+              const d = mocQuery.data!.moc_dem[m.key] ?? { n: 0, qh: 0 };
+              const on = f.mocTon.includes(m.key);
+              return (
+                <button type="button" key={m.key} className={`st ${on ? "sel" : d.n ? "has" : "zero"}`} style={{ border: 0, background: "none", padding: 0, cursor: "pointer" }}
+                  title={`M${i + 1} · ${t(`list.mocTon.${m.key}`)} — ${d.n}${d.qh ? ` · ${t("gd.moc.quaHan", { n: d.qh })}` : ""}`}
+                  onClick={() => set("mocTon", on ? [] : [m.key])}>
+                  <div className="dot">{d.n}{d.qh > 0 && <span className="ex">{d.qh}</span>}</div>
+                  <div className="k">M{i + 1}</div>
+                  <div className="nm">M{i + 1} · {t(`list.mocTon.${m.key}`)}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {query.data && (
         <>
           <div className="card" style={{ padding: "14px 16px" }}>

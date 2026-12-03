@@ -710,6 +710,12 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
     <>
       <NhomMenu>{t("report.pageTitle")}</NhomMenu>
       {TABS_BC.map((x) => <MucMenu key={x.k} label={x.l} on={tab === x.k} onClick={() => setTab(x.k)} />)}
+      {/* v1.096 theo demo: nhom "Chuyen de" -> chuyen tab + cuon toi the tuong ung */}
+      <NhomMenu>{t("gd.bc.chuyenDe")}</NhomMenu>
+      {([["cd-sla", "tong-quan", t("report.cardTitle.sla")], ["cd-loi", "tong-quan", t("report.cardTitle.errorBreakdown")],
+        ["cd-lap", "tong-quan", t("report.cardTitle.duplicate")], ["cd-nguoi", "van-hanh", t("report.cardTitle.byReceiver")]] as const).map(([id, tb, l]) => (
+        <MucMenu key={id} label={l} onClick={() => { setTab(tb); setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }} />
+      ))}
     </>
   ), [tab, t]);
 
@@ -750,7 +756,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3" title={<CardTitle icon="sla">{t("report.cardTitle.sla")}</CardTitle>}>
+        <Card id="cd-sla" className="lg:col-span-3" title={<CardTitle icon="sla">{t("report.cardTitle.sla")}</CardTitle>}>
           {slaQuery.isLoading && <p className="py-4 text-center text-sm text-ink-soft">{t("common.loading")}</p>}
           {sla && (
             <>
@@ -799,7 +805,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
           )}
         </Card>
 
-        <Card className="lg:col-span-2" title={<CardTitle icon="loi">{t("report.cardTitle.errorBreakdown")}</CardTitle>}>
+        <Card id="cd-loi" className="lg:col-span-2" title={<CardTitle icon="loi">{t("report.cardTitle.errorBreakdown")}</CardTitle>}>
           {chotLoiQuery.isLoading && <p className="py-4 text-center text-sm text-ink-soft">{t("common.loading")}</p>}
           {cl && (cl.tong.so_ca === 0 ? (
             <p className="py-8 text-center text-sm text-ink-soft">{t("report.noFinalizedCases")}</p>
@@ -852,7 +858,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
       )}
 
       <div ref={trungLapRef} className="scroll-mt-4">
-      <Card title={<CardTitle icon="lap" tone="red">{t("report.cardTitle.duplicate")}</CardTitle>}>
+      <Card id="cd-lap" title={<CardTitle icon="lap" tone="red">{t("report.cardTitle.duplicate")}</CardTitle>}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {tl && <Badge tone="violet">{t("report.groupsCount", { n: tl.tong_nhom })}</Badge>}
           {tl && tl.tong_tai_phat_7_ngay > 0 && <Badge tone="red" dot>{t("report.recurrenceBadge", { n: tl.tong_tai_phat_7_ngay })}</Badge>}
@@ -1017,7 +1023,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
         )}
       </Card>
 
-      <Card title={<CardTitle icon="nguoi">{t("report.cardTitle.byReceiver")}</CardTitle>}>
+      <Card id="cd-nguoi" title={<CardTitle icon="nguoi">{t("report.cardTitle.byReceiver")}</CardTitle>}>
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <p className="max-w-3xl text-xs text-ink-soft">
             {t("report.byReceiverDesc", {

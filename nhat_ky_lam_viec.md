@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.096: So ảnh với demo + bù các chỗ còn lệch (bước 5/5)
+
+**So ảnh:** chụp demo ↔ app 5 màn (Trang chủ, Phản ánh, Chi tiết, Báo cáo, Người dùng) ở 1440 / 1280 / 390 — không tràn ngang, không lỗi JS. Bố cục 3 cột, thanh trên, thanh việc, bảng, tấm trượt khớp demo. Các chỗ lệch tìm ra và đã sửa:
+- Ô KPI: bỏ icon, lưới 5 ô (≤1280: 3 ô, điện thoại: 2), màu số như demo (chờ tiếp nhận cam, chờ chốt tím, kết thúc xanh, lỗi đỏ, còn lại đen), thêm dòng phụ (tháng, "ID đúng, KTV chưa xong", "cần sửa ID", "sẵn sàng đóng ca", "ca bị khoá sửa").
+- Phản ánh: dải "Mốc tồn" M1–M9 trên bảng (số ca mỗi mốc theo đúng bộ lọc đang chọn, chấm đỏ = số ca quá hạn giải trình; bấm 1 mốc để lọc, bấm lại để bỏ; ẩn ở Đã kết thúc / Hủy). API: `GET /khieu-nai?...&dem_moc=1` trả `moc_dem` (quét tối đa 50.000 dòng).
+- Menu Phản ánh thêm "VIP > 6h" (góc nhìn `goc=vip`: ca tồn khách VIP quá 6 giờ từ tiếp nhận) + số đếm `ton_vip_6h` trong `/stats`.
+- Menu Báo cáo thêm nhóm "Chuyên đề": SLA theo thời gian xử lý, Cơ cấu lỗi, Trùng lặp/tái phát, Theo người tiếp nhận → chuyển tab + cuộn tới thẻ.
+
+**Còn khác demo (cố ý):** nút "Giải thích" / "Điện thoại" và ô "Xem thử vai trò" chỉ có trong demo; app đăng nhập thật nên không cần.
+
 ## 03/12/2026 — v1.095: Dọn kiểu giao diện cũ (bước 4/5)
 
 **Đã làm:**

@@ -39,9 +39,9 @@
 .gd-p .kpi.red .kpi-ic{background:var(--coral-100);color:var(--coral-600)}
 .gd-p .kpi.ok .kpi-ic{background:var(--teal-100);color:var(--teal-600)}
 .gd-p .kpi.cam .kpi-ic{background:var(--amber-100);color:var(--amber-600)}
-.gd-p .kpi.kpi-blue b{color:var(--ocean-700)}.gd-p .kpi.kpi-blue .kpi-ic{background:var(--ocean-100);color:var(--ocean-600)}
-.gd-p .kpi.kpi-cyan b{color:#0e7490}.gd-p .kpi.kpi-cyan .kpi-ic{background:#dff6fa;color:#0e7490}
-.gd-p .kpi.kpi-slate b{color:var(--ink5)}
+.gd-p .kpi.kpi-blue b{color:var(--ink)}.gd-p .kpi.kpi-blue .kpi-ic{background:var(--ocean-100);color:var(--ocean-600)}
+.gd-p .kpi.kpi-cyan b{color:var(--ink)}.gd-p .kpi.kpi-cyan .kpi-ic{background:#dff6fa;color:#0e7490}
+.gd-p .kpi.kpi-slate b{color:var(--ink)}
 .gd-p .kpi .s{display:block;margin-top:2px}
 
 /* ---------- bang (Table) ---------- */
@@ -109,7 +109,12 @@
 
 /* ---------- trang: khoang cach deu giua cac khoi ---------- */
 .gd-p.trang{display:flex;flex-direction:column;gap:16px;min-width:0}
-.gd-p .kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.gd-p .kpis{display:grid;gap:14px;grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1280px){.gd-p .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:979px){.gd-p .kpis{grid-template-columns:1fr 1fr;gap:10px}}
+/* v1.096 theo demo: o KPI khong icon, so den tru cac nhom mau */
+.gd-p .kpi .kpi-ic{display:none!important}
+.gd-p .kpi{text-align:left;display:flex;flex-direction:column;align-items:flex-start;border:0}
 .gd-p .hang{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .gd-p .hang .sp{flex:1}
 .gd-p .bn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:14px;padding:10px 14px;font-size:13.5px;background:var(--amber-100);color:var(--amber-700)}

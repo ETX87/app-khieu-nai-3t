@@ -190,6 +190,7 @@ export interface KhieuNaiStats {
   ton_ma_p_loi?: number;
   ton_cho_phan_loai?: number;
   ton_cam_co?: number;
+  ton_vip_6h?: number;
   theoNhomVanDe: { nhom_van_de: string; so_luong: number }[];
   thang: string;
 }
