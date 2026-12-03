@@ -374,7 +374,44 @@ function dongCaChecklist(t: TFn, kn: KhieuNai) {
     { label: t("detail.checklist.loiThaiDoKtv"), ok: kn.loi_thai_do_ktv !== "Chua danh gia" },
     { label: t("detail.checklist.loiQuyTrinhNskx"), ok: kn.loi_quy_trinh_nskx !== "Chua danh gia" },
     { label: t("detail.checklist.ketLuan"), ok: kn.ket_luan_khieu_nai !== "Chua danh gia" && kn.ket_luan_khieu_nai !== null },
+    { label: t("taoNhanh.checklistPhanLoai"), ok: !choPhanLoai(kn) },
   ];
+}
+
+// Ca tao nhanh con "Cho danh gia" o Nhom van de / Van de dau vao (khop choPhanLoai backend).
+const CHO_DANH_GIA = "Chờ đánh giá";
+const choPhanLoai = (kn: KhieuNai) => kn.nhom_van_de === CHO_DANH_GIA || kn.van_de_dau_vao === CHO_DANH_GIA;
+
+// Canh bao ma phieu (ca tao nhanh): hien lien tuc toi khi dong bo lai thanh cong (ma_phieu_tra_cuu = OK).
+function MaPhieuBanner({ kn, canSync, onSaved }: { kn: KhieuNai; canSync: boolean; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const [ma, setMa] = useState(kn.ma_phieu ?? "");
+  useEffect(() => setMa(kn.ma_phieu ?? ""), [kn.ma_phieu]);
+  const sync = useMutation({
+    mutationFn: () => api.post<{ ok: boolean; warning?: string }>(`/khieu-nai/${kn.id}/dong-bo-ma-phieu`, { ma_phieu: ma }),
+    onSuccess: (r) => {
+      if (r.ok) showToast(t("taoNhanh.dongBoOk"), "success");
+      else showToast(t(`taoNhanh.canhBao.${r.warning ?? "MA_PHIEU_LOI"}`), "error");
+      onSaved();
+    },
+    onError: (err) => showToast(t("taoNhanh.dongBoLoi", { code: err instanceof ApiError ? err.code : "ERROR" }), "error"),
+  });
+  const lyDo = { SAI: "MA_PHIEU_KHONG_CO", CHO: "MA_PHIEU_CHUA_LEN_LADA", LOI: "MA_PHIEU_LOI" }[kn.ma_phieu_tra_cuu ?? ""] ?? "MA_PHIEU_LOI";
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+      <span className="font-semibold">⚠ {t("taoNhanh.bannerMaPhieu", { ma: kn.ma_phieu ?? "" })}</span>
+      <span>{t(`taoNhanh.canhBao.${lyDo}`)}</span>
+      {canSync && (
+        <div className="ml-auto flex items-center gap-1.5">
+          <Input className="!w-32 !py-1" value={ma} onChange={(e) => setMa(e.target.value.replace(/\s+/g, "").toUpperCase())} />
+          <Btn size="sm" variant="primary" disabled={!ma || sync.isPending} onClick={() => sync.mutate()}>
+            {sync.isPending ? t("detail.crm.dangDongBo") : t("taoNhanh.dongBoLai")}
+          </Btn>
+        </div>
+      )}
+    </div>
+  );
 }
 
 type EditKey = "khach" | "log" | "crm" | "doimay" | "loi" | "ql";
@@ -606,6 +643,18 @@ export function KhieuNaiDetail({
           </div>
         </div>
       </div>
+
+      {kn.ma_phieu && kn.ma_phieu_tra_cuu !== "OK" && kn.trang_thai !== "Huy" && !isClosed && (
+        <MaPhieuBanner kn={kn} canSync={!laCaNguoiKhacChiXem} onSaved={invalidate} />
+      )}
+      {choPhanLoai(kn) && kn.trang_thai !== "Huy" && !isClosed && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <span className="font-semibold">⚠ {t("taoNhanh.bannerChoDanhGia")}</span>
+          {canEditThongTin && (
+            <Btn size="sm" variant="secondary" className="ml-auto" onClick={() => setEditing("khach")}>{t("taoNhanh.phanLoaiNgay")}</Btn>
+          )}
+        </div>
+      )}
 
       {/* ===== THÂN: trái = thông tin tiếp nhận cố định, phải = tab chuyển đổi (item 4, học theo dvbh) ===== */}
       <div className={`min-h-0 flex-1 overflow-y-auto ${severityBg} p-2.5`}>
@@ -2391,6 +2440,8 @@ function ActionBar({
             ? t("detail.action.errorCanDanhGiaQl")
             : err.code === "CAN_DANH_GIA_DAY_DU"
               ? t("detail.action.errorCanDanhGiaDayDu")
+              : err.code === "CAN_PHAN_LOAI_VAN_DE"
+              ? t("taoNhanh.errCanPhanLoai")
               : err.code === "QUA_HAN_GIAI_TRINH"
                 ? t("detail.action.errorQuaHanGiaiTrinhChot")
                 : t("detail.action.chotFailedCode", { code: err.code })
@@ -2513,6 +2564,7 @@ function ConfirmBox({
 }
 
 function mapDongCaError(t: TFn, code: string): string {
+  if (code === "CAN_PHAN_LOAI_VAN_DE") return t("taoNhanh.errCanPhanLoai");
   if (code === "CAN_DANH_GIA_DAY_DU") return t("detail.action.dongCaError.canDanhGiaDayDu");
   if (code === "INVALID_STATE") return t("detail.action.dongCaError.invalidState");
   if (code === "QUA_HAN_GIAI_TRINH") return t("detail.action.dongCaError.quaHanGiaiTrinh");

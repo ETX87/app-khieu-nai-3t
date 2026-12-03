@@ -36,7 +36,14 @@ Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặ
 ## 4. Tra cứu & nhận diện ca
 
 - Tạo ca: tra theo **ID CRM** (gọi DVBH qua Service Binding, lấy thông tin ca + lịch sử giải trình), **ID Lada** (API Ecolada),
-  **ID truy xuất** (chỉ tra nội bộ — hệ ngoài không nhận mã này). Điền sẵn thông tin khách, cảnh báo ca gần đây cùng khách.
+  **ID truy xuất** (chỉ tra nội bộ — hệ ngoài không nhận mã này).
+  Gõ **mã phiếu bán hàng** (`P…`) vào ô ID Lada → đổi sang ID Lada thật qua API `traIdEcodeal` của app Gọi phiếu (`lib/maPhieuClient.ts`) rồi tra như ID Lada. Điền sẵn thông tin khách, cảnh báo ca gần đây cùng khách.
+- **Tạo nhanh bằng mã P** (v1.089): bấm "Tạo phản ánh" → chọn *Tạo nhanh bằng mã P* hoặc *Tạo đầy đủ* (form cũ). Tạo nhanh chỉ nhập
+  mã phiếu + mô tả + ảnh (≤ 10) / video (≤ 3) — `POST /api/khieu-nai/tao-nhanh`. Tự điền: Nguồn NSKX (`Lada`), Người báo = người tạo,
+  Nhóm yêu cầu `Direct sale`, Nhóm vấn đề + Vấn đề đầu vào `Chờ đánh giá`, Mức độ Trung bình; khách / địa chỉ / sản phẩm theo mã P → ID Lada
+  → Ecolada (sản phẩm tách từ "Ghi chú lắp đặt" khi cột Model trống, khớp danh mục Model). Mã P sai / chưa lên Lada / lỗi kết nối **vẫn lưu**,
+  cột `ma_phieu_tra_cuu` ≠ `OK` → cảnh báo đỏ ở chi tiết + nhãn ở danh sách tới khi bấm "Đồng bộ mã P" (`POST /:id/dong-bo-ma-phieu`, sửa được
+  mã) lấy được dữ liệu; đồng bộ chỉ điền ô đang trống. Còn `Chờ đánh giá` → không Đóng ca / Chốt / chốt hàng loạt (`CAN_PHAN_LOAI_VAN_DE`).
 - Phân loại KH Thường / VIP / VIP > 6H; nhóm yêu cầu, vấn đề đầu vào theo danh mục `settings_option`.
 - Báo cáo "trùng lặp" phát hiện ca lặp của cùng khách / sản phẩm.
 
@@ -62,7 +69,7 @@ ngày (dùng ảnh chụp tồn đọng hằng ngày). Bấm số liệu → xem
 
 ## 8. Kết nối hệ khác
 
-DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · ETX nhân sự · Google Drive · Web Push (chuông thông báo theo vai trò).
+DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · App Gọi phiếu bán hàng (`traIdEcodeal`, mã P → ID Lada, secret `TRA_ID_ECODEAL_KEY`) · ETX nhân sự · Google Drive · Web Push (chuông thông báo theo vai trò).
 
 ## 9. Tài liệu liên quan
 

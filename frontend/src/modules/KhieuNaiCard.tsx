@@ -33,7 +33,10 @@ export function KhieuNaiCard({ kn, onClick }: { kn: KhieuNai; onClick: () => voi
       className={`flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left shadow-card active:bg-surface-2 ${severityBg} ${flagBorder} ${vipGlow}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{kn.ten_khach ?? "—"}</span>
+        {kn.ma_phieu && kn.ma_phieu_tra_cuu !== "OK" && kn.trang_thai !== "Huy" && kn.trang_thai !== "Da ket thuc" && (
+          <span className="shrink-0 rounded bg-red-100 px-1.5 text-[11px] font-bold text-red-700">{kn.ma_phieu} ⚠</span>
+        )}
+        <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{kn.ten_khach ?? kn.ma_phieu ?? "—"}</span>
         <LoiIcons r={kn} />
         <StatusBadge trangThai={kn.trang_thai} />
       </div>

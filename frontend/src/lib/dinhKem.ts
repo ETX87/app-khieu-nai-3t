@@ -2,7 +2,7 @@
 // (KhieuNaiForm.tsx, dinh kem "cho" roi upload sau khi co ID) va man chi tiet (KhieuNaiDetail.tsx,
 // dinh kem truc tiep vao don co san).
 
-export const DINH_KEM_MAX_ANH = 5;
+export const DINH_KEM_MAX_ANH = 10; // khop backend (2026-12-03)
 export const DINH_KEM_MAX_VIDEO = 3;
 export const VIDEO_MAX_BYTES = 80 * 1024 * 1024;
 export const VIDEO_MAX_DURATION_S = 60;

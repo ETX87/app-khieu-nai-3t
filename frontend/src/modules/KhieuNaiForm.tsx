@@ -164,6 +164,8 @@ interface TraCuuResponse {
   preview?: TraCuuCrmPreview;
   giaiTrinh?: TraCuuGiaiTrinh[];
   warning?: string;
+  // Go ma phieu ban hang (P...) vao o ID Lada -> backend doi sang ID Lada that (API traIdEcodeal).
+  maPhieu?: { maPhieu: string; idLada: string; idEcodeal: string | null; tenTrangThai: string | null };
 }
 
 // yyyy-mm-dd hh:mm:ss (naive, gio VN) -> epoch ms de tinh khoang cach giua 2 moc cho Timeline.
@@ -290,7 +292,13 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
       if (seq !== lookupSeq.current) return;
       setLookup(res);
       setFilledFromLookup(false);
-      if (res.found) {
+      if (res.maPhieu) {
+        setField("id_lada", res.maPhieu.idLada);
+        showToast(t("form.toast.maPhieuDoi", { maPhieu: res.maPhieu.maPhieu, idLada: res.maPhieu.idLada }), "info");
+      }
+      if (res.warning?.startsWith("MA_PHIEU_")) {
+        showToast(t(`form.toast.maPhieu.${res.warning}`), "info");
+      } else if (res.found) {
         showToast(t("form.toast.lookupFound"), "info");
       } else {
         showToast(

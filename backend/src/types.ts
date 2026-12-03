@@ -53,6 +53,9 @@ export interface Env {
   // (wrangler secret put), khoa cap rieng cho doi tac "Thai 3T" - xem lib/etxNhanSuClient.ts.
   ETX_HR_BASE_URL: string;
   ETX_HR_API_KEY: string;
+  // Doi ma phieu ban hang (P...) -> ID Lada qua API traIdEcodeal app Goi phieu (2026-12-03) - secret
+  // (wrangler secret put TRA_ID_ECODEAL_KEY), xem lib/maPhieuClient.ts. Chua dat -> khong doi.
+  TRA_ID_ECODEAL_KEY?: string;
 }
 
 // Registers the keys set via c.set()/read via c.get() across middleware so that

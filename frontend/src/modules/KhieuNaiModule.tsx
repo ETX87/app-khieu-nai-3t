@@ -15,6 +15,7 @@ import { Badge, StatusBadge } from "../components/ui/Badge";
 import { Modal } from "../components/ui/Modal";
 import { useToast } from "../components/ui/Toast";
 import { KhieuNaiForm, type KhieuNaiFormHandle, type KhieuNaiFormHeaderState, NGUON_LABEL } from "./KhieuNaiForm";
+import { ChonCachTaoModal, TaoNhanhModal } from "./TaoNhanh";
 import { KhieuNaiDetail } from "./KhieuNaiDetail";
 import { KhieuNaiCard } from "./KhieuNaiCard";
 import { FilterSelect } from "../components/ui/FilterSelect";
@@ -176,6 +177,9 @@ function loadFilters(defaultNguon: string): Filters {
   return { ...EMPTY_FILTERS, nguon: defaultNguon };
 }
 
+// Ca tao nhanh co ma phieu chua doi duoc sang ID Lada -> canh bao tren danh sach toi khi dong bo lai OK.
+const maPhieuLoi = (r: KhieuNai) => !!r.ma_phieu && r.ma_phieu_tra_cuu !== "OK" && r.trang_thai !== "Huy" && r.trang_thai !== "Da ket thuc";
+
 function sanSangDongCa(r: KhieuNai): boolean {
   return (
     r.trang_thai === "Dang xu ly" &&
@@ -183,7 +187,8 @@ function sanSangDongCa(r: KhieuNai): boolean {
     r.loi_lap_dat !== "Chua danh gia" &&
     r.loi_thai_do_ktv !== "Chua danh gia" &&
     r.loi_quy_trinh_nskx !== "Chua danh gia" &&
-    (r.ket_luan_khieu_nai ?? "Chua danh gia") !== "Chua danh gia"
+    (r.ket_luan_khieu_nai ?? "Chua danh gia") !== "Chua danh gia" &&
+    r.nhom_van_de !== "Chờ đánh giá" && r.van_de_dau_vao !== "Chờ đánh giá"
   );
 }
 
@@ -196,6 +201,7 @@ function getDongCaErr(t: (k: string) => string): Record<string, string> {
   return {
     QUA_HAN_GIAI_TRINH: t("list.dongCaErr.QUA_HAN_GIAI_TRINH"),
     CAN_DANH_GIA_DAY_DU: t("list.dongCaErr.CAN_DANH_GIA_DAY_DU"),
+    CAN_PHAN_LOAI_VAN_DE: t("taoNhanh.errCanPhanLoai"),
     CAN_DANH_GIA_QL: t("list.dongCaErr.CAN_DANH_GIA_QL"),
     INVALID_STATE: t("list.dongCaErr.INVALID_STATE"),
     NOT_FOUND: t("list.dongCaErr.NOT_FOUND"),
@@ -238,6 +244,9 @@ export function KhieuNaiModule({
   // rong xem/sua tung dieu kien - danh sach filter da qua nhieu (9 dieu kien) chiem nhieu cho.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  // "Tao phan anh" -> chon tao nhanh (ma P) / tao day du (2026-12-03).
+  const [chonCachTao, setChonCachTao] = useState(false);
+  const [taoNhanhOpen, setTaoNhanhOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const closeDetail = () => setDetailId(null);
 
@@ -471,6 +480,7 @@ export function KhieuNaiModule({
         const tinh = r.tinh_moi || r.tinh;
         return (
           <Clip max="max-w-[200px]" title={[r.ten_khach, tinh].filter(Boolean).join(" · ")}>
+            {maPhieuLoi(r) && <span className="mr-1 rounded bg-red-100 px-1 text-[10px] font-bold text-red-700" title={t("taoNhanh.listMaPSai")}>{r.ma_phieu}⚠</span>}
             {r.ten_khach ?? "—"}
             {tinh && <span className="text-xs text-ink-soft"> · {tinh}</span>}
           </Clip>
@@ -569,7 +579,7 @@ export function KhieuNaiModule({
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-ink lg:text-[21px]">{t("list.title")}</h2>
         {canCreate && (
-          <Btn variant="primary" onClick={() => setCreateOpen(true)}>{t("home.createNew")}</Btn>
+          <Btn variant="primary" onClick={() => setChonCachTao(true)}>{t("home.createNew")}</Btn>
         )}
       </div>
 
@@ -789,6 +799,18 @@ export function KhieuNaiModule({
           </>
         )}
       </Card>
+
+      <ChonCachTaoModal
+        open={chonCachTao}
+        onClose={() => setChonCachTao(false)}
+        onNhanh={() => { setChonCachTao(false); setTaoNhanhOpen(true); }}
+        onDayDu={() => { setChonCachTao(false); setCreateOpen(true); }}
+      />
+      <TaoNhanhModal
+        open={taoNhanhOpen}
+        onClose={() => setTaoNhanhOpen(false)}
+        onCreated={(id) => { setTaoNhanhOpen(false); query.refetch(); setDetailId(id); }}
+      />
 
       <Modal
         open={createOpen}

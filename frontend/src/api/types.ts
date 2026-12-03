@@ -51,6 +51,9 @@ export interface KhieuNai {
   sdt_khach: string | null;
   id_lada: string | null;
   id_truy_van: string | null;
+  // Tao nhanh bang ma phieu (2026-12-03): ma_phieu_tra_cuu OK | SAI | CHO | LOI | null (khong tao tu ma P).
+  ma_phieu: string | null;
+  ma_phieu_tra_cuu: string | null;
   nguon: string | null;
   sale_khu_vuc: string | null;
   tinh: string | null;

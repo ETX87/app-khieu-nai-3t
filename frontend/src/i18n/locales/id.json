@@ -631,7 +631,13 @@
       "createSuccess": "Keluhan berhasil dibuat",
       "createFailed": "Gagal membuat keluhan: {{msg}}",
       "createFailedDefault": "Terjadi kesalahan",
-      "missingFields": "Masih kurang: {{list}}"
+      "missingFields": "Masih kurang: {{list}}",
+      "maPhieuDoi": "Slip pesanan {{maPhieu}} → ID Lada {{idLada}}",
+      "maPhieu": {
+        "MA_PHIEU_KHONG_CO": "Kode slip pesanan ini tidak ada di aplikasi pesanan penjualan.",
+        "MA_PHIEU_CHUA_LEN_LADA": "Slip ada tetapi belum masuk Lada (menunggu persetujuan) — coba lagi nanti atau isi ID Lada manual.",
+        "MA_PHIEU_LOI": "Gagal mencari slip pesanan (kesalahan koneksi) — coba lagi nanti."
+      }
     },
     "confirmDiscard": "Batalkan keluhan ini? Draf tetap disimpan untuk dibuka lagi nanti.",
     "restoredBanner": "Draf yang belum selesai dari terakhir kali telah dipulihkan.",
@@ -1167,5 +1173,38 @@
       },
       "dongCaFailedDefault": "Penutupan kasus gagal"
     }
+  },
+  "taoNhanh": {
+    "chonTitle": "Buat keluhan",
+    "chonNhanh": "Buat cepat dengan kode P",
+    "chonNhanhMoTa": "Cukup kode slip, deskripsi dan foto/video — info pelanggan diisi dari kode P.",
+    "chonDayDu": "Formulir lengkap",
+    "chonDayDuMoTa": "Isi semua kolom seperti biasa.",
+    "title": "Buat cepat dengan kode P",
+    "maPhieu": "Kode slip pesanan (kode P) *",
+    "maPhieuHint": "Mis. P10383 — tekan Enter / Cari untuk melihat info pelanggan.",
+    "moTa": "Deskripsi keluhan *",
+    "moTaPlaceholder": "Apa yang dilaporkan pelanggan, kapan, kondisi mesin…",
+    "sanPham": "Produk",
+    "diaChi": "Alamat",
+    "vanChoLuu": "Tetap bisa disimpan — kasus akan menampilkan peringatan sampai kode P berhasil disinkronkan.",
+    "mediaNote": "Maks 10 foto dan 3 video (≤80MB, ≤60d) — opsional.",
+    "tuDien": "Diisi otomatis: Sumber NSKX · Pelapor = Anda · Grup permintaan: Direct sale · Grup & jenis masalah: Menunggu penilaian (CS akan mengklasifikasi ulang) · Pelanggan, alamat, produk dari kode P.",
+    "daTaoCanhBao": "Keluhan dibuat, tetapi: {{msg}}",
+    "canhBao": {
+      "MA_PHIEU_KHONG_CO": "Kode P salah atau tidak ada di aplikasi slip pesanan.",
+      "MA_PHIEU_CHUA_LEN_LADA": "Slip ada tetapi belum masuk Lada (menunggu persetujuan).",
+      "MA_PHIEU_LOI": "Tidak dapat menghubungi aplikasi slip pesanan.",
+      "KHONG_CO_THONG_TIN": "Kode P ditemukan tetapi info pelanggan belum ada."
+    },
+    "bannerMaPhieu": "Kode P {{ma}} belum ada data:",
+    "dongBoLai": "Sinkronkan kode P",
+    "dongBoOk": "Kode P disinkronkan — info pelanggan diisi.",
+    "dongBoLoi": "Sinkronisasi kode P gagal ({{code}})",
+    "bannerChoDanhGia": "Kasus dibuat cepat — klasifikasikan Grup masalah / Masalah awal (masih \"Menunggu penilaian\") dan periksa info pelanggan.",
+    "phanLoaiNgay": "Klasifikasikan",
+    "checklistPhanLoai": "Klasifikasi masalah",
+    "errCanPhanLoai": "Klasifikasikan Grup masalah / Masalah awal (masih \"Menunggu penilaian\") sebelum menutup kasus.",
+    "listMaPSai": "Kode P belum ada data"
   }
 }

@@ -631,7 +631,13 @@
       "createSuccess": "Đã tạo phản ánh thành công",
       "createFailed": "Tạo phản ánh thất bại: {{msg}}",
       "createFailedDefault": "Có lỗi xảy ra",
-      "missingFields": "Còn thiếu: {{list}}"
+      "missingFields": "Còn thiếu: {{list}}",
+      "maPhieuDoi": "Mã phiếu {{maPhieu}} → ID Lada {{idLada}}",
+      "maPhieu": {
+        "MA_PHIEU_KHONG_CO": "Không có mã phiếu này trên app Gọi phiếu bán hàng.",
+        "MA_PHIEU_CHUA_LEN_LADA": "Phiếu có nhưng chưa lên Lada (đang chờ duyệt / bổ sung) — thử lại sau hoặc nhập ID Lada thủ công.",
+        "MA_PHIEU_LOI": "Không tra được mã phiếu (lỗi kết nối app Gọi phiếu) — thử lại sau."
+      }
     },
     "confirmDiscard": "Bỏ phản ánh đang nhập? Nháp vẫn được giữ để mở lại sau.",
     "restoredBanner": "Đã khôi phục nội dung nhập dở lần trước.",
@@ -1167,5 +1173,38 @@
       },
       "dongCaFailedDefault": "Đóng ca thất bại"
     }
+  },
+  "taoNhanh": {
+    "chonTitle": "Tạo phản ánh",
+    "chonNhanh": "Tạo nhanh bằng mã P",
+    "chonNhanhMoTa": "Chỉ nhập mã phiếu, mô tả và ảnh/video — thông tin khách tự điền theo mã P.",
+    "chonDayDu": "Tạo đầy đủ",
+    "chonDayDuMoTa": "Nhập đủ các trường như hiện tại.",
+    "title": "Tạo nhanh bằng mã P",
+    "maPhieu": "Mã phiếu (mã P) của khách *",
+    "maPhieuHint": "Vd P10383 — Enter / bấm Tra cứu để xem trước thông tin khách.",
+    "moTa": "Mô tả nội dung phản ánh *",
+    "moTaPlaceholder": "Khách phản ánh gì, khi nào, tình trạng máy…",
+    "sanPham": "Sản phẩm",
+    "diaChi": "Địa chỉ",
+    "vanChoLuu": "Vẫn lưu được — ca sẽ hiện cảnh báo tới khi đồng bộ lại mã P thành công.",
+    "mediaNote": "Ảnh tối đa 10, video tối đa 3 (≤80MB, ≤60s) — không bắt buộc.",
+    "tuDien": "Tự điền: Nguồn NSKX · Người báo = bạn · Phân loại vấn đề: Direct sale · Nhóm & loại vấn đề: Chờ đánh giá (CSKH tiếp nhận sẽ phân loại lại) · Khách, địa chỉ, sản phẩm theo mã P.",
+    "daTaoCanhBao": "Đã tạo phản ánh nhưng: {{msg}}",
+    "canhBao": {
+      "MA_PHIEU_KHONG_CO": "Mã P không đúng hoặc không có trên app Gọi phiếu.",
+      "MA_PHIEU_CHUA_LEN_LADA": "Phiếu có nhưng chưa lên Lada (đang chờ duyệt / bổ sung).",
+      "MA_PHIEU_LOI": "Không kết nối được app Gọi phiếu để tra mã P.",
+      "KHONG_CO_THONG_TIN": "Đã đổi được mã P nhưng chưa lấy được thông tin khách."
+    },
+    "bannerMaPhieu": "Mã P {{ma}} chưa lấy được dữ liệu:",
+    "dongBoLai": "Đồng bộ mã P",
+    "dongBoOk": "Đã đồng bộ mã P — thông tin khách đã được điền.",
+    "dongBoLoi": "Đồng bộ mã P lỗi ({{code}})",
+    "bannerChoDanhGia": "Ca tạo nhanh — cần phân loại Nhóm vấn đề / Vấn đề đầu vào (đang \"Chờ đánh giá\") và kiểm tra lại thông tin khách.",
+    "phanLoaiNgay": "Phân loại ngay",
+    "checklistPhanLoai": "Phân loại vấn đề",
+    "errCanPhanLoai": "Cần phân loại Nhóm vấn đề / Vấn đề đầu vào (đang \"Chờ đánh giá\") trước khi đóng / chốt ca.",
+    "listMaPSai": "Mã P chưa lấy được dữ liệu"
   }
 }

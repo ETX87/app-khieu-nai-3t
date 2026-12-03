@@ -13,6 +13,7 @@ import { FilterSelect } from "../components/ui/FilterSelect";
 import { fmtVN } from "../lib/formatVN";
 import { KhieuNaiDetail } from "./KhieuNaiDetail";
 import { KhieuNaiForm, type KhieuNaiFormHandle, type KhieuNaiFormHeaderState, NGUON_OPTIONS } from "./KhieuNaiForm";
+import { ChonCachTaoModal, TaoNhanhModal } from "./TaoNhanh";
 import { KhieuNaiCard } from "./KhieuNaiCard";
 import { KpiCard as StatCard } from "../components/ui/KpiCard";
 import { useRef, useState } from "react";
@@ -33,6 +34,9 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
   const { t } = useTranslation();
   const [detailId, setDetailId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  // "Tao phan anh" -> chon tao nhanh (ma P) / tao day du (2026-12-03).
+  const [chonCachTao, setChonCachTao] = useState(false);
+  const [taoNhanhOpen, setTaoNhanhOpen] = useState(false);
   const createFormRef = useRef<KhieuNaiFormHandle>(null);
   const [createHeader, setCreateHeader] = useState<KhieuNaiFormHeaderState>({
     missing: [], pendingCount: 0, submitting: false, panelClassName: "bg-surface",
@@ -168,7 +172,7 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
         {canCreate && (
           <button
             type="button"
-            onClick={() => setCreateOpen(true)}
+            onClick={() => setChonCachTao(true)}
             className="relative shrink-0 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-accent shadow-pop transition hover:-translate-y-0.5"
           >
             {t("home.createNew")}
@@ -313,6 +317,24 @@ export function HomeModule({ user, onOpenList, onOpenModule }: HomeProps) {
           </div>
         </Card>
       </div>
+
+      <ChonCachTaoModal
+        open={chonCachTao}
+        onClose={() => setChonCachTao(false)}
+        onNhanh={() => { setChonCachTao(false); setTaoNhanhOpen(true); }}
+        onDayDu={() => { setChonCachTao(false); setCreateOpen(true); }}
+      />
+      <TaoNhanhModal
+        open={taoNhanhOpen}
+        onClose={() => setTaoNhanhOpen(false)}
+        onCreated={(id) => {
+          setTaoNhanhOpen(false);
+          statsQuery.refetch();
+          activeQuery.refetch();
+          myQuery.refetch();
+          setDetailId(id);
+        }}
+      />
 
       <Modal
         open={createOpen}

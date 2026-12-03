@@ -3,6 +3,20 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.089: Tạo nhanh bằng mã P + tra mã phiếu bán hàng
+
+**Yêu cầu (nguyên văn):** dán tài liệu "API tra ID Ecodeal theo mã phiếu — app Gọi phiếu bán hàng"; rồi "anh cần xây dựng khi nhân vật tạo 1 ghi nhận khiếu nại. sẽ có 2 lựa chọn - tạo nhanh bằng mã P hoặc tạo đầy đủ … Ảnh tối đa 10 (không bắt buộc), video tối đa 3 … Nguồn: NSKX … (nếu mã P không đúng, hiện cảnh báo cho người nhập nhưng vẫn cho lưu - đồng thời hiện cảnh báo đó suốt đến khi ấn đồng bộ thủ công mà load được dữ liệu về). "Người báo" = người tạo, "Sản phẩm" theo API kéo về. "Phân loại vấn đề" Direct sale, Nhóm và loại vấn đề = "Chờ đánh giá" …"; "luôn thực hiện theo nguyên tắc tạo file md, đẩy key lên etx, push rồi deploy tự động".
+
+**Đã làm:**
+- `lib/maPhieuClient.ts` gọi `traIdEcodeal` (secret `TRA_ID_ECODEAL_KEY`); ô ID Lada ở form đầy đủ nhận luôn mã P (đổi sang ID Lada thật).
+- `POST /api/khieu-nai/tao-nhanh`, `POST /:id/dong-bo-ma-phieu`; tách `traCuuIdLada()` + `chenKhieuNai()` dùng chung; sản phẩm tách từ "Ghi chú lắp đặt" của đơn Lada khi cột Model trống.
+- Migration `0025`: cột `ma_phieu`, `ma_phieu_tra_cuu`; danh mục `Chờ đánh giá` (Nhóm vấn đề + Vấn đề đầu vào). Chặn Đóng ca / Chốt / chốt hàng loạt khi còn `Chờ đánh giá` (`CAN_PHAN_LOAI_VAN_DE`).
+- Giao diện: `modules/TaoNhanh.tsx` (popup chọn cách tạo + form tạo nhanh, xem trước khách theo mã P), dải cảnh báo mã P + nút "Đồng bộ mã P" (sửa được mã) và dải "Chờ đánh giá" + "Phân loại ngay" ở chi tiết, nhãn mã P lỗi ở danh sách / thẻ. Ảnh tối đa 5 → 10 / ca (cả form đầy đủ).
+
+**Kiểm thử:** typecheck + build 0 lỗi. Chạy worker cục bộ: `P10383` → ID Lada `D1469000`, tên khách + Hải Dương + Karofi / GA69, Direct sale, Chờ đánh giá; mã `P99999999` vẫn tạo, `ma_phieu_tra_cuu = SAI`; đồng bộ lại bằng mã đúng → OK + điền ID Lada; chốt ca còn "Chờ đánh giá" → `CAN_PHAN_LOAI_VAN_DE`.
+
+**Còn dở:** tên khách từ Lada có dạng "P10383-TÊN … -Sale" (giữ nguyên như tra ID Lada ở form đầy đủ).
+
 ## 24/11/2026 — v1.088: Cửa sổ thông tin eOffice (popup Giám đốc)
 
 **Yêu cầu (nguyên văn):** "làm luôn cho toàn bộ hệ thống app dvbh: đặt lk, đổi trả, ông thợ, vi phạm, tiếp nhận..." (+ "thêm cả muahang", "cả ccdc") — tài liệu "API Cửa sổ thông tin — dành cho app ngoài (ETX87)".

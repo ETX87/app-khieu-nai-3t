@@ -9,6 +9,7 @@ import { lookupDvbhCase, formatGiaiTrinhHistory } from "../lib/dvbhClient";
 import { uploadPublicFile, deletePublicFile } from "../lib/googleDrive";
 import { lookupOrderByIdLada } from "../lib/center3tClient";
 import { traCuuLadaPhatSinh } from "../lib/dongBoTuDong";
+import { MA_PHIEU_RE, traIdTheoMaPhieu } from "../lib/maPhieuClient";
 import { chuanHoaTinh, timTinhChuan } from "../lib/tinhChuan";
 import { notifyRoles } from "../lib/notify";
 
@@ -661,8 +662,125 @@ async function localIdentityLookup(db: D1Database, column: "id_lada" | "id_truy_
   return { results, fill, recent };
 }
 
+// Ma phieu ban hang (P...) -> ID Lada qua API traIdEcodeal (lib/maPhieuClient.ts). trangThai luu vao cot
+// ma_phieu_tra_cuu: OK | SAI (khong co phieu / sai dinh dang) | CHO (co phieu, chua len Lada) | LOI (loi ket noi).
+type KetQuaDoiMaPhieu =
+  | { trangThai: "OK"; ma: string; idLada: string; idEcodeal: string | null; tenTrangThai: string | null }
+  | { trangThai: "SAI" | "CHO" | "LOI"; ma: string };
+
+export function chuanHoaMaPhieu(v: unknown): string {
+  return typeof v === "string" ? v.replace(/\s+/g, "").toUpperCase() : "";
+}
+
+async function doiMaPhieu(env: Env, raw: unknown): Promise<KetQuaDoiMaPhieu> {
+  const ma = chuanHoaMaPhieu(raw);
+  if (!MA_PHIEU_RE.test(ma)) return { trangThai: "SAI", ma };
+  try {
+    const kq = await traIdTheoMaPhieu(env, ma);
+    if (!kq.coPhieu) return { trangThai: "SAI", ma };
+    if (!kq.idEcolada) return { trangThai: "CHO", ma };
+    return { trangThai: "OK", ma, idLada: kq.idEcolada, idEcodeal: kq.idEcodeal, tenTrangThai: kq.tenTrangThai };
+  } catch (e) {
+    console.error("TRA_ID_ECODEAL_FAILED", e);
+    return { trangThai: "LOI", ma };
+  }
+}
+
+const MA_PHIEU_WARNING: Record<"SAI" | "CHO" | "LOI", string> = {
+  SAI: "MA_PHIEU_KHONG_CO", CHO: "MA_PHIEU_CHUA_LEN_LADA", LOI: "MA_PHIEU_LOI",
+};
+
+// "Sản phẩm : 1001040791 Máy lọc nước nóng lạnh Karofi KAD-GA69, ..." -> { hang: "Karofi", model: "GA69" }.
+const HANG_BIET = ["Karofi", "Korihome", "Livotec"];
+function tachSanPhamTuGhiChu(ghiChu: string): { hang?: string; model?: string } {
+  const m = ghiChu.match(/Sản phẩm\s*:\s*(?:\d+\s+)?([^,\n]+)/i);
+  if (!m) return {};
+  const ten = m[1].trim();
+  const hang = HANG_BIET.find((h) => ten.toLowerCase().includes(h.toLowerCase()));
+  const cuoi = ten.split(/\s+/).pop() ?? "";
+  if (!/\d/.test(cuoi)) return { hang };
+  return { hang, model: cuoi.replace(/^[A-Z]{2,4}-(?=[A-Z0-9])/i, "") };
+}
+
+// Khop ma model voi danh muc settings_option (bo khoang trang, khong phan biet hoa thuong) - "GA69" -> gia tri
+// danh muc dang dung; khong khop thi giu nguyen ma tach duoc.
+async function khopModel(db: D1Database, model: string): Promise<string> {
+  const row = await db.prepare(
+    "SELECT gia_tri FROM settings_option WHERE nhom = 'model' AND active = 1 AND UPPER(REPLACE(gia_tri, ' ', '')) = ? LIMIT 1",
+  ).bind(model.replace(/\s+/g, "").toUpperCase()).first<{ gia_tri: string }>();
+  return row?.gia_tri ?? model;
+}
+
+// Tra cuu theo ID Lada: lich su phan anh cu (noi bo) + don tren Ecolada (center.dichvu3t.com). Dung chung
+// cho /tra-cuu, tao nhanh bang ma phieu va dong bo lai ma phieu.
+async function traCuuIdLada(env: Env, idLada: string) {
+  const { results, fill, recent } = await localIdentityLookup(env.DB, "id_lada", idLada);
+
+  // Tra cuu them he thong ngoai "center.dichvu3t.com" (API 3 - tai chi dinh Ecolada theo ID LADA,
+  // xem lib/center3tClient.ts) - luon thu bat ke noi bo da co lich su hay chua, giong het tinh than
+  // tra cuu ID CRM (luon goi CRM song, khong chi dua vao du lieu cu). Uu tien du lieu ngoai cho
+  // model/hang (thong tin thiet bi thuc te tu he thong don hang, xem cung logic o nhanh CRM ben
+  // duoi); cac truong con lai chi dien khi noi bo CHUA co (uu tien lich su da duoc CSKH xac nhan).
+  let preview: Record<string, string | null> | undefined;
+  let externalWarning: string | undefined;
+  try {
+    const ext = await lookupOrderByIdLada(env, idLada);
+    if (ext.found && ext.row) {
+      const r = ext.row;
+      const put = (key: string, label: string) => {
+        const v = r[label]?.trim();
+        if (v && !fill[key]) fill[key] = v;
+      };
+      if (r["Model máy"]?.trim()) fill.model = r["Model máy"].trim();
+      if (r["Nhãn hiệu máy"]?.trim()) fill.hang = r["Nhãn hiệu máy"].trim();
+      // Don Lada nhieu khi trong cot Model/Nhan hieu, san pham nam o "Ghi chu lap dat"
+      // ("San pham : 1001040791 May loc nuoc nong lanh Karofi KAD-GA69, ...") - tach ra (2026-12-03).
+      if (!fill.model || !fill.hang) {
+        const sp = tachSanPhamTuGhiChu(r["Ghi chú lắp đặt"] ?? "");
+        if (sp.hang && !fill.hang) fill.hang = sp.hang;
+        if (sp.model && !fill.model) fill.model = await khopModel(env.DB, sp.model);
+      }
+      put("ten_khach", "Tên KH");
+      put("id_truy_van", "ID Truy xuất");
+      // Nguon Ecolada (center.dichvu3t.com, API export-excel-order-get-data) chi tra ve dia chinh
+      // CU 3 cap (Tinh/Huyen/Xa) - da xac nhan bang 2 lan goi API that (ID Lada B1391729): "Địa chỉ
+      // mới 2 cấp" hien tren giao dien Lada KHONG xuat hien o bat ky cot nao trong 122 cot cua
+      // response nay (kiem tra ca byte-tho tren XML, khong chi qua parser). Truoc day co logic
+      // doan dia chinh moi bang cach kiem tra ten tinh/Quan-Huyen rong hay khong - da bo vi khong
+      // co bang chung, chi gay mat du lieu cu that su ton tai (2026-09-21).
+      put("tinh", "Tỉnh/Thành");
+      put("quan_huyen", "Quận/Huyện");
+      put("phuong_xa", "Phường/Xã");
+      const str = (v?: string) => (v && v.trim() !== "" ? v.trim() : null);
+      preview = {
+        khach_hang: str(r["Tên KH"]),
+        ky_thuat_vien: str(r["Kỹ Thuật Viên"]),
+        tien_do_hoan_thanh: str(r["Trạng thái"]),
+        noi_dung_xu_ly: str(r["Ghi chú lắp đặt"]) ?? str(r["Ghi chú Bán hàng"]),
+        thoi_gian_cskh_tiep_nhan: str(r["Ngày khởi tạo"]),
+        thoi_gian_hoan_thanh: str(r["Ngày Chốt Đơn"]),
+        mo_ta_loi: null,
+        khu_vuc: str(r["Tỉnh/Thành"]),
+        loai_yeu_cau: null,
+        thoi_gian_hen_xu_ly: str(r["Ngày hẹn"]),
+        ly_do_qua_han: null,
+        link_crm: null,
+      };
+    } else {
+      externalWarning = ext.warning;
+    }
+  } catch (e) {
+    console.error("CENTER3T_LOOKUP_FAILED", e);
+    externalWarning = "CENTER3T_LOOKUP_FAILED";
+  }
+
+  if (fill.tinh) fill.tinh = String(await chuanHoaTinh(env.DB, "tinh", fill.tinh));
+  const found = results.length > 0 || !!preview;
+  return { results, fill, recent, preview, externalWarning, found };
+}
+
 app.get("/tra-cuu", async (c) => {
-  const idLada = c.req.query("id_lada")?.trim();
+  let idLada = c.req.query("id_lada")?.trim();
   const idCrm = chuanHoaIdCrm(c.req.query("id_crm"));
   const idTruyVan = c.req.query("id_truy_van")?.trim();
 
@@ -676,63 +794,19 @@ app.get("/tra-cuu", async (c) => {
     return c.json({ found: results.length > 0, source: "truy_van", fill, recent });
   }
 
+  // Go "ma phieu" ban hang (P10383) vao o ID Lada -> doi sang ID Lada that qua API traIdEcodeal (app Goi
+  // phieu, lib/maPhieuClient.ts) roi tra cuu nhu ID Lada binh thuong; tra kem maPhieu de form ghi de o.
+  let maPhieu: { maPhieu: string; idLada: string; idEcodeal: string | null; tenTrangThai: string | null } | undefined;
+  if (idLada && MA_PHIEU_RE.test(chuanHoaMaPhieu(idLada))) {
+    const kq = await doiMaPhieu(c.env, idLada);
+    if (kq.trangThai !== "OK") return c.json({ found: false, source: "lada", warning: MA_PHIEU_WARNING[kq.trangThai] });
+    maPhieu = { maPhieu: kq.ma, idLada: kq.idLada, idEcodeal: kq.idEcodeal, tenTrangThai: kq.tenTrangThai };
+    idLada = kq.idLada;
+  }
+
   if (idLada) {
-    const { results, fill, recent } = await localIdentityLookup(c.env.DB, "id_lada", idLada);
-
-    // Tra cuu them he thong ngoai "center.dichvu3t.com" (API 3 - tai chi dinh Ecolada theo ID LADA,
-    // xem lib/center3tClient.ts) - luon thu bat ke noi bo da co lich su hay chua, giong het tinh than
-    // tra cuu ID CRM (luon goi CRM song, khong chi dua vao du lieu cu). Uu tien du lieu ngoai cho
-    // model/hang (thong tin thiet bi thuc te tu he thong don hang, xem cung logic o nhanh CRM ben
-    // duoi); cac truong con lai chi dien khi noi bo CHUA co (uu tien lich su da duoc CSKH xac nhan).
-    let preview: Record<string, string | null> | undefined;
-    let externalWarning: string | undefined;
-    try {
-      const ext = await lookupOrderByIdLada(c.env, idLada);
-      if (ext.found && ext.row) {
-        const r = ext.row;
-        const put = (key: string, label: string) => {
-          const v = r[label]?.trim();
-          if (v && !fill[key]) fill[key] = v;
-        };
-        if (r["Model máy"]?.trim()) fill.model = r["Model máy"].trim();
-        if (r["Nhãn hiệu máy"]?.trim()) fill.hang = r["Nhãn hiệu máy"].trim();
-        put("ten_khach", "Tên KH");
-        put("id_truy_van", "ID Truy xuất");
-        // Nguon Ecolada (center.dichvu3t.com, API export-excel-order-get-data) chi tra ve dia chinh
-        // CU 3 cap (Tinh/Huyen/Xa) - da xac nhan bang 2 lan goi API that (ID Lada B1391729): "Địa chỉ
-        // mới 2 cấp" hien tren giao dien Lada KHONG xuat hien o bat ky cot nao trong 122 cot cua
-        // response nay (kiem tra ca byte-tho tren XML, khong chi qua parser). Truoc day co logic
-        // doan dia chinh moi bang cach kiem tra ten tinh/Quan-Huyen rong hay khong - da bo vi khong
-        // co bang chung, chi gay mat du lieu cu that su ton tai (2026-09-21).
-        put("tinh", "Tỉnh/Thành");
-        put("quan_huyen", "Quận/Huyện");
-        put("phuong_xa", "Phường/Xã");
-        const str = (v?: string) => (v && v.trim() !== "" ? v.trim() : null);
-        preview = {
-          khach_hang: str(r["Tên KH"]),
-          ky_thuat_vien: str(r["Kỹ Thuật Viên"]),
-          tien_do_hoan_thanh: str(r["Trạng thái"]),
-          noi_dung_xu_ly: str(r["Ghi chú lắp đặt"]) ?? str(r["Ghi chú Bán hàng"]),
-          thoi_gian_cskh_tiep_nhan: str(r["Ngày khởi tạo"]),
-          thoi_gian_hoan_thanh: str(r["Ngày Chốt Đơn"]),
-          mo_ta_loi: null,
-          khu_vuc: str(r["Tỉnh/Thành"]),
-          loai_yeu_cau: null,
-          thoi_gian_hen_xu_ly: str(r["Ngày hẹn"]),
-          ly_do_qua_han: null,
-          link_crm: null,
-        };
-      } else {
-        externalWarning = ext.warning;
-      }
-    } catch (e) {
-      console.error("CENTER3T_LOOKUP_FAILED", e);
-      externalWarning = "CENTER3T_LOOKUP_FAILED";
-    }
-
-    if (fill.tinh) fill.tinh = String(await chuanHoaTinh(c.env.DB, "tinh", fill.tinh));
-    const found = results.length > 0 || !!preview;
-    return c.json({ found, source: "lada", fill, recent, preview, warning: found ? undefined : externalWarning });
+    const { fill, recent, preview, externalWarning, found } = await traCuuIdLada(c.env, idLada);
+    return c.json({ found, source: "lada", fill, recent, preview, maPhieu, warning: found ? undefined : externalWarning });
   }
 
   if (idCrm) {
@@ -1545,10 +1619,10 @@ app.get("/:id", async (c) => {
 });
 
 // ---------- Anh/video dinh kem (2026-09) ----------
-// Toi da 5 anh + 3 video/1 khieu nai (chan lai server-side, khong chi tin client). Anh da duoc nen
+// Toi da 10 anh + 3 video/1 khieu nai (chan lai server-side, khong chi tin client). Anh da duoc nen
 // o client (canvas resize + JPEG quality) nen cap nho; video KHONG nen that o client (chi gioi han
 // dung luong/thoi luong) nen cap lon hon nhieu.
-const DINH_KEM_MAX_ANH = 5;
+const DINH_KEM_MAX_ANH = 10; // 5 -> 10 (2026-12-03, form tao nhanh bang ma phieu cho toi da 10 anh)
 const DINH_KEM_MAX_VIDEO = 3;
 const DINH_KEM_MAX_BYTES: Record<string, number> = { anh: 8 * 1024 * 1024, video: 80 * 1024 * 1024 };
 const DINH_KEM_ROLES = ["NV Sale", "Tổng đài viên", "CSKH", "TN CSKH", "QL", "Admin"] as const;
@@ -1639,6 +1713,138 @@ app.post("/:id/phu-trach", requireRole("CSKH", "NV Sale", "Tổng đài viên", 
   return c.json({ khieuNai: updated });
 });
 
+// ---------- Tao nhanh bang ma phieu ban hang (2026-12-03) ----------
+// Nguoi tao chi nhap ma phieu (P...) + mo ta + anh/video (upload rieng qua /:id/dinh-kem sau khi tao).
+// Con lai dien mac dinh: Nguon NSKX (Lada), Nguoi bao = nguoi tao, Nhom yeu cau "Direct sale", Nhom van de +
+// Van de dau vao "Cho danh gia" (CSKH phai phan loai lai truoc khi dong/chot ca - CAN_PHAN_LOAI_VAN_DE).
+// Thong tin khach + dia chi + san pham keo theo ma phieu -> ID Lada -> traCuuIdLada. Ma phieu sai / chua len
+// Lada / loi ket noi van cho luu, ghi ma_phieu_tra_cuu de hien canh bao toi khi dong bo lai thanh cong.
+export const CHO_DANH_GIA = "Chờ đánh giá";
+// Ca tao nhanh con de "Cho danh gia" o Nhom van de / Van de dau vao -> chua cho dong / chot ca.
+const choPhanLoai = (r: { nhom_van_de: string | null; van_de_dau_vao: string | null }) =>
+  r.nhom_van_de === CHO_DANH_GIA || r.van_de_dau_vao === CHO_DANH_GIA;
+const TAO_NHANH_FILL = [
+  "ten_khach", "sdt_khach", "tinh", "quan_huyen", "phuong_xa", "tinh_moi", "phuong_xa_moi",
+  "hang", "model", "sale_khu_vuc", "phan_loai_kh", "id_truy_van",
+] as const;
+
+async function fillTuMaPhieu(env: Env, raw: unknown) {
+  const kq = await doiMaPhieu(env, raw);
+  if (kq.trangThai !== "OK") return { kq, fill: {} as Record<string, string> };
+  const { fill } = await traCuuIdLada(env, kq.idLada);
+  return { kq, fill };
+}
+
+app.post("/tao-nhanh", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN CSKH", "QL", "Admin"), async (c) => {
+  const user = c.get("user");
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const moTa = typeof body.thong_tin_ban_dau === "string" ? body.thong_tin_ban_dau.trim() : "";
+  if (!chuanHoaMaPhieu(body.ma_phieu)) return c.json({ error: "THIEU_MA_PHIEU" }, 400);
+  if (!moTa) return c.json({ error: "THIEU_MO_TA" }, 400);
+
+  const { kq, fill } = await fillTuMaPhieu(c.env, body.ma_phieu);
+  const autoReceived = tuTiepNhan(user);
+  const ts = nowVN();
+  const columnsBase: Record<string, unknown> = {
+    ...Object.fromEntries(TAO_NHANH_FILL.map((k) => [k, fill[k] ?? null])),
+    phan_loai_kh: fill.phan_loai_kh ?? "Thường",
+    id_lada: kq.trangThai === "OK" ? kq.idLada : null,
+    ma_phieu: kq.ma,
+    ma_phieu_tra_cuu: kq.trangThai,
+    thong_tin_ban_dau: moTa,
+    nguoi_bao: user.ten?.trim() || user.email,
+    muc_do: "Trung bình",
+    nhom_yeu_cau: "Direct sale",
+    nhom_van_de: CHO_DANH_GIA,
+    van_de_dau_vao: CHO_DANH_GIA,
+    nguon: "Lada",
+    trang_thai: autoReceived ? "Dang xu ly" : "Cho tiep nhan",
+    nguoi_tao: user.email,
+    cskh_tiep_nhan: autoReceived ? user.email : null,
+    nguoi_phu_trach: autoReceived ? user.email : null,
+    ngay_tiep_nhan: ts,
+    ngay_thay_doi: ts,
+  };
+  const created = await chenKhieuNai(c.env, c.executionCtx, user, columnsBase, autoReceived);
+  return c.json({ khieuNai: created, ma_phieu_warning: kq.trangThai === "OK" ? undefined : MA_PHIEU_WARNING[kq.trangThai] }, 201);
+});
+
+// Dong bo lai ma phieu bang tay (ca tao nhanh co canh bao ma phieu). Cho sua ma phieu (body.ma_phieu) neu go
+// nham. Thanh cong -> ghi ID Lada + chi dien cac truong khach/dia chi/san pham dang TRONG (khong de len du
+// lieu CSKH da sua tay). That bai -> luu lai trang thai moi, canh bao van hien.
+app.post("/:id/dong-bo-ma-phieu", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN CSKH", "QL", "Admin"), async (c) => {
+  const id = c.req.param("id");
+  const user = c.get("user");
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const cur = await c.env.DB.prepare("SELECT * FROM khieu_nai WHERE id = ?").bind(id).first<Record<string, string | null>>();
+  if (!cur) return c.json({ error: "NOT_FOUND" }, 404);
+  if (chiXemCaNguoiKhac(user, cur.nguoi_tao)) return c.json({ error: "FORBIDDEN" }, 403);
+  if (cur.trang_thai === "Da ket thuc" || cur.trang_thai === "Huy") return c.json({ error: "CASE_CLOSED" }, 409);
+  const raw = chuanHoaMaPhieu(body.ma_phieu) || cur.ma_phieu;
+  if (!raw) return c.json({ error: "THIEU_MA_PHIEU" }, 400);
+
+  const { kq, fill } = await fillTuMaPhieu(c.env, raw);
+  const sets = ["ma_phieu = ?", "ma_phieu_tra_cuu = ?", "ngay_thay_doi = ?"];
+  const binds: unknown[] = [kq.ma, kq.trangThai, nowVN()];
+  const doi: string[] = [];
+  if (kq.trangThai === "OK") {
+    sets.push("id_lada = ?");
+    binds.push(kq.idLada);
+    if (kq.idLada !== cur.id_lada) doi.push(`ID Lada: ${kq.idLada}`);
+    for (const k of TAO_NHANH_FILL) {
+      const v = fill[k];
+      if (v && !(cur[k] ?? "").trim()) {
+        sets.push(`${k} = ?`);
+        binds.push(v);
+        doi.push(`${FIELD_LABELS[k] ?? k}: ${v}`);
+      }
+    }
+  }
+  binds.push(id);
+  await c.env.DB.prepare(`UPDATE khieu_nai SET ${sets.join(", ")} WHERE id = ?`).bind(...binds).run();
+  if (kq.ma !== cur.ma_phieu) doi.unshift(`Mã phiếu: ${kq.ma}`);
+  if (doi.length > 0) await logLichSu(c.env.DB, id!, user.email, "cap_nhat", "ma_phieu", null, doi.join("; "));
+
+  const updated = await c.env.DB.prepare("SELECT * FROM khieu_nai WHERE id = ?").bind(id).first();
+  return c.json({ khieuNai: updated, ok: kq.trangThai === "OK", warning: kq.trangThai === "OK" ? undefined : MA_PHIEU_WARNING[kq.trangThai] });
+});
+
+// INSERT 1 phan anh moi (dung chung cho tao day du va tao nhanh bang ma phieu): sinh id kem retry, ghi
+// nhat ky "tao_moi", bao CSKH/TN CSKH/QL neu ca can tiep nhan. Tra ve dong vua tao.
+async function chenKhieuNai(
+  env: Env, ctx: { waitUntil(p: Promise<unknown>): void }, user: AppUser, columnsBase: Record<string, unknown>, autoReceived: boolean,
+): Promise<Record<string, unknown> | null> {
+  // Sinh id kem retry: id dua tren dem-theo-ngay (khong atomic voi INSERT) nen 2 request tao
+  // don gan nhu dong thoi co the sinh trung id - thu lai vai lan khi INSERT bao loi UNIQUE.
+  let id = "";
+  const MAX_ID_ATTEMPTS = 5;
+  for (let attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt++) {
+    id = await generateId(env.DB);
+    const columns: Record<string, unknown> = { id, ...columnsBase };
+    const cols = Object.keys(columns);
+    const placeholders = cols.map(() => "?").join(", ");
+    const values = cols.map((k) => columns[k]);
+    try {
+      await env.DB.prepare(`INSERT INTO khieu_nai (${cols.join(", ")}) VALUES (${placeholders})`).bind(...values).run();
+      break;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (attempt === MAX_ID_ATTEMPTS || !/UNIQUE/i.test(msg)) throw err;
+    }
+  }
+  await logLichSu(env.DB, id, user.email, "tao_moi", null, null, null);
+
+  if (!autoReceived) {
+    const ten = typeof columnsBase.ten_khach === "string" && columnsBase.ten_khach ? columnsBase.ten_khach : "Khách hàng";
+    ctx.waitUntil(notifyRoles(env, "cho_tiep_nhan", `${id} — ${ten} cần tiếp nhận`, id, ["CSKH", "TN CSKH", "QL"]));
+  }
+
+  return env.DB.prepare("SELECT * FROM khieu_nai WHERE id = ?").bind(id).first();
+}
+
+// Vai tro tao phan anh xong thi coi nhu da tiep nhan luon (xem ghi chu o POST "/").
+const tuTiepNhan = (u: AppUser) => u.vai_tro === "CSKH" || u.vai_tro === "TN CSKH" || u.vai_tro === "QL" || u.vai_tro === "Admin";
+
 app.post("/", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN CSKH", "QL", "Admin"), async (c) => {
   const user = c.get("user");
   const body = await c.req.json();
@@ -1650,8 +1856,7 @@ app.post("/", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN CSKH", "Q
   // CSKH/TN CSKH/QL/Admin tu tao phan anh thi coi nhu da tiep nhan luon (ca 3 vai tro nay deu co
   // quyen tu tiep nhan tu 2026-09); rieng NV Sale/Tong dai vien tao ho khach hang -> phai cho
   // CSKH/TN CSKH/QL bam "Tiep nhan" (POST /:id/tiep-nhan) truoc khi phan anh duoc phep sua/cap nhat.
-  const autoReceived =
-    user.vai_tro === "CSKH" || user.vai_tro === "TN CSKH" || user.vai_tro === "QL" || user.vai_tro === "Admin";
+  const autoReceived = tuTiepNhan(user);
 
   let crmFields: CrmFields | null = null;
   let crm_sync_warning: string | undefined;
@@ -1702,34 +1907,7 @@ app.post("/", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN CSKH", "Q
     ...(crmFields ?? {}),
   };
 
-  // Sinh id kem retry: id dua tren dem-theo-ngay (khong atomic voi INSERT) nen 2 request tao
-  // don gan nhu dong thoi co the sinh trung id - thu lai vai lan khi INSERT bao loi UNIQUE.
-  let id = "";
-  const MAX_ID_ATTEMPTS = 5;
-  for (let attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt++) {
-    id = await generateId(c.env.DB);
-    const columns: Record<string, unknown> = { id, ...columnsBase };
-    const cols = Object.keys(columns);
-    const placeholders = cols.map(() => "?").join(", ");
-    const values = cols.map((k) => columns[k]);
-    try {
-      await c.env.DB.prepare(`INSERT INTO khieu_nai (${cols.join(", ")}) VALUES (${placeholders})`).bind(...values).run();
-      break;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (attempt === MAX_ID_ATTEMPTS || !/UNIQUE/i.test(msg)) throw err;
-    }
-  }
-  await logLichSu(c.env.DB, id, user.email, "tao_moi", null, null, null);
-
-  if (!autoReceived) {
-    const ten = typeof body.ten_khach === "string" && body.ten_khach ? body.ten_khach : "Khách hàng";
-    c.executionCtx.waitUntil(
-      notifyRoles(c.env, "cho_tiep_nhan", `${id} — ${ten} cần tiếp nhận`, id, ["CSKH", "TN CSKH", "QL"]),
-    );
-  }
-
-  const created = await c.env.DB.prepare("SELECT * FROM khieu_nai WHERE id = ?").bind(id).first();
+  const created = await chenKhieuNai(c.env, c.executionCtx, user, columnsBase, autoReceived);
   return c.json({ khieuNai: created, crm_sync_warning }, 201);
 });
 
@@ -1876,10 +2054,10 @@ app.patch("/:id", async (c) => {
 app.post("/:id/dong-ca", requireRole("TN CSKH", "QL", "Admin"), async (c) => {
   const id = c.req.param("id");
   const row = await c.env.DB.prepare(
-    "SELECT trang_thai, ten_khach, loi_nha_san_xuat, loi_lap_dat, loi_thai_do_ktv, loi_quy_trinh_nskx, ket_luan_khieu_nai FROM khieu_nai WHERE id = ?",
+    "SELECT trang_thai, ten_khach, loi_nha_san_xuat, loi_lap_dat, loi_thai_do_ktv, loi_quy_trinh_nskx, ket_luan_khieu_nai, nhom_van_de, van_de_dau_vao FROM khieu_nai WHERE id = ?",
   ).bind(id).first<{
     trang_thai: string; ten_khach: string | null; loi_nha_san_xuat: string; loi_lap_dat: string; loi_thai_do_ktv: string;
-    loi_quy_trinh_nskx: string; ket_luan_khieu_nai: string;
+    loi_quy_trinh_nskx: string; ket_luan_khieu_nai: string; nhom_van_de: string | null; van_de_dau_vao: string | null;
   }>();
   if (!row) return c.json({ error: "NOT_FOUND" }, 404);
   if (row.trang_thai !== "Dang xu ly") return c.json({ error: "INVALID_STATE" }, 400);
@@ -1891,6 +2069,7 @@ app.post("/:id/dong-ca", requireRole("TN CSKH", "QL", "Admin"), async (c) => {
   if (fields.some((f) => f === "Chua danh gia" || f === null || f === undefined)) {
     return c.json({ error: "CAN_DANH_GIA_DAY_DU" }, 400);
   }
+  if (choPhanLoai(row)) return c.json({ error: "CAN_PHAN_LOAI_VAN_DE" }, 400);
 
   const user = c.get("user");
   const ts = nowVN();
@@ -1913,14 +2092,16 @@ app.post("/:id/chot", requireRole("QL", "Admin"), async (c) => {
   const id = c.req.param("id");
   const row = await c.env.DB.prepare(
     `SELECT trang_thai, danh_gia_ql, ngay_tiep_nhan, ngay_ket_thuc,
-            loi_nha_san_xuat, loi_lap_dat, loi_thai_do_ktv, loi_quy_trinh_nskx, ket_luan_khieu_nai
+            loi_nha_san_xuat, loi_lap_dat, loi_thai_do_ktv, loi_quy_trinh_nskx, ket_luan_khieu_nai,
+            nhom_van_de, van_de_dau_vao
      FROM khieu_nai WHERE id = ?`,
   ).bind(id).first<{
     trang_thai: string; danh_gia_ql: string | null; ngay_tiep_nhan: string; ngay_ket_thuc: string | null;
     loi_nha_san_xuat: string; loi_lap_dat: string; loi_thai_do_ktv: string; loi_quy_trinh_nskx: string;
-    ket_luan_khieu_nai: string | null;
+    ket_luan_khieu_nai: string | null; nhom_van_de: string | null; van_de_dau_vao: string | null;
   }>();
   if (!row) return c.json({ error: "NOT_FOUND" }, 404);
+  if (choPhanLoai(row)) return c.json({ error: "CAN_PHAN_LOAI_VAN_DE" }, 400);
   const direct = row.trang_thai === "Dang xu ly";
   if (!direct && row.trang_thai !== "Cho chot ket thuc") return c.json({ error: "INVALID_STATE" }, 400);
 
@@ -1974,12 +2155,13 @@ app.post("/dong-ca-hang-loat", requireRole("QL", "Admin"), async (c) => {
   const [rowsRes, mocRes] = await Promise.all([
     c.env.DB.prepare(
       `SELECT id, trang_thai, danh_gia_ql, ngay_tiep_nhan, ngay_ket_thuc,
-              loi_nha_san_xuat, loi_lap_dat, loi_thai_do_ktv, loi_quy_trinh_nskx, ket_luan_khieu_nai
+              loi_nha_san_xuat, loi_lap_dat, loi_thai_do_ktv, loi_quy_trinh_nskx, ket_luan_khieu_nai,
+              nhom_van_de, van_de_dau_vao
        FROM khieu_nai WHERE id IN (${ph})`,
     ).bind(...ids).all<{
       id: string; trang_thai: string; danh_gia_ql: string | null; ngay_tiep_nhan: string; ngay_ket_thuc: string | null;
       loi_nha_san_xuat: string; loi_lap_dat: string; loi_thai_do_ktv: string; loi_quy_trinh_nskx: string;
-      ket_luan_khieu_nai: string | null;
+      ket_luan_khieu_nai: string | null; nhom_van_de: string | null; van_de_dau_vao: string | null;
     }>(),
     c.env.DB.prepare(
       `SELECT khieu_nai_id, MAX(ngay_tao) AS moc FROM khieu_nai_tien_trinh
@@ -2007,6 +2189,7 @@ app.post("/dong-ca-hang-loat", requireRole("QL", "Admin"), async (c) => {
     if (!row) { results.push({ id, ok: false, error: "NOT_FOUND" }); continue; }
     const direct = row.trang_thai === "Dang xu ly";
     if (!direct && row.trang_thai !== "Cho chot ket thuc") { results.push({ id, ok: false, error: "INVALID_STATE" }); continue; }
+    if (choPhanLoai(row)) { results.push({ id, ok: false, error: "CAN_PHAN_LOAI_VAN_DE" }); continue; }
     if (giaiTrinhStatusFrom(mocById.get(id) ?? row.ngay_tiep_nhan).overdue) {
       results.push({ id, ok: false, error: "QUA_HAN_GIAI_TRINH" });
       continue;

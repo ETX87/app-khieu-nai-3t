@@ -631,7 +631,13 @@
       "createSuccess": "Complaint created successfully",
       "createFailed": "Failed to create complaint: {{msg}}",
       "createFailedDefault": "An error occurred",
-      "missingFields": "Missing: {{list}}"
+      "missingFields": "Missing: {{list}}",
+      "maPhieuDoi": "Order slip {{maPhieu}} → Lada ID {{idLada}}",
+      "maPhieu": {
+        "MA_PHIEU_KHONG_CO": "This order slip code does not exist in the sales order app.",
+        "MA_PHIEU_CHUA_LEN_LADA": "Order slip exists but is not on Lada yet (pending approval) — try later or enter the Lada ID manually.",
+        "MA_PHIEU_LOI": "Could not look up the order slip (connection error) — try again later."
+      }
     },
     "confirmDiscard": "Discard this complaint? The draft will still be kept to reopen later.",
     "restoredBanner": "Restored your unfinished draft from last time.",
@@ -1167,5 +1173,38 @@
       },
       "dongCaFailedDefault": "Closing case failed"
     }
+  },
+  "taoNhanh": {
+    "chonTitle": "Create complaint",
+    "chonNhanh": "Quick create with P code",
+    "chonNhanhMoTa": "Only the order slip code, description and photos/videos — customer info is filled from the P code.",
+    "chonDayDu": "Full form",
+    "chonDayDuMoTa": "Enter all fields as before.",
+    "title": "Quick create with P code",
+    "maPhieu": "Customer order slip code (P code) *",
+    "maPhieuHint": "E.g. P10383 — press Enter / Search to preview customer info.",
+    "moTa": "Complaint description *",
+    "moTaPlaceholder": "What the customer reports, when, device condition…",
+    "sanPham": "Product",
+    "diaChi": "Address",
+    "vanChoLuu": "You can still save — the case will show a warning until the P code syncs successfully.",
+    "mediaNote": "Up to 10 photos and 3 videos (≤80MB, ≤60s) — optional.",
+    "tuDien": "Auto-filled: Source NSKX · Reporter = you · Request group: Direct sale · Issue group & type: Pending review (CS will reclassify) · Customer, address, product from the P code.",
+    "daTaoCanhBao": "Complaint created, but: {{msg}}",
+    "canhBao": {
+      "MA_PHIEU_KHONG_CO": "P code is wrong or does not exist in the order slip app.",
+      "MA_PHIEU_CHUA_LEN_LADA": "Order slip exists but is not on Lada yet (pending approval).",
+      "MA_PHIEU_LOI": "Could not reach the order slip app to look up the P code.",
+      "KHONG_CO_THONG_TIN": "P code resolved but no customer info was found."
+    },
+    "bannerMaPhieu": "P code {{ma}} has no data yet:",
+    "dongBoLai": "Sync P code",
+    "dongBoOk": "P code synced — customer info filled.",
+    "dongBoLoi": "P code sync failed ({{code}})",
+    "bannerChoDanhGia": "Quick-created case — classify Issue group / Input issue (currently \"Pending review\") and check customer info.",
+    "phanLoaiNgay": "Classify now",
+    "checklistPhanLoai": "Issue classification",
+    "errCanPhanLoai": "Classify Issue group / Input issue (currently \"Pending review\") before closing.",
+    "listMaPSai": "P code has no data yet"
   }
 }
