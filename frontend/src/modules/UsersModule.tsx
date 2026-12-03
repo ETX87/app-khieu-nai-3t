@@ -1,3 +1,4 @@
+import { TamTruot } from "../gd/ThanhTren";
 import { BangDemo } from "../gd/Bang";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -436,73 +437,60 @@ function EditUserDialog({
   const canSubmit =
     !busy && !(duyet === "Da duyet" && !vaiTro) && (!needConfirm || confirmText.trim().toLowerCase() === "xac nhan");
 
+  // v1.095: hop thoai tu che -> tam truot (giao dien Apple)
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-lg bg-surface p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <h3 className="mb-1 text-sm font-semibold text-ink">
-          {pending ? t("users.dialog.approveTitle") : t("users.dialog.editTitle")}
-        </h3>
-        <p className="mb-4 text-xs text-ink-soft">{row.ten ?? row.email} · {row.email}</p>
-
-        <label className="mb-1 block text-xs font-medium text-ink-soft">{t("users.dialog.role")}</label>
-        <Select
-          className="mb-3"
-          options={VAI_TRO_OPTIONS}
-          placeholder={t("users.dialog.noRolePlaceholder")}
-          value={vaiTro}
-          onChange={(e) => setVaiTro(e.target.value)}
-        />
-
-        <label className="mb-1 block text-xs font-medium text-ink-soft">{t("users.dialog.approvalStatus")}</label>
-        <Select
-          className="mb-3"
-          options={[
-            { value: "Cho duyet", label: t("users.duyet.choDuyet") },
-            { value: "Da duyet", label: t("users.duyet.daDuyet") },
-            { value: "Tu choi", label: t("users.duyet.tuChoi") },
-          ]}
-          value={duyet}
-          onChange={(e) => setDuyet(e.target.value)}
-        />
-        {duyet === "Da duyet" && !vaiTro && (
-          <p className="mb-3 text-xs text-amber-700">{t("users.dialog.needRoleFirst")}</p>
-        )}
+    <TamTruot
+      tieuDe={pending ? t("users.dialog.approveTitle") : t("users.dialog.editTitle")}
+      onClose={onClose}
+      ft={<>
+        <button type="button" className="btn" onClick={onClose}>{t("common.cancel")}</button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn pri" disabled={!canSubmit} onClick={submit}>{busy ? t("users.dialog.saving") : t("common.save")}</button>
+      </>}
+    >
+      <p className="muted" style={{ margin: "0 0 14px", fontSize: 13 }}>{row.ten ?? row.email} · {row.email}</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div>
+          <label className="fl">{t("users.dialog.role")}</label>
+          <Select options={VAI_TRO_OPTIONS} placeholder={t("users.dialog.noRolePlaceholder")} value={vaiTro} onChange={(e) => setVaiTro(e.target.value)} />
+        </div>
+        <div>
+          <label className="fl">{t("users.dialog.approvalStatus")}</label>
+          <div className="seg">
+            {[
+              { value: "Cho duyet", label: t("users.duyet.choDuyet") },
+              { value: "Da duyet", label: t("users.duyet.daDuyet") },
+              { value: "Tu choi", label: t("users.duyet.tuChoi") },
+            ].map((o) => <button key={o.value} type="button" className={duyet === o.value ? "on" : ""} onClick={() => setDuyet(o.value)}>{o.label}</button>)}
+          </div>
+          {duyet === "Da duyet" && !vaiTro && <div className="bn" style={{ marginTop: 8 }}>{t("users.dialog.needRoleFirst")}</div>}
+        </div>
 
         {KTV_LIKE.includes(vaiTro) ? (
-          <label className="mb-3 flex items-start gap-2 text-sm text-ink">
-            <input type="checkbox" className="mt-1" checked={xemTatCa} onChange={(e) => setXemTatCa(e.target.checked)} />
-            <span>
-              {t("users.dialog.seeAllCases")}
-              <span className="block text-xs text-ink-soft">{t("users.dialog.seeAllCasesDesc")}</span>
-            </span>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 14 }}>
+            <input type="checkbox" style={{ marginTop: 3 }} checked={xemTatCa} onChange={(e) => setXemTatCa(e.target.checked)} />
+            <span>{t("users.dialog.seeAllCases")}<span className="muted" style={{ display: "block", fontSize: 12.5 }}>{t("users.dialog.seeAllCasesDesc")}</span></span>
           </label>
         ) : vaiTro ? (
-          <p className="mb-3 text-xs text-ink-soft">{t("users.dialog.roleSeesAll", { role: vaiTro })}</p>
+          <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>{t("users.dialog.roleSeesAll", { role: vaiTro })}</p>
         ) : null}
 
-        <label className="mb-3 flex items-center gap-2 text-sm text-ink">
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
           <input type="checkbox" checked={biKhoa} onChange={(e) => setBiKhoa(e.target.checked)} />
           {t("users.dialog.lockAccount")}
         </label>
 
         {needConfirm && (
-          <div className="mb-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-inset ring-amber-300">
-            <p className="mb-2 font-medium">
+          <div className="bn" style={{ flexDirection: "column", alignItems: "stretch" }}>
+            <span>
               {promotingAdmin && t("users.dialog.promotingAdmin")}
               {locking && t("users.dialog.locking")}
               {t("users.dialog.confirmPre")} <code>{t("users.dialog.confirmCode")}</code> {t("users.dialog.confirmPost")}
-            </p>
+            </span>
             <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="xac nhan" />
           </div>
         )}
-
-        <div className="flex justify-end gap-2">
-          <Btn variant="secondary" onClick={onClose}>{t("common.cancel")}</Btn>
-          <Btn variant="primary" disabled={!canSubmit} onClick={submit}>
-            {busy ? t("users.dialog.saving") : t("common.save")}
-          </Btn>
-        </div>
       </div>
-    </div>
+    </TamTruot>
   );
 }

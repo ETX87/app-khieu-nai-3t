@@ -309,7 +309,7 @@ type TnLoai = "tu_mo" | "nguon_khac" | "ton_cu" | "";
 function TheoNguoiTnCard({ ten, v, tong, max, onDrill }: { ten: string; v: TheoNguoiTnSo; tong?: boolean; max: number; onDrill: (loai: TnLoai, n: number) => (() => void) | undefined }) {
   const { t } = useTranslation();
   return (
-    <div className={`rounded-xl border p-3 shadow-card ${tong ? "border-brand-200 bg-accent-soft" : "border-line bg-surface"}`}>
+    <div className={`rounded-xl p-3 shadow-card ${tong ? "border-brand-200 bg-accent-soft" : " bg-surface"}`}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-base font-bold text-ink">{ten}</span>
         <span className="shrink-0 text-sm text-ink-soft"><b className="text-lg font-extrabold text-ink"><DrillNum onClick={onDrill("", v.tong_tiep_nhan)}>{v.tong_tiep_nhan}</DrillNum></b> {t("report.caSuffix")}</span>
@@ -344,7 +344,7 @@ function SlaTyLeTable({ buckets, tongDaKetThuc, tongDangXuLy, onCell }: {
     <div className="tw keep" style={{ marginTop: 16 }}>
       <table className="tbl" style={{ minWidth: 620 }}>
         <thead>
-          <tr className="border-b border-line bg-surface-2 text-left font-semibold text-ink-soft">
+          <tr className="border-b bg-surface-2 text-left font-semibold text-ink-soft">
             <th className="whitespace-nowrap px-2.5 py-2">{t("report.sla.statusCol")}</th>
             <th className="whitespace-nowrap px-2.5 py-2 text-right">{t("report.sla.total")}</th>
             {buckets.map((b) => (
@@ -357,7 +357,7 @@ function SlaTyLeTable({ buckets, tongDaKetThuc, tongDangXuLy, onCell }: {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.label} className={`border-b border-line text-ink-body last:border-0 ${r.hi ? "bg-accent-soft/30 font-semibold" : ""}`}>
+            <tr key={r.label} className={`border-b text-ink-body last:border-0 ${r.hi ? "bg-accent-soft/30 font-semibold" : ""}`}>
               <td className="whitespace-nowrap px-2.5 py-2 font-semibold text-ink">{r.label}</td>
               <td className="whitespace-nowrap px-2.5 py-2 text-right font-bold text-ink">
                 <DrillNum onClick={r.tong > 0 ? () => onCell(r.key, null) : undefined}>{r.tong}</DrillNum>
@@ -382,7 +382,7 @@ function SlaTyLeTable({ buckets, tongDaKetThuc, tongDangXuLy, onCell }: {
 function ChotLoiMiniTable({ title, rows, onRow }: { title: string; rows: ChotLoiGroup[]; onRow?: (g: ChotLoiGroup) => (() => void) | undefined }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-xl border border-line bg-surface-2/50 p-3">
+    <div className="rounded-xl bg-surface-2/50 p-3">
       <p className="mb-2 text-sm font-bold text-ink lg:text-xs">{title}</p>
       {rows.length === 0 ? (
         <p className="text-sm text-ink-faint lg:text-xs">—</p>
@@ -436,7 +436,7 @@ type NgayDrillKind = "moi" | "tn" | "dong" | "cho" | "ton";
 function TheoNgayCard({ r, onDrill }: { r: TheoNgayRow; onDrill: (k: NgayDrillKind, r: TheoNgayRow) => (() => void) | undefined }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-xl border border-line bg-surface p-3 shadow-card">
+    <div className="rounded-xl bg-surface p-3 shadow-card">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-base font-bold text-ink">{dmy(r.ngay)}</span>
         <span className="text-sm text-ink-soft">{t("report.dailyCol.remaining")}: <b className="text-brand-700"><DrillNum onClick={onDrill("ton", r)}>{r.con_ton ?? "—"}</DrillNum></b></span>
@@ -770,7 +770,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
               />
               <SlaTyLeTable buckets={sla.buckets} tongDaKetThuc={sla.tong_da_ket_thuc} tongDangXuLy={sla.tong_dang_xu_ly} onCell={onSlaCell} />
               {sla.theo_nhom_van_de.length > 0 && (
-                <div className="mt-4 border-t border-line pt-3">
+                <div className="mt-4 border-t pt-3">
                   <p className="mb-2.5 text-sm font-bold text-ink lg:text-xs">{t("report.byIssueGroupDone")}</p>
                   <div className="flex flex-col gap-2.5">
                     {sla.theo_nhom_van_de.map((n, i) => (
@@ -866,7 +866,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
           {tl?.groups.map((g) => (
             <div
               key={[...g.id_truy_van_ids, ...g.lada_ids].join("+")}
-              className={`rounded-xl border border-l-4 p-3 shadow-card ${g.tai_phat_trong_7_ngay ? "border-red-200 border-l-red-500 bg-red-50/40" : "border-line border-l-brand-300 bg-surface"}`}
+              className={`rounded-xl border-0 border-l-4 p-3 shadow-card ${g.tai_phat_trong_7_ngay ? "border-l-red-500 bg-red-50/40" : "border-l-brand-300 bg-surface"}`}
             >
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 {g.tai_phat_trong_7_ngay ? (
@@ -927,7 +927,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
           <button
             type="button"
             onClick={() => setMoLocNgay((v) => !v)}
-            className="flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-ink-body hover:bg-accent-soft hover:text-accent-ink md:hidden"
+            className="btn md:hidden"
           >
             {t("report.filters")}
             {soLocNgay > 0 && <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs leading-none text-white">{soLocNgay}</span>}
@@ -970,7 +970,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
             </div>
 
             {tnRows.length > 1 && (
-              <div className="mb-4 rounded-xl border border-line p-3">
+              <div className="mb-4 rounded-xl p-3">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-bold text-ink lg:text-xs">{t("report.dailyTrend")}</p>
                   <Legend items={[
@@ -1094,7 +1094,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
           <>
             <div className="mb-4 grid grid-cols-2 gap-2.5 xl:grid-cols-4 xl:gap-3">
               {TOC_DO_MOC_COLS.map((c, i) => (
-                <div key={c.key} className="relative overflow-hidden rounded-xl border border-line bg-surface p-3 shadow-card" title={c.hint}>
+                <div key={c.key} className="relative overflow-hidden rounded-xl bg-surface p-3 shadow-card" title={c.hint}>
                   <span className="absolute inset-x-0 top-0 h-1" style={{ background: SERIES[i] }} />
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-body">
                     <i className="h-2.5 w-2.5 rounded-full" style={{ background: SERIES[i] }} />
@@ -1132,7 +1132,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
             <div className={`${moBangTocDo ? "block" : "hidden"} tw keep md:block`}>
               <table className="tbl" style={{ minWidth: 720 }}>
                 <thead>
-                  <tr className="border-b border-line bg-surface-2 text-left font-semibold text-ink-soft">
+                  <tr className="border-b bg-surface-2 text-left font-semibold text-ink-soft">
                     <th className="sticky left-0 whitespace-nowrap bg-surface-2 px-2 py-2">{t("report.periodCol")}</th>
                     {TOC_DO_MOC_COLS.map((c, i) => (
                       <th key={c.key} className="whitespace-nowrap px-2 py-2" title={c.hint}>
@@ -1142,7 +1142,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b border-line bg-accent-soft">
+                  <tr className="border-b bg-accent-soft">
                     <td className="sticky left-0 whitespace-nowrap bg-accent-soft px-2 py-2 font-bold text-ink">{t("report.wholeRange")}</td>
                     <TocDoCells v={td.tong} bold onCell={(m) => drillTocDo(m, [td.tu_ngay, td.den_ngay], t("report.wholeRange"))} />
                   </tr>
@@ -1154,7 +1154,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
                     const coNhom = r.nhom.length > 0;
                     return (
                       <Fragment key={r.ky}>
-                        <tr className="border-b border-line text-ink-body hover:bg-accent-soft/50">
+                        <tr className="border-b text-ink-body hover:bg-accent-soft/50">
                           <td className="sticky left-0 whitespace-nowrap bg-surface px-2 py-2 font-semibold text-ink">
                             {coNhom ? (
                               <button type="button" onClick={() => toggleNhom(r.ky)} className="flex items-center gap-1 hover:text-accent">
@@ -1169,7 +1169,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
                           <TocDoCells v={r} onCell={(m) => drillTocDo(m, kyRange(r.ky), kyLabel(td.ky, r.ky, t))} />
                         </tr>
                         {mo && r.nhom.map((g) => (
-                          <tr key={`${r.ky}-${g.key}`} className="border-b border-line bg-surface-2/60 text-ink-body">
+                          <tr key={`${r.ky}-${g.key}`} className="border-b bg-surface-2/60 text-ink-body">
                             <td className="sticky left-0 whitespace-nowrap bg-surface-2 py-2 pl-7 pr-2 text-ink-soft">
                               {td.phan_loai === "nguon" ? nguonLabel(g.key) : g.nhan}
                             </td>

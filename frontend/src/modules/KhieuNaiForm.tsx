@@ -1,3 +1,4 @@
+import { useHoiXacNhan } from "../components/HoiXacNhan";
 import {
   forwardRef, useEffect, useImperativeHandle, useRef, useState,
   type ChangeEvent, type FormEvent, type KeyboardEvent,
@@ -501,8 +502,9 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
     }
   };
 
-  const cancel = () => {
-    if (dirty && !window.confirm(t("form.confirmDiscard"))) return;
+  const [hoi, hopHoi] = useHoiXacNhan();
+  const cancel = async () => {
+    if (dirty && !(await hoi(t("form.confirmDiscard"), { nguyHiem: true }))) return;
     onCancel();
   };
 
@@ -546,10 +548,10 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
 
   // Nen trang (item: giu mac dinh trang cho khoi nhap lieu, khong to mau nen khoi). Mobile: the bo
   // goc 12px + bong nhe theo DESIGN_SYSTEM.md; desktop (lg:) giu khung gon nhu cu.
-  const fsCls = "rounded-xl border border-line bg-surface p-4 shadow-card lg:rounded-lg lg:p-3 lg:shadow-none";
+  const fsCls = "nhom-the";
   const subCls = "text-xs font-semibold uppercase tracking-wide text-ink-faint lg:text-[11px]";
   const searchBtnCls =
-    "flex min-w-[48px] shrink-0 items-center justify-center rounded-lg border border-brand-200 bg-accent-soft px-3 text-accent-ink hover:bg-brand-100 " +
+    "flex min-w-[48px] shrink-0 items-center justify-center rounded-lg bg-accent-soft px-3 text-accent-ink hover:bg-brand-100 " +
     "disabled:cursor-not-allowed disabled:opacity-50 lg:min-w-0 lg:border-line lg:bg-white lg:px-1 lg:text-ink-soft lg:hover:bg-surface-2";
   const rowCls = "flex flex-wrap items-start gap-x-3 gap-y-2.5";
   // Mobile: moi o rong het hang (o hep cat chu, vd "Ba Ria - Vung Tau"); desktop (lg:) kho gon nhu cu.
@@ -559,6 +561,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
 
   return (
     <form ref={formElRef} onSubmit={submit} onKeyDown={onFormKeyDown} className="flex h-full min-h-0 flex-col">
+      {hopHoi}
       {restored && (
         <div className="mb-2 flex shrink-0 items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 ring-1 ring-inset ring-amber-300">
           <span>{t("form.restoredBanner")}</span>
@@ -576,7 +579,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
             hang thap hon noi dung -> noi dung tran de len nua kia (loi 1.052). */}
         <div className="flex min-w-0 flex-col gap-3 pb-1 lg:min-h-0 lg:overflow-y-auto lg:pr-3">
           {/* Tra cứu ID — ô gọn, nút kính lúp */}
-          <fieldset className="rounded-xl border border-brand-200 bg-surface p-4 shadow-card lg:rounded-lg lg:border-accent/40 lg:p-2.5 lg:shadow-none">
+          <fieldset className="nhom-the chinh">
             <SectionHead n={1} title={t("form.section.lookup")} />
             <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-nowrap lg:items-end lg:gap-x-2 lg:gap-y-0 lg:overflow-x-auto lg:pb-0.5">
               <div className="w-full lg:w-[124px] lg:shrink-0">
@@ -733,7 +736,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
                   </div>
                 </div>
 
-                <div className="border-t border-line pt-3">
+                <div className="border-t pt-3">
                   <p className={`mb-1.5 ${subCls}`}>{t("form.field.newAddress")}</p>
                   <div className={rowCls}>
                     <Field label={t("form.field.tinhThanhPho")} hint={t("form.field.typeToSearchHint")} className={W_SM}>
@@ -871,7 +874,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-sm font-semibold text-ink-body lg:text-xs lg:font-normal lg:text-ink-soft">{t("form.photosCount", { n: pendingAnh.length, max: DINH_KEM_MAX_ANH })}</span>
                   {pendingAnh.length < DINH_KEM_MAX_ANH && (
-                    <label className="hidden cursor-pointer rounded-lg border border-line bg-white px-2 py-0.5 text-xs font-semibold shadow-card hover:bg-surface-2 lg:inline-block">
+                    <label className="btn sm hidden lg:inline-flex">
                       {t("form.addPhoto")}
                       <input type="file" accept="image/*" multiple className="hidden" onChange={handleAnhChange} />
                     </label>
@@ -880,7 +883,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
                 {pendingAnh.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {pendingAnh.map((p, idx) => (
-                      <div key={p.previewUrl} className="group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface-2">
+                      <div key={p.previewUrl} className="group relative aspect-square overflow-hidden rounded-lg bg-surface-2">
                         <img src={p.previewUrl} alt={p.file.name} className="h-full w-full object-cover" />
                         {/* Mobile khong co hover -> nut xoa luon hien, du lon de cham. */}
                         <button
@@ -901,7 +904,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-sm font-semibold text-ink-body lg:text-xs lg:font-normal lg:text-ink-soft">{t("form.videosCount", { n: pendingVideo.length, max: DINH_KEM_MAX_VIDEO })}</span>
                   {pendingVideo.length < DINH_KEM_MAX_VIDEO && (
-                    <label className="hidden cursor-pointer rounded-lg border border-line bg-white px-2 py-0.5 text-xs font-semibold shadow-card hover:bg-surface-2 lg:inline-block">
+                    <label className="btn sm hidden lg:inline-flex">
                       {t("form.addVideo")}
                       <input type="file" accept="video/*" multiple className="hidden" onChange={handleVideoChange} />
                     </label>
@@ -910,7 +913,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
                 {pendingVideo.length > 0 && (
                   <div className="space-y-1.5">
                     {pendingVideo.map((file, idx) => (
-                      <div key={`${file.name}-${idx}`} className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 lg:px-2 lg:py-1.5">
+                      <div key={`${file.name}-${idx}`} className="flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 lg:px-2 lg:py-1.5">
                         <span className="shrink-0 text-accent lg:hidden"><VideoIcon /></span>
                         <span className="flex-1 truncate text-sm lg:text-[13px]">{file.name}</span>
                         <button
@@ -933,7 +936,7 @@ export const KhieuNaiForm = forwardRef<KhieuNaiFormHandle, {
 
       {/* Mobile: thanh nut co dinh day man hinh (nut Huy/Tao tren thanh tieu de qua nho va xa tay).
           Bam Tao khi con thieu -> cuon toi o thieu dau tien (xem submit). Desktop dung nut o tieu de. */}
-      <div className="-mx-3 -mb-3 mt-3 flex shrink-0 flex-col gap-2 border-t border-line bg-surface px-3 pb-3 pt-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] lg:hidden">
+      <div className="-mx-3 -mb-3 mt-3 flex shrink-0 flex-col gap-2 border-t bg-surface px-3 pb-3 pt-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] lg:hidden">
         {missing.length > 0 ? (
           <p className="text-sm text-amber-700">{t("form.missingPrefix")} <b>{missing.map((m) => m.label).join(", ")}</b></p>
         ) : pendingOpts.length > 0 ? (
@@ -989,7 +992,7 @@ function MediaPicker({
     </>
   );
   const cls = "flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-2 py-3 text-center";
-  if (full) return <div className={`${cls} border-line bg-surface-2 text-ink-faint`}>{body}</div>;
+  if (full) return <div className={`${cls} bg-surface-2 text-ink-faint`}>{body}</div>;
   return (
     <label className={`${cls} cursor-pointer border-brand-300 bg-accent-soft text-accent-ink transition-colors active:bg-brand-100`}>
       {body}
@@ -1009,7 +1012,7 @@ function LookupResult({
   const crmWarningMessages = getCrmWarningMessages(t);
   if (!res.found) {
     return (
-      <div className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-soft lg:text-xs">
+      <div className="mt-3 rounded-lg bg-surface px-3 py-2 text-sm text-ink-soft lg:text-xs">
         {res.source === "lada"
           ? t("form.lookup.notFoundLada")
           : res.source === "truy_van"
@@ -1033,7 +1036,7 @@ function LookupResult({
       summary: g.noi_dung ? `${g.ly_do_cham}: ${g.noi_dung}` : g.ly_do_cham,
     }));
     return (
-      <div className="mt-3 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900 lg:text-xs">
+      <div className="bn blue mt-3">
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="font-semibold">{t("form.lookup.foundCrm")}</span>
           {hasFill && (
@@ -1088,7 +1091,7 @@ function LookupResult({
   const p = res.preview;
   const idLabel = res.source === "truy_van" ? t("form.lookup.idTruyXuatLabel") : t("form.lookup.idLadaLabel");
   return (
-    <div className="mt-3 rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-sm text-violet-900 lg:text-xs">
+    <div className="bn tim mt-3">
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="font-semibold">
           {p ? t("form.lookup.foundOrder") : t("form.lookup.oldCasesSameId", { n: rows.length, idLabel })}

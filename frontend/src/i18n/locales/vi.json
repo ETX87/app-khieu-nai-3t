@@ -1324,6 +1324,11 @@
       "viecMoTa": "{{t}} · cũ nhất {{id}}",
       "moCaDau": "Mở ca đầu tiên",
       "moViec": "Mở việc của tôi"
+    },
+    "xacNhan": {
+      "tieuDe": "Xác nhận",
+      "khong": "Không",
+      "dongY": "Đồng ý"
     }
   }
 }

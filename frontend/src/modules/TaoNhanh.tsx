@@ -1,3 +1,4 @@
+import { useHoiXacNhan } from "../components/HoiXacNhan";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ export function ChonCachTaoModal({
           <span className="text-base font-bold text-accent-ink">⚡ {t("taoNhanh.chonNhanh")}</span>
           <span className="text-sm text-ink-soft">{t("taoNhanh.chonNhanhMoTa")}</span>
         </button>
-        <button type="button" onClick={onDayDu} className={`${btn} border-line bg-white`}>
+        <button type="button" onClick={onDayDu} className={`${btn} bg-white`}>
           <span className="text-base font-bold text-ink">📋 {t("taoNhanh.chonDayDu")}</span>
           <span className="text-sm text-ink-soft">{t("taoNhanh.chonDayDuMoTa")}</span>
         </button>
@@ -175,14 +176,17 @@ export function TaoNhanhModal({
   });
 
   const thieu = !chuanHoaMaPhieu(maPhieu) || !moTa.trim();
-  const dong = () => {
-    if ((maPhieu || moTa || anh.length || video.length) && !tao.isPending && !window.confirm(t("form.confirmDiscard"))) return;
+  const [hoi, hopHoi] = useHoiXacNhan();
+  const dong = async () => {
+    if ((maPhieu || moTa || anh.length || video.length) && !tao.isPending && !(await hoi(t("form.confirmDiscard"), { nguyHiem: true }))) return;
     onClose();
   };
   const fileBtn =
-    "inline-flex cursor-pointer items-center rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold shadow-card hover:bg-surface-2 lg:px-2 lg:py-1 lg:text-xs";
+    "btn sm";
 
   return (
+    <>
+    {hopHoi}
     <Modal
       open={open}
       onClose={() => !tao.isPending && dong()}
@@ -216,11 +220,11 @@ export function TaoNhanhModal({
 
         {xemTruoc && (
           xemTruoc.canhBao ? (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <div className="bn">
               ⚠ {xemTruoc.canhBao} <span className="block text-xs">{t("taoNhanh.vanChoLuu")}</span>
             </div>
           ) : (
-            <div className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-900">
+            <div className="bn xanh">
               <div className="font-semibold">✓ {xemTruoc.tenKhach ?? "—"}{xemTruoc.idLada && <span className="font-normal"> · ID Lada {xemTruoc.idLada}</span>}</div>
               {xemTruoc.model && <div>{t("taoNhanh.sanPham")}: {xemTruoc.model}</div>}
               {xemTruoc.diaChi && <div>{t("taoNhanh.diaChi")}: {xemTruoc.diaChi}</div>}
@@ -245,7 +249,7 @@ export function TaoNhanhModal({
           {anh.length > 0 && (
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
               {anh.map((p, idx) => (
-                <div key={p.previewUrl} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-surface-2">
+                <div key={p.previewUrl} className="relative aspect-square overflow-hidden rounded-lg bg-surface-2">
                   <img src={p.previewUrl} alt={p.file.name} className="h-full w-full object-cover" />
                   <button
                     type="button"
@@ -272,7 +276,7 @@ export function TaoNhanhModal({
             )}
           </div>
           {video.map((file, idx) => (
-            <div key={`${file.name}-${idx}`} className="mb-1.5 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
+            <div key={`${file.name}-${idx}`} className="mb-1.5 flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2">
               <span className="flex-1 truncate text-sm">{file.name}</span>
               <button type="button" onClick={() => setVideo((prev) => prev.filter((_, i) => i !== idx))} className="text-sm font-semibold text-red-600">
                 {t("form.remove")}
@@ -285,5 +289,6 @@ export function TaoNhanhModal({
         <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">{t("taoNhanh.tuDien")}</p>
       </div>
     </Modal>
+    </>
   );
 }

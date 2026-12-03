@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 03/12/2026 — v1.095: Dọn kiểu giao diện cũ (bước 4/5)
+
+**Đã làm:**
+- Bỏ hết `window.confirm`: hook dùng chung `useHoiXacNhan()` (components/HoiXacNhan.tsx) mở tấm trượt Xác nhận; dùng cho: đóng form Tạo phản ánh đầy đủ / Tạo nhanh khi đang nhập dở, xoá ngày nghỉ (Cấu hình).
+- Hộp "Phiên đăng nhập đã hết hạn" và "Chỉnh sửa / Duyệt người dùng" chuyển sang tấm trượt (TamTruot); trạng thái duyệt dùng nút seg.
+- Bỏ viền 1px kiểu cũ: form tạo phản ánh (nhóm trường dạng thẻ `.nhom-the`, nút chọn tệp `.btn`), Tạo nhanh, Báo cáo (thẻ, nút), Cấu hình; khối thông báo màu → `.bn` (thêm `.bn.xanh`).
+- Màn đăng nhập + chọn công ty: thẻ bo tròn không viền, nút bo tròn `.btn` theo demo.
+
+**Kiểm thử:** tsc + build sạch; Playwright: đăng nhập, form tạo (gõ rồi Hủy → hiện tấm Xác nhận nằm trên form), sửa người dùng — 0 lỗi console (2 lỗi 401 ở màn đăng nhập là bình thường khi chưa đăng nhập).
+
 ## 03/12/2026 — v1.094: Trang chủ theo demo — "Việc của tôi" + hero + bảng Excel (bước 3/5)
 
 **Đã làm:**

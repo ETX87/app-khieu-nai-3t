@@ -61,7 +61,7 @@ function Tooltip({ x, containerW, children }: { x: number; containerW: number; c
   const left = Math.min(Math.max(x, 70), containerW - 70);
   return (
     <div
-      className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-surface/95 px-2.5 py-1.5 text-xs text-ink-body shadow-pop backdrop-blur"
+      className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-surface/95 px-2.5 py-1.5 text-xs text-ink-body shadow-pop backdrop-blur"
       style={{ left }}
     >
       {children}

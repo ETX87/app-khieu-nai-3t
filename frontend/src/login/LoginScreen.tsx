@@ -5,8 +5,8 @@ type Variant = "anonymous" | "pending" | "rejected" | "disabled";
 export function LoginScreen({ variant }: { variant: Variant }) {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-100 via-bg to-brand-50 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-8 text-center shadow-pop">
+    <div className="gd-p flex min-h-screen items-center justify-center px-4" style={{ background: "linear-gradient(140deg,#efe7ff 0%,#f5f5f7 45%,#ece6ff 100%)" }}>
+      <div className="w-full max-w-sm text-center" style={{ background: "rgba(255,255,255,.92)", borderRadius: 26, padding: 32, boxShadow: "0 20px 50px rgba(91,33,219,.14), 0 0 0 .5px rgba(0,0,0,.06)", backdropFilter: "blur(20px)" }}>
         <img src="/icon-192.png" alt="3T" className="mx-auto mb-4 h-16 w-16 rounded-2xl shadow-brand" />
         <h1 className="mb-1 text-xl font-bold text-ink">{t("auth.appTitle")}</h1>
         <p className="mb-6 text-sm text-ink-soft">{t("auth.appSubtitle")}</p>
@@ -15,14 +15,14 @@ export function LoginScreen({ variant }: { variant: Variant }) {
           <div className="flex flex-col gap-2">
             <a
               href="/api/auth/login"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-brand hover:bg-accent-dark"
+              className="btn pri touch" style={{ justifyContent: "center" }}
             >
               {t("auth.loginGoogle")}
             </a>
             {import.meta.env.DEV && (
               <a
                 href="/api/auth/dev-login"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-2"
+                className="btn touch" style={{ justifyContent: "center" }}
               >
                 {t("auth.loginDev")}
               </a>
@@ -30,7 +30,7 @@ export function LoginScreen({ variant }: { variant: Variant }) {
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-700 ring-1 ring-inset ring-amber-300">
+            <p className="bn" style={{ justifyContent: "center" }}>
               {t(`auth.${variant}`)}
             </p>
             <p className="text-xs text-ink-soft">
@@ -40,13 +40,13 @@ export function LoginScreen({ variant }: { variant: Variant }) {
             <div className="flex justify-center gap-2">
               <button
                 onClick={() => window.location.reload()}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-2"
+                className="btn"
               >
                 {t("auth.retry")}
               </button>
               <a
                 href="/api/auth/login"
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-2"
+                className="btn"
               >
                 {t("auth.loginOtherAccount")}
               </a>

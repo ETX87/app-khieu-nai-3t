@@ -1,3 +1,4 @@
+import { useHoiXacNhan } from "../components/HoiXacNhan";
 import { BangDemo } from "../gd/Bang";
 import { Fragment } from "react";
 import { useThanhTren } from "../gd/ThanhTren";
@@ -78,7 +79,7 @@ function GoogleDriveCard() {
       <p className="mb-2 text-xs text-ink-soft">{t("settings.gdriveDesc")}</p>
       {statusQuery.isLoading && <p className="text-sm text-ink-soft">{t("common.loading")}</p>}
       {s?.connected ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm">
+        <div className="bn xanh justify-between">
           <div>
             <p className="font-medium text-green-800">{t("settings.gdriveConnected", { email: s.google_email })}</p>
             <p className="text-xs text-ink-soft">
@@ -91,7 +92,7 @@ function GoogleDriveCard() {
         </div>
       ) : (
         !statusQuery.isLoading && (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+          <div className="bn justify-between">
             <p className="text-amber-800">{t("settings.gdriveNotConnected")}</p>
             <Btn size="sm" onClick={() => { window.location.href = "/api/settings/google-drive/authorize"; }}>
               {t("settings.gdriveConnect")}
@@ -139,6 +140,7 @@ interface NgayNghiRow { ngay: string; ten: string; created_by: string | null }
 
 function NgayNghiCard() {
   const { t } = useTranslation();
+  const [hoi, hopHoi] = useHoiXacNhan();
   const { showToast } = useToast();
   const qc = useQueryClient();
   const namNay = new Date().getFullYear();
@@ -179,7 +181,7 @@ function NgayNghiCard() {
   };
 
   return (
-    <Card
+    <>{hopHoi}<Card
       title={t("settings.ngayNghi.title")}
       actions={
         <Select
@@ -209,7 +211,7 @@ function NgayNghiCard() {
         listQuery.data.length === 0 ? (
           <p className="py-3 text-center text-sm text-ink-soft">{t("settings.ngayNghi.empty", { nam })}</p>
         ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line">
+          <ul className="divide-y divide-line rounded-lg">
             {listQuery.data.map((r) => (
               <li key={r.ngay} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="w-28 shrink-0 font-semibold tabular-nums text-ink">{r.ngay.split("-").reverse().join("/")}</span>
@@ -218,7 +220,7 @@ function NgayNghiCard() {
                   size="sm"
                   variant="ghost"
                   disabled={delMutation.isPending}
-                  onClick={() => { if (window.confirm(t("settings.ngayNghi.confirmDelete", { ngay: r.ngay, ten: r.ten }))) delMutation.mutate(r.ngay); }}
+                  onClick={async () => { if (await hoi(t("settings.ngayNghi.confirmDelete", { ngay: r.ngay, ten: r.ten }), { nguyHiem: true, nutOk: t("settings.ngayNghi.xoa") })) delMutation.mutate(r.ngay); }}
                 >
                   {t("settings.ngayNghi.xoa")}
                 </Btn>
@@ -227,7 +229,7 @@ function NgayNghiCard() {
           </ul>
         )
       )}
-    </Card>
+    </Card></>
   );
 }
 
@@ -296,8 +298,8 @@ function OptionsPanel({ nhom }: { nhom: SettingsNhom }) {
   const chip = (v: "1" | "0" | "all", label: string) => (
     <button
       onClick={() => setStatusFilter(v)}
-      className={`rounded-full border px-3 py-1 text-xs font-medium ${
-        statusFilter === v ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft hover:text-ink"
+      className={`rounded-full px-3 py-1 text-xs font-medium ${
+        statusFilter === v ? "border-accent bg-accent-soft text-accent" : " text-ink-soft hover:text-ink"
       }`}
     >
       {label}

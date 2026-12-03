@@ -34,7 +34,7 @@ export function ChonCongTyModal() {
               type="button"
               disabled={busy !== null}
               onClick={() => void choose(o.value)}
-              className="rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm font-semibold text-ink-body hover:border-accent hover:bg-accent-soft hover:text-accent-ink disabled:opacity-60"
+              className="btn touch"
             >
               {busy === o.value ? "…" : o.label}
             </button>
