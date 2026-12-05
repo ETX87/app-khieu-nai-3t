@@ -16,6 +16,8 @@ kết quả khiếu nại mới nhất".
 **Kiểm thử:** wrangler dev trên máy với khoá thử: thiếu / sai khoá → 401, thiếu tham số → 400, theo tháng trả đúng cột (không có tên / SĐT khách);
 DVBH local kéo về 16 khiếu nại. Typecheck. Chưa thử bắn thật trên máy (binding DVBH_SERVICE trỏ bản thật) — kiểm sau deploy.
 
+**Đã lên bản thật** 05/12/2026 · v1.099 · commit `b2afedd`; `npm run deploy` (Version ID 30fb8cd5); khoá `DVBH_DOC_API_KEY` qua `dat-khoa` (kho etx87-khoa trước, Cloudflare sau). Kiểm thật: thiếu khoá → 401; khoá thật → 333 khiếu nại T12 (233 có ID CRM).
+
 ## 05/12/2026 — v1.098: Bộ lọc chọn nhiều, công cụ lọc lên thanh trên, "Cần chú ý" thành tab
 
 **Yêu cầu:** "kiểm tra lại skill giao diện: 1. các dạng filter sang dạng bộ lọc. 2. Các bộ lọc đẩy hết lên topbaner. 3. menu phụ chỉ cần các menu hay dùng, còn lại chuyển sang tab trên topbaner cho phù hợp".
