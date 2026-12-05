@@ -1296,6 +1296,8 @@
       }
     },
     "menu": {
+      "hienMucKhong": "+{{n}} mục không có ca",
+      "anMucKhong": "Ẩn mục không có ca",
       "dangTon": "Đang tồn",
       "daDong": "Đã đóng",
       "tatCa": "Tất cả phản ánh",

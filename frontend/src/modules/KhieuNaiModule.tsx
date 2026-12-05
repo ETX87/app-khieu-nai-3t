@@ -24,7 +24,7 @@ import { MOC_TON, MocTonBadge, MocTonChips, mocTonCua } from "../lib/mocTon";
 import { LoiIconLegend, LoiIcons } from "../lib/loiIcons";
 import { useThanhTren, TamTruot } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
-import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
+import { useMenuPhu, MucMenu, NhomMenu, NhomGon, MucThem } from "../layout/AppShell";
 
 function getStatusOptions(t: (k: string) => string) {
   return [
@@ -299,6 +299,7 @@ export function KhieuNaiModule({
   // Mac dinh thu gon bo loc (item): chi hien so luong dang loc + nut xoa loc, bam "Bo loc" moi mo
   // rong xem/sua tung dieu kien - danh sach filter da qua nhieu (9 dieu kien) chiem nhieu cho.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [hienMucKhong, setHienMucKhong] = useState(false); // v1.097 menu: hien ca cac muc CAN CHU Y dang = 0
   const [createOpen, setCreateOpen] = useState(false);
   // "Tao phan anh" -> chon tao nhanh (ma P) / tao day du (2026-12-03).
   const [chonCachTao, setChonCachTao] = useState(false);
@@ -562,34 +563,53 @@ export function KhieuNaiModule({
   const muc = (key: string, label: string, v: View, n: number | null, mau: "do" | "cam" | "tim" | "" = "") => (
     <MucMenu key={key} label={label} n={n} mau={mau} on={dangXem(v)} onClick={() => xem(v)} />
   );
+  // v1.097 menu phu gon lai (qua dai ~25 dong): bo nut "+ Tao" (da co o thanh viec day); CAN CHU Y chi hien muc co ca
+  // (> 0) + muc dang chon + "Ca cua toi", cac muc = 0 gom vao dong "+N muc khong co ca"; DA DONG / NGUON / LOAI KH = nhom gap,
+  // mac dinh thu gon, tu mo khi dang chon 1 muc trong nhom.
+  type MucCY = { key: string; label: string; v: View; n: number | null; mau: "do" | "cam" | "tim" | "" };
+  const mucChuY: MucCY[] = [
+    { key: "qh", label: t("home.stat.overdueExplain"), v: { quaHanGiaiTrinh: true }, n: nStat(stats?.qua_han_giai_trinh), mau: "do" },
+    { key: "tn", label: t("home.stat.pendingTnCskh"), v: { choTnCskh: true }, n: nStat(stats?.cho_tn_cskh), mau: "tim" },
+    { key: "crm", label: t("home.stat.pendingSyncCrm"), v: { chuaDongBo: "cho" }, n: nStat(stats?.ton_cho_dong_bo), mau: "cam" },
+    { key: "sai", label: t("home.stat.crmIdWrong"), v: { chuaDongBo: "sai" }, n: nStat(stats?.ton_crm_sai), mau: "do" },
+    { key: "map", label: t("gd.menu.maP"), v: { goc: "map" }, n: nStat(stats?.ton_ma_p_loi), mau: "do" },
+    { key: "cdg", label: t("gd.menu.choPhanLoai"), v: { goc: "cdg" }, n: nStat(stats?.ton_cho_phan_loai), mau: "tim" },
+    { key: "co", label: t("gd.menu.camCo"), v: { goc: "co" }, n: nStat(stats?.ton_cam_co), mau: "" },
+    { key: "vip", label: t("gd.menu.vip6h"), v: { goc: "vip" }, n: nStat(stats?.ton_vip_6h), mau: "tim" },
+  ];
+  // chua co so (dang tai) -> hien du; co so -> an muc = 0 tru muc dang chon
+  const anCY = (m: MucCY) => !hienMucKhong && m.n === 0 && !dangXem(m.v);
+  const soAnCY = mucChuY.filter((m) => m.n === 0 && !dangXem(m.v)).length;
+  // "Tat ca phan anh" (goc nhin mac dinh) dua len dau menu de nhom DA DONG khong phai luon mo
+  const dangDong = dangXem({ trangThai: "Da ket thuc" }) || dangXem({ trangThai: "Huy" });
+  const nhanDong = dangXem({ trangThai: "Da ket thuc" }) ? t("list.statusOption.daKetThuc") : dangXem({ trangThai: "Huy" }) ? t("list.statusOption.huy") : undefined;
+  const nhanNguon = f.nguon ? NGUON_QUICK_OPTIONS.find((o) => o.value === f.nguon)?.label : undefined;
+  const nhanLoaiKh = f.loaiKh ? LOAI_KH_QUICK_OPTIONS.find((o) => o.value === f.loaiKh)?.label : undefined;
   useMenuPhu(() => (
     <>
-      {canCreate && <button className="btn pri sm new" style={{ margin: "4px 6px 8px", width: "calc(100% - 12px)" }} onClick={() => setChonCachTao(true)}>{t("home.createNew")}</button>}
+      {muc("all", t("gd.menu.tatCa"), {}, null)}
       <NhomMenu>{t("gd.menu.dangTon")}</NhomMenu>
       {muc("ctn", t("list.statusOption.choTiepNhan"), { trangThai: "Cho tiep nhan" }, nStat(stats?.cho_tiep_nhan), "do")}
       {muc("dxl", t("list.statusOption.dangXuLy"), { trangThai: "Dang xu ly" }, nStat(stats?.dang_xu_ly))}
       {muc("ccc", t("list.statusOption.choChotKetThuc"), { trangThai: "Cho chot ket thuc" }, nStat(stats?.cho_chot_ket_thuc), "cam")}
       {muc("ton", t("list.allTon"), { trangThai: TRANG_THAI_TON }, stats ? stats.cho_tiep_nhan + stats.dang_xu_ly + stats.cho_chot_ket_thuc : null)}
       <NhomMenu>{t("gd.nhomChuY")}</NhomMenu>
-      {muc("qh", t("home.stat.overdueExplain"), { quaHanGiaiTrinh: true }, nStat(stats?.qua_han_giai_trinh), "do")}
-      {muc("tn", t("home.stat.pendingTnCskh"), { choTnCskh: true }, nStat(stats?.cho_tn_cskh), "tim")}
-      {muc("crm", t("home.stat.pendingSyncCrm"), { chuaDongBo: "cho" }, nStat(stats?.ton_cho_dong_bo), "cam")}
-      {muc("sai", t("home.stat.crmIdWrong"), { chuaDongBo: "sai" }, nStat(stats?.ton_crm_sai), "do")}
-      {muc("map", t("gd.menu.maP"), { goc: "map" }, nStat(stats?.ton_ma_p_loi), "do")}
-      {muc("cdg", t("gd.menu.choPhanLoai"), { goc: "cdg" }, nStat(stats?.ton_cho_phan_loai), "tim")}
-      {muc("co", t("gd.menu.camCo"), { goc: "co" }, nStat(stats?.ton_cam_co))}
-      {muc("vip", t("gd.menu.vip6h"), { goc: "vip" }, nStat(stats?.ton_vip_6h), "tim")}
+      {mucChuY.filter((m) => !anCY(m)).map((m) => muc(m.key, m.label, m.v, m.n, m.mau))}
       {muc("toi", t("list.myCases"), { caCuaToi: true }, null)}
-      <NhomMenu>{t("gd.menu.daDong")}</NhomMenu>
-      {muc("kt", t("list.statusOption.daKetThuc"), { trangThai: "Da ket thuc" }, null)}
-      {muc("huy", t("list.statusOption.huy"), { trangThai: "Huy" }, null)}
-      {muc("all", t("gd.menu.tatCa"), {}, null)}
-      <NhomMenu>{t("gd.nhomNguon")}</NhomMenu>
-      {NGUON_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} on={f.nguon === o.value} onClick={() => set("nguon", o.value)} />)}
-      <NhomMenu>{t("gd.nhomLoaiKh")}</NhomMenu>
-      {LOAI_KH_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} title={o.title} on={f.loaiKh === o.value} onClick={() => set("loaiKh", o.value)} />)}
+      <MucThem n={soAnCY} mo={hienMucKhong} onClick={() => setHienMucKhong((v) => !v)}
+        nhanMo={t("gd.menu.hienMucKhong", { n: soAnCY })} nhanDong={t("gd.menu.anMucKhong")} />
+      <NhomGon id="da-dong" ten={t("gd.menu.daDong")} epMo={dangDong} tomTat={nhanDong}>
+        {muc("kt", t("list.statusOption.daKetThuc"), { trangThai: "Da ket thuc" }, null)}
+        {muc("huy", t("list.statusOption.huy"), { trangThai: "Huy" }, null)}
+      </NhomGon>
+      <NhomGon id="nguon" ten={t("gd.nhomNguon")} epMo={!!f.nguon} tomTat={nhanNguon}>
+        {NGUON_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} on={f.nguon === o.value} onClick={() => set("nguon", o.value)} />)}
+      </NhomGon>
+      <NhomGon id="loai-kh" ten={t("gd.nhomLoaiKh")} epMo={!!f.loaiKh} tomTat={nhanLoaiKh}>
+        {LOAI_KH_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} title={o.title} on={f.loaiKh === o.value} onClick={() => set("loaiKh", o.value)} />)}
+      </NhomGon>
     </>
-  ), [f, stats, canCreate, t]);
+  ), [f, stats, hienMucKhong, t]);
 
   // chip "dang loc" (bam × de bo tung dieu kien)
   const chips: { k: string; l: string; bo: () => void }[] = [];

@@ -46,6 +46,39 @@ export function MucMenu({ on, onClick, icon, label, n, mau, title }: {
 }
 export const NhomMenu = ({ children }: { children: ReactNode }) => <div className="grp">{children}</div>;
 
+/**
+ * v1.097 nhom menu phu GAP DUOC (menu phu Phan anh qua dai): tieu de bam de mo / thu gon (nho trong localStorage),
+ * mac dinh dong (`macDinhMo` de mo); `tomTat` hien canh tieu de khi dang dong (vd gia tri dang chon / tong so);
+ * `epMo` = dang co muc chon trong nhom -> luon mo. Dien thoai: tieu de thanh 1 vien "Ten ▸" trong hang cuon ngang.
+ */
+export function NhomGon({ id, ten, tomTat, epMo, macDinhMo, children }: {
+  id: string; ten: ReactNode; tomTat?: ReactNode; epMo?: boolean; macDinhMo?: boolean; children: ReactNode;
+}) {
+  const key = `khieunai_menu_${id}`;
+  const [mo, setMo] = useState<boolean>(() => {
+    const v = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+    return v == null ? !!macDinhMo : v === "1";
+  });
+  const dangMo = mo || !!epMo;
+  const doi = () => { const v = !dangMo; setMo(v); try { localStorage.setItem(key, v ? "1" : "0"); } catch { /* bo qua */ } };
+  return (
+    <>
+      <button type="button" className={`grpg${dangMo ? " mo" : ""}`} onClick={doi} aria-expanded={dangMo} disabled={!!epMo}>
+        <span className="l">{ten}</span>
+        {!dangMo && tomTat != null && <span className="tt">{tomTat}</span>}
+        <span className="cv" aria-hidden>›</span>
+      </button>
+      {dangMo && children}
+    </>
+  );
+}
+
+/** Dong "+N muc khong co ca" de hien / an cac muc dem = 0 trong 1 nhom. */
+export function MucThem({ n, mo, onClick, nhanMo, nhanDong }: { n: number; mo: boolean; onClick: () => void; nhanMo: string; nhanDong: string }) {
+  if (n <= 0) return null;
+  return <button type="button" className="it them" onClick={onClick}><span className="l">{mo ? nhanDong : nhanMo}</span></button>;
+}
+
 const ROLE_LABEL: Record<string, string> = {
   Admin: "Admin", Viewer: "Viewer", CSKH: "CSKH", "NV Sale": "NV Sale", "Tổng đài viên": "Tổng đài viên", "TN CSKH": "TN CSKH", QL: "Quản lý",
 };

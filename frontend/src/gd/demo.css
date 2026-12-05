@@ -55,7 +55,16 @@ html:has(.gd) body{font:14px/1.47 var(--font);letter-spacing:-.005em;color:var(-
 .gd .side .it.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--brand)}
 .gd .side .it.on .n:not(.cam):not(.do):not(.tim):not(.red){background:#fff;color:var(--tim-2);border-radius:99px;padding:0 8px;font-weight:650;box-shadow:0 0 0 1px var(--brand-ring)}
 .gd .side .new{margin:14px 6px 0;width:calc(100% - 12px)}
-.gd .main{display:flex;flex-direction:column;min-width:0;height:100vh;height:100dvh}
+/* v1.097 nhom gap duoc + dong "+N muc khong co ca" */
+.gd .side .grpg{width:100%;display:flex;align-items:center;gap:6px;border:0;background:none;font-size:10.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--ink4);padding:14px 10px 5px 12px;border-radius:8px;text-align:left}
+.gd .side .grpg:not(:disabled){cursor:pointer}
+.gd .side .grpg:not(:disabled):hover{color:var(--ink7)}
+.gd .side .grpg .l{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gd .side .grpg .tt{text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:500;color:var(--ink5);max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gd .side .grpg .cv{font-size:15px;line-height:1;transition:transform .18s;transform:rotate(0)}
+.gd .side .grpg.mo .cv{transform:rotate(90deg)}
+.gd .side .grpg:disabled .cv{opacity:.35}
+.gd .side .it.them{color:var(--ink5);font-size:12.5px}.gd .main{display:flex;flex-direction:column;min-width:0;height:100vh;height:100dvh}
 .gd .top{display:flex;align-items:center;gap:14px;padding:12px 22px 0;background:rgba(251,251,253,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.07);position:relative;z-index:5;min-height:57px}
 .gd .top>*{margin-bottom:10px}
 .gd .ttl{font-size:17px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
@@ -348,6 +357,8 @@ html:has(.gd) body{font:14px/1.47 var(--font);letter-spacing:-.005em;color:var(-
   .gd .ib .bd{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:99px;background:var(--coral-500);font-size:9.5px;font-weight:700;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--tim-2);color:#fff}
   .gd .side{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 12px;border-right:0;background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
   .gd .side .grp,.gd .shd,.gd .side .new{display:none}
+  .gd .side .grpg{flex:none;width:auto;padding:6px 12px;border-radius:99px;background:rgba(118,118,128,.12);font-size:14px;font-weight:600;text-transform:none;color:var(--ink7);letter-spacing:0}
+  .gd .side .grpg .tt{max-width:90px}
   .gd .side .it{flex:none;width:auto;gap:8px;padding:6px 14px;background:#fff;border-radius:99px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:14px}
   .gd .side .it svg{display:none}
   .gd .side .it.on{background:var(--brand);color:#fff}

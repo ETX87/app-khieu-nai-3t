@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 05/12/2026 — v1.097: Gọn menu phụ Phản ánh
+
+**Yêu cầu:** "menu phụ phản ánh đang quá dài, kiểm tra skill apple giao diện, xử lý lại giao diện cho hợp lý".
+
+**Đã làm:**
+- Bỏ nút "+ Tạo phản ánh mới" khỏi menu phụ (đã có ở thanh việc đáy — nút tác động để ở đáy theo skill).
+- "Tất cả phản ánh" (góc nhìn mặc định) lên đầu menu.
+- CẦN CHÚ Ý: chỉ hiện mục có ca (> 0) + mục đang chọn + "Ca của tôi"; các mục = 0 gom vào dòng "+N mục không có ca" (bấm để hiện / ẩn).
+- ĐÃ ĐÓNG, NGUỒN, LOẠI KHÁCH thành nhóm gấp (component dùng chung `NhomGon` trong AppShell): mặc định thu gọn, nhớ trạng thái mở theo máy, tự mở khi đang chọn 1 mục trong nhóm, khi thu gọn hiện tóm tắt giá trị đang chọn. Điện thoại: tiêu đề nhóm thành viên "Tên ›" trong hàng cuộn ngang.
+
+**Kiểm thử:** tsc sạch; trình duyệt 1280px: menu từ ~25 dòng còn ~12, bấm "+7 mục không có ca" / "Đã đóng" mở đúng; 375px: hàng viên cuộn ngang có viên nhóm, không tràn ngang.
+
 ## 03/12/2026 — v1.096: So ảnh với demo + bù các chỗ còn lệch (bước 5/5)
 
 **So ảnh:** chụp demo ↔ app 5 màn (Trang chủ, Phản ánh, Chi tiết, Báo cáo, Người dùng) ở 1440 / 1280 / 390 — không tràn ngang, không lỗi JS. Bố cục 3 cột, thanh trên, thanh việc, bảng, tấm trượt khớp demo. Các chỗ lệch tìm ra và đã sửa:

@@ -1296,6 +1296,8 @@
       }
     },
     "menu": {
+      "hienMucKhong": "+{{n}} empty items",
+      "anMucKhong": "Hide empty items",
       "dangTon": "Đang tồn",
       "daDong": "Đã đóng",
       "tatCa": "Tất cả phản ánh",
