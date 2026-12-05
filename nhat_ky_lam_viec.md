@@ -3,6 +3,19 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 05/12/2026 — v1.099: Gửi khiếu nại sang DVBH + API chỉ đọc cho DVBH
+
+**Yêu cầu (từ phiên DVBH):** "App khiếu nại tự động bắn API nếu ghi nhận 1 khiếu nại liên quan đến 1 ID CRM … Khi mở UI chi tiết ca bị khiếu nại thì sẽ
+đồng bộ để xin kết quả hiện tại và thời gian tồn." · "khiếu nại có ID CRM liên kết thành công đóng thì phản hồi kết quả về app dvbh, để app dvbh luôn có
+kết quả khiếu nại mới nhất".
+
+**Đã làm:**
+- Middleware `routes/khieuNai.ts`: sau mọi thao tác ghi thành công → bắn khiếu nại vừa đổi sang DVBH (`lib/dvbhKhieuNai.ts`), chạy nền.
+- `routes/ngoai.ts`: `GET /api/ngoai/khieu-nai?id_crm=|thang=` cho DVBH, khoá riêng `DVBH_DOC_API_KEY` (tạo qua `dat-khoa`).
+
+**Kiểm thử:** wrangler dev trên máy với khoá thử: thiếu / sai khoá → 401, thiếu tham số → 400, theo tháng trả đúng cột (không có tên / SĐT khách);
+DVBH local kéo về 16 khiếu nại. Typecheck. Chưa thử bắn thật trên máy (binding DVBH_SERVICE trỏ bản thật) — kiểm sau deploy.
+
 ## 05/12/2026 — v1.098: Bộ lọc chọn nhiều, công cụ lọc lên thanh trên, "Cần chú ý" thành tab
 
 **Yêu cầu:** "kiểm tra lại skill giao diện: 1. các dạng filter sang dạng bộ lọc. 2. Các bộ lọc đẩy hết lên topbaner. 3. menu phụ chỉ cần các menu hay dùng, còn lại chuyển sang tab trên topbaner cho phù hợp".

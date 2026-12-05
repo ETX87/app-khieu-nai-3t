@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Env } from "./types";
 import authRoutes from "./routes/auth";
 import khieuNaiRoutes from "./routes/khieuNai";
+import ngoaiRoutes from "./routes/ngoai";
 import settingsRoutes from "./routes/settings";
 import usersRoutes from "./routes/users";
 import thongBaoRoutes from "./routes/thongBao";
@@ -20,6 +21,8 @@ const app = new Hono<{ Bindings: Env }>();
 // Cua so thong tin eOffice (2026-11-24, lib/cuaSoThongTin.ts): khong can dang nhap - hien ca o man dang nhap.
 app.get("/api/cua-so", async (c) => c.json(await layCuaSoThongTin(c.env.CUA_SO_KHOA)));
 
+// 2026-12-05: API chi doc cho app DVBH (khoa rieng DVBH_DOC_API_KEY, khong can dang nhap) - routes/ngoai.ts.
+app.route("/api/ngoai", ngoaiRoutes);
 app.route("/api/auth", authRoutes);
 app.route("/api/khieu-nai", khieuNaiRoutes);
 app.route("/api/settings", settingsRoutes);

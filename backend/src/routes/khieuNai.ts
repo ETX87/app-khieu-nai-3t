@@ -12,9 +12,34 @@ import { traCuuLadaPhatSinh } from "../lib/dongBoTuDong";
 import { MA_PHIEU_RE, traIdTheoMaPhieu } from "../lib/maPhieuClient";
 import { chuanHoaTinh, timTinhChuan } from "../lib/tinhChuan";
 import { notifyRoles } from "../lib/notify";
+import { dayKhieuNaiSangDvbh } from "../lib/dvbhKhieuNai";
 
 const app = new Hono<{ Bindings: Env }>();
 app.use("*", verifySessionMiddleware, loadUser);
+
+// 2026-12-05: sau MOI thao tac ghi thanh cong (tao, sua, tiep nhan, dong, chot, mo lai, huy, dong bo CRM, tien trinh, dinh kem...) day trang
+// thai + ket qua hien tai cua cac khieu nai vua doi sang app DVBH (lib/dvbhKhieuNai.ts) - chay nen, loi khong anh huong nguoi dung.
+// Lay ma khieu nai: doan dau duong dan (/:id/...), hoac khieuNai.id trong ket qua (tao moi), hoac ids trong than (dong ca hang loat).
+const DUONG_KHONG_PHAI_ID = new Set(["", "tao-nhanh", "dong-ca-hang-loat", "dong-bo-cac-ca-ton", "stats", "tra-cuu", "bao-cao"]);
+app.use("*", async (c, next) => {
+  await next();
+  if (c.req.method === "GET" || c.res.status >= 300) return;
+  const ids: string[] = [];
+  const doan = c.req.path.replace(/^\/api\/khieu-nai\/?/, "").split("/")[0] ?? "";
+  if (!DUONG_KHONG_PHAI_ID.has(doan)) ids.push(decodeURIComponent(doan));
+  try {
+    if (doan === "" || doan === "tao-nhanh") {
+      const kq = (await c.res.clone().json()) as { khieuNai?: { id?: string } };
+      if (kq.khieuNai?.id) ids.push(kq.khieuNai.id);
+    } else if (doan === "dong-ca-hang-loat") {
+      const than = (await c.req.json()) as { ids?: unknown };
+      if (Array.isArray(than.ids)) for (const x of than.ids) if (typeof x === "string") ids.push(x);
+    }
+  } catch {
+    /* khong doc duoc ket qua / than -> bo qua, DVBH con nut Kiem tra */
+  }
+  if (ids.length) c.executionCtx.waitUntil(dayKhieuNaiSangDvbh(c.env, ids));
+});
 
 const DANH_GIA_VALUES = new Set(["Khong", "Co", "Chua danh gia"]);
 

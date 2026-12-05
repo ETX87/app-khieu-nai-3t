@@ -69,6 +69,14 @@ ngày (dùng ảnh chụp tồn đọng hằng ngày). Bấm số liệu → xem
 
 ## 8. Kết nối hệ khác
 
+- **Gửi khiếu nại sang DVBH (v1.099, 05/12/2026):** sau MỌI thao tác ghi thành công trên khiếu nại (tạo, tạo nhanh, sửa, tiếp nhận, đóng, chốt, đóng hàng loạt,
+  mở lại, huỷ, đồng bộ CRM, tiến trình, đính kèm…) middleware ở `routes/khieuNai.ts` bắn trạng thái + kết quả hiện tại (`lib/dvbhKhieuNai.ts` `COT_GUI_DVBH`,
+  không gửi tên / SĐT khách) sang `POST <DVBH>/api/partner/khieu-nai` qua Service Binding `DVBH_SERVICE` + khoá `DVBH_PARTNER_API_KEY`. Chạy nền, lỗi chỉ
+  ghi log — không ảnh hưởng thao tác. DVBH dùng để tính "Tỷ lệ khiếu nại xong trong 48h" và hiện khối Khiếu nại trong chi tiết ca.
+- **API chỉ đọc cho DVBH:** `GET /api/ngoai/khieu-nai?id_crm=` | `?thang=YYYY-MM` (`routes/ngoai.ts`), header `X-API-Key` so khớp thời gian hằng số với
+  secret `DVBH_DOC_API_KEY` (tạo bằng `dat-khoa tiepnhan DVBH_DOC_API_KEY`, kho `etx87-khoa`). Theo tháng = tiếp nhận / kết thúc / huỷ trong tháng +
+  (tháng hiện tại) ca còn mở, tối đa 5.000 dòng. Không cần đăng nhập.
+
 DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · App Gọi phiếu bán hàng (`traIdEcodeal`, mã P → ID Lada, secret `TRA_ID_ECODEAL_KEY`) · ETX nhân sự · Google Drive · Web Push (chuông thông báo theo vai trò).
 
 ## 9. Tài liệu liên quan

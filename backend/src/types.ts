@@ -33,6 +33,8 @@ export interface Env {
   GOOGLE_DRIVE_REDIRECT_URI: string;
   DVBH_API_BASE: string;
   DVBH_PARTNER_API_KEY: string;
+  // 2026-12-05: khoa app DVBH dung de doc GET /api/ngoai/khieu-nai (routes/ngoai.ts). Dat bang "dat-khoa tiepnhan DVBH_DOC_API_KEY".
+  DVBH_DOC_API_KEY?: string;
   // Service Binding (RPC nội bộ qua Cloudflare, KHÔNG fetch() mạng thật) tới Worker "dvbh" - cùng 1
   // tài khoản Cloudflare nên fetch() thẳng URL bị chặn lỗi 1042 (chống SSRF Worker-gọi-Worker), xem
   // linh-kien-app/backend/src/types.ts (CASE_LOOKUP_SERVICE) - đã xác nhận đây là nguyên nhân thật
