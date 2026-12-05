@@ -24,7 +24,8 @@ import { MOC_TON, MocTonBadge, MocTonChips, mocTonCua } from "../lib/mocTon";
 import { LoiIconLegend, LoiIcons } from "../lib/loiIcons";
 import { useThanhTren, TamTruot } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
-import { useMenuPhu, MucMenu, NhomMenu, NhomGon, MucThem } from "../layout/AppShell";
+import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
+import { ChonNhieu, noiDs, tachDs } from "../components/ChonNhieu";
 
 function getStatusOptions(t: (k: string) => string) {
   return [
@@ -299,7 +300,6 @@ export function KhieuNaiModule({
   // Mac dinh thu gon bo loc (item): chi hien so luong dang loc + nut xoa loc, bam "Bo loc" moi mo
   // rong xem/sua tung dieu kien - danh sach filter da qua nhieu (9 dieu kien) chiem nhieu cho.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [hienMucKhong, setHienMucKhong] = useState(false); // v1.097 menu: hien ca cac muc CAN CHU Y dang = 0
   const [createOpen, setCreateOpen] = useState(false);
   // "Tao phan anh" -> chon tao nhanh (ma P) / tao day du (2026-12-03).
   const [chonCachTao, setChonCachTao] = useState(false);
@@ -322,8 +322,10 @@ export function KhieuNaiModule({
   // Ca luu tinh cu (63 tinh) hoac tinh moi (34 tinh sau sap nhap) -> gop 2 danh muc thanh 1 o loc.
   const tinhOpts = useSettingsOptions("tinh");
   const tinhMoiOpts = useSettingsOptions("tinh_moi");
-  const quanHuyenOpts = useSettingsOptions("quan_huyen", f.tinh);
-  const phuongXaMoiOpts = useSettingsOptions("phuong_xa_moi", f.tinh);
+  // v1.098 tinh chon nhieu: danh sach quan / xa chi tai khi chon DUNG 1 tinh
+  const tinh1 = tachDs(f.tinh).length === 1 ? f.tinh : "";
+  const quanHuyenOpts = useSettingsOptions("quan_huyen", tinh1);
+  const phuongXaMoiOpts = useSettingsOptions("phuong_xa_moi", tinh1);
   const gopTen = (...lists: ({ gia_tri: string }[] | undefined)[]) =>
     [...new Set(lists.flatMap((l) => (l ?? []).map((o) => o.gia_tri)))]
       .sort((a, b) => a.localeCompare(b, "vi"))
@@ -544,18 +546,11 @@ export function KhieuNaiModule({
   const selCls = "inp";
   const nStat = (v: number | undefined) => (stats ? v ?? 0 : null);
 
-  // ---------- thanh tren: tieu de + o tim (Enter = tim) + ≡ BO LOC ----------
-  useThanhTren({
-    tieuDe: t("list.title"),
-    phu: query.data ? t("gd.soCa", { n: total, approx: totalIsApprox ? "+" : "" }) : undefined,
-    boLoc: () => setFiltersOpen(true),
-    timEnter: (s) => { setQInput(s); set("q", s); },
-  }, [total, totalIsApprox, !!query.data, t], !detailId);
-
-  // ---------- cot 2: menu phu = loc nhanh (trang thai / can chu y / nguon / loai khach) ----------
-  // v1.092 menu cot 2 theo demo: DANG TON -> CAN CHU Y -> DA DONG; moi muc = 1 "goc nhin" (dat lai cac dieu kien goc nhin khac,
-  // giu bo loc nang cao + nguon / loai khach) -> so tren menu = so dong khi bam. Da ket thuc / Huy / Tat ca khong ghi so
-  // (thong ke chi tinh phan da dong trong thang hien tai, de khong lech voi danh sach toan bo lich su).
+  // ---------- cot 2: menu phu = cac goc nhin HAY DUNG (trang thai) ----------
+  // v1.092 moi muc = 1 "goc nhin" (dat lai cac dieu kien goc nhin khac, giu bo loc nang cao) -> so tren menu = so dong khi bam.
+  // Da ket thuc / Huy / Tat ca khong ghi so (thong ke chi tinh phan da dong trong thang hien tai).
+  // v1.098 (chu he thong 05/12: "menu phu chi can cac menu hay dung, con lai chuyen sang tab tren top banner"): menu chi giu
+  // Tat ca · Ca cua toi · DANG TON (4) · DA DONG (2); cac goc nhin CAN CHU Y -> tab tren thanh tren; Nguon / Loai khach -> ≡ Bo loc.
   const VIEW0 = { trangThai: "", chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, caCuaToi: false, goc: "" };
   type View = Partial<typeof VIEW0>;
   const xem = (v: View) => { setF((p) => ({ ...p, ...VIEW0, ...v })); setPage(1); };
@@ -563,92 +558,95 @@ export function KhieuNaiModule({
   const muc = (key: string, label: string, v: View, n: number | null, mau: "do" | "cam" | "tim" | "" = "") => (
     <MucMenu key={key} label={label} n={n} mau={mau} on={dangXem(v)} onClick={() => xem(v)} />
   );
-  // v1.097 menu phu gon lai (qua dai ~25 dong): bo nut "+ Tao" (da co o thanh viec day); CAN CHU Y chi hien muc co ca
-  // (> 0) + muc dang chon + "Ca cua toi", cac muc = 0 gom vao dong "+N muc khong co ca"; DA DONG / NGUON / LOAI KH = nhom gap,
-  // mac dinh thu gon, tu mo khi dang chon 1 muc trong nhom.
-  type MucCY = { key: string; label: string; v: View; n: number | null; mau: "do" | "cam" | "tim" | "" };
-  const mucChuY: MucCY[] = [
-    { key: "qh", label: t("home.stat.overdueExplain"), v: { quaHanGiaiTrinh: true }, n: nStat(stats?.qua_han_giai_trinh), mau: "do" },
-    { key: "tn", label: t("home.stat.pendingTnCskh"), v: { choTnCskh: true }, n: nStat(stats?.cho_tn_cskh), mau: "tim" },
-    { key: "crm", label: t("home.stat.pendingSyncCrm"), v: { chuaDongBo: "cho" }, n: nStat(stats?.ton_cho_dong_bo), mau: "cam" },
-    { key: "sai", label: t("home.stat.crmIdWrong"), v: { chuaDongBo: "sai" }, n: nStat(stats?.ton_crm_sai), mau: "do" },
-    { key: "map", label: t("gd.menu.maP"), v: { goc: "map" }, n: nStat(stats?.ton_ma_p_loi), mau: "do" },
-    { key: "cdg", label: t("gd.menu.choPhanLoai"), v: { goc: "cdg" }, n: nStat(stats?.ton_cho_phan_loai), mau: "tim" },
-    { key: "co", label: t("gd.menu.camCo"), v: { goc: "co" }, n: nStat(stats?.ton_cam_co), mau: "" },
-    { key: "vip", label: t("gd.menu.vip6h"), v: { goc: "vip" }, n: nStat(stats?.ton_vip_6h), mau: "tim" },
-  ];
-  // chua co so (dang tai) -> hien du; co so -> an muc = 0 tru muc dang chon
-  const anCY = (m: MucCY) => !hienMucKhong && m.n === 0 && !dangXem(m.v);
-  const soAnCY = mucChuY.filter((m) => m.n === 0 && !dangXem(m.v)).length;
-  // "Tat ca phan anh" (goc nhin mac dinh) dua len dau menu de nhom DA DONG khong phai luon mo
-  const dangDong = dangXem({ trangThai: "Da ket thuc" }) || dangXem({ trangThai: "Huy" });
-  const nhanDong = dangXem({ trangThai: "Da ket thuc" }) ? t("list.statusOption.daKetThuc") : dangXem({ trangThai: "Huy" }) ? t("list.statusOption.huy") : undefined;
-  const nhanNguon = f.nguon ? NGUON_QUICK_OPTIONS.find((o) => o.value === f.nguon)?.label : undefined;
-  const nhanLoaiKh = f.loaiKh ? LOAI_KH_QUICK_OPTIONS.find((o) => o.value === f.loaiKh)?.label : undefined;
   useMenuPhu(() => (
     <>
       {muc("all", t("gd.menu.tatCa"), {}, null)}
+      {muc("toi", t("list.myCases"), { caCuaToi: true }, null)}
       <NhomMenu>{t("gd.menu.dangTon")}</NhomMenu>
       {muc("ctn", t("list.statusOption.choTiepNhan"), { trangThai: "Cho tiep nhan" }, nStat(stats?.cho_tiep_nhan), "do")}
       {muc("dxl", t("list.statusOption.dangXuLy"), { trangThai: "Dang xu ly" }, nStat(stats?.dang_xu_ly))}
       {muc("ccc", t("list.statusOption.choChotKetThuc"), { trangThai: "Cho chot ket thuc" }, nStat(stats?.cho_chot_ket_thuc), "cam")}
       {muc("ton", t("list.allTon"), { trangThai: TRANG_THAI_TON }, stats ? stats.cho_tiep_nhan + stats.dang_xu_ly + stats.cho_chot_ket_thuc : null)}
-      <NhomMenu>{t("gd.nhomChuY")}</NhomMenu>
-      {mucChuY.filter((m) => !anCY(m)).map((m) => muc(m.key, m.label, m.v, m.n, m.mau))}
-      {muc("toi", t("list.myCases"), { caCuaToi: true }, null)}
-      <MucThem n={soAnCY} mo={hienMucKhong} onClick={() => setHienMucKhong((v) => !v)}
-        nhanMo={t("gd.menu.hienMucKhong", { n: soAnCY })} nhanDong={t("gd.menu.anMucKhong")} />
-      <NhomGon id="da-dong" ten={t("gd.menu.daDong")} epMo={dangDong} tomTat={nhanDong}>
-        {muc("kt", t("list.statusOption.daKetThuc"), { trangThai: "Da ket thuc" }, null)}
-        {muc("huy", t("list.statusOption.huy"), { trangThai: "Huy" }, null)}
-      </NhomGon>
-      <NhomGon id="nguon" ten={t("gd.nhomNguon")} epMo={!!f.nguon} tomTat={nhanNguon}>
-        {NGUON_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} on={f.nguon === o.value} onClick={() => set("nguon", o.value)} />)}
-      </NhomGon>
-      <NhomGon id="loai-kh" ten={t("gd.nhomLoaiKh")} epMo={!!f.loaiKh} tomTat={nhanLoaiKh}>
-        {LOAI_KH_QUICK_OPTIONS.map((o) => <MucMenu key={o.value || "all"} label={o.label} title={o.title} on={f.loaiKh === o.value} onClick={() => set("loaiKh", o.value)} />)}
-      </NhomGon>
+      <NhomMenu>{t("gd.menu.daDong")}</NhomMenu>
+      {muc("kt", t("list.statusOption.daKetThuc"), { trangThai: "Da ket thuc" }, null)}
+      {muc("huy", t("list.statusOption.huy"), { trangThai: "Huy" }, null)}
     </>
-  ), [f, stats, hienMucKhong, t]);
+  ), [f, stats, t]);
+
+  // ---------- thanh tren: tieu de + TAB "Can chu y" + o tim (Enter = tim) + ≡ BO LOC; hang 2 = cong cu bang (ten, x / y dong, ☆ Bo loc, Cot, Excel) ----------
+  // Tab dau "Danh sach" = goc nhin dang chon o menu; cac tab sau = goc nhin can chu y (ca ton), chi hien tab co ca (> 0) + tab dang chon.
+  const tabChuY: { k: string; l: string; v: View; n: number | null; red?: boolean }[] = [
+    { k: "qh", l: t("home.stat.overdueExplain"), v: { quaHanGiaiTrinh: true }, n: nStat(stats?.qua_han_giai_trinh), red: true },
+    { k: "tn", l: t("home.stat.pendingTnCskh"), v: { choTnCskh: true }, n: nStat(stats?.cho_tn_cskh) },
+    { k: "crm", l: t("home.stat.pendingSyncCrm"), v: { chuaDongBo: "cho" }, n: nStat(stats?.ton_cho_dong_bo) },
+    { k: "sai", l: t("home.stat.crmIdWrong"), v: { chuaDongBo: "sai" }, n: nStat(stats?.ton_crm_sai), red: true },
+    { k: "map", l: t("gd.menu.maP"), v: { goc: "map" }, n: nStat(stats?.ton_ma_p_loi), red: true },
+    { k: "cdg", l: t("gd.menu.choPhanLoai"), v: { goc: "cdg" }, n: nStat(stats?.ton_cho_phan_loai) },
+    { k: "co", l: t("gd.menu.camCo"), v: { goc: "co" }, n: nStat(stats?.ton_cam_co) },
+    { k: "vip", l: t("gd.menu.vip6h"), v: { goc: "vip" }, n: nStat(stats?.ton_vip_6h), red: true },
+  ];
+  const tabDang = tabChuY.find((x) => dangXem(x.v))?.k ?? "";
+  const tabHien = tabChuY.filter((x) => x.n !== 0 || x.k === tabDang);
+  useThanhTren({
+    tieuDe: t("list.title"),
+    phu: query.data ? t("gd.soCa", { n: total, approx: totalIsApprox ? "+" : "" }) : undefined,
+    tabs: [{ k: "", l: t("gd.tabDanhSach") }, ...tabHien.map((x) => ({ k: x.k, l: x.l, c: x.n, red: !!x.red && !!x.n }))],
+    tab: tabDang,
+    tabRieng: true,
+    onTab: (k) => {
+      if (!k) { setF((p) => ({ ...p, chuaDongBo: "", choTnCskh: false, quaHanGiaiTrinh: false, goc: "" })); setPage(1); return; }
+      const x = tabChuY.find((y) => y.k === k); if (x) xem(x.v);
+    },
+    boLoc: () => setFiltersOpen(true),
+    timEnter: (s) => { setQInput(s); set("q", s); },
+  }, [total, totalIsApprox, !!query.data, stats, tabDang, t], !detailId);
 
   // chip "dang loc" (bam × de bo tung dieu kien)
   const chips: { k: string; l: string; bo: () => void }[] = [];
   const nhanTT = (v: string) => TRANG_THAI_QUICK_OPTIONS.find((o) => o.value === v)?.label ?? v;
   if (f.q) chips.push({ k: "q", l: `“${f.q}”`, bo: () => { setQInput(""); set("q", ""); } });
-  if (f.trangThai) chips.push({ k: "tt", l: nhanTT(f.trangThai), bo: () => set("trangThai", "") });
-  if (f.nguon) chips.push({ k: "ng", l: NGUON_QUICK_OPTIONS.find((o) => o.value === f.nguon)?.label ?? f.nguon, bo: () => set("nguon", "") });
-  if (f.loaiKh) chips.push({ k: "lk", l: LOAI_KH_QUICK_OPTIONS.find((o) => o.value === f.loaiKh)?.label ?? f.loaiKh, bo: () => set("loaiKh", "") });
+  // v1.098 o chon nhieu: chip "A +2" (gia tri noi "|")
+  const tomTatDs = (v: string, nhan: (x: string) => string = (x) => x) => { const ds = tachDs(v); return ds.length > 1 ? `${nhan(ds[0])} +${ds.length - 1}` : nhan(ds[0] ?? v); };
+  if (f.trangThai) chips.push({ k: "tt", l: f.trangThai === TRANG_THAI_TON ? nhanTT(f.trangThai) : tomTatDs(f.trangThai, nhanTT), bo: () => set("trangThai", "") });
+  if (f.nguon) chips.push({ k: "ng", l: tomTatDs(f.nguon, (x) => NGUON_QUICK_OPTIONS.find((o) => o.value === x)?.label ?? x), bo: () => set("nguon", "") });
+  if (f.loaiKh) chips.push({ k: "lk", l: tomTatDs(f.loaiKh, (x) => LOAI_KH_QUICK_OPTIONS.find((o) => o.value === x)?.label ?? x), bo: () => set("loaiKh", "") });
   if (f.caCuaToi) chips.push({ k: "ct", l: t("list.myCases"), bo: () => set("caCuaToi", false) });
-  if (f.chuaDongBo) chips.push({ k: "crm", l: CRM_TRANG_THAI_OPTIONS.find((o) => o.value === f.chuaDongBo)?.label ?? f.chuaDongBo, bo: () => set("chuaDongBo", "") });
-  if (f.goc) chips.push({ k: "goc", l: t(`gd.menu.${({ map: "maP", cdg: "choPhanLoai", co: "camCo" } as Record<string, string>)[f.goc] ?? "tatCa"}`), bo: () => set("goc", "") });
+  if (f.chuaDongBo) chips.push({ k: "crm", l: tomTatDs(f.chuaDongBo, (x) => CRM_TRANG_THAI_OPTIONS.find((o) => o.value === x)?.label ?? x), bo: () => set("chuaDongBo", "") });
+  if (f.goc) chips.push({ k: "goc", l: t(`gd.menu.${({ map: "maP", cdg: "choPhanLoai", co: "camCo", vip: "vip6h" } as Record<string, string>)[f.goc] ?? "tatCa"}`), bo: () => set("goc", "") });
   if (f.choTnCskh) chips.push({ k: "tn", l: t("list.waitingTnCskhClose"), bo: () => set("choTnCskh", false) });
   if (f.quaHanGiaiTrinh) chips.push({ k: "qh", l: t("list.overdueExplain"), bo: () => set("quaHanGiaiTrinh", false) });
-  if (f.mucDo) chips.push({ k: "md", l: f.mucDo, bo: () => set("mucDo", "") });
-  if (f.nhomVanDe) chips.push({ k: "nvd", l: f.nhomVanDe, bo: () => set("nhomVanDe", "") });
-  if (f.nhomYeuCau) chips.push({ k: "nyc", l: f.nhomYeuCau, bo: () => set("nhomYeuCau", "") });
+  if (f.mucDo) chips.push({ k: "md", l: tomTatDs(f.mucDo), bo: () => set("mucDo", "") });
+  if (f.nhomVanDe) chips.push({ k: "nvd", l: tomTatDs(f.nhomVanDe), bo: () => set("nhomVanDe", "") });
+  if (f.nhomYeuCau) chips.push({ k: "nyc", l: tomTatDs(f.nhomYeuCau), bo: () => set("nhomYeuCau", "") });
   if (f.tuNgay || f.denNgay) chips.push({ k: "ngay", l: `${f.tuNgay ? fmtVN.date(f.tuNgay) : "…"} → ${f.denNgay ? fmtVN.date(f.denNgay) : "…"}`, bo: () => { setF((p) => ({ ...p, tuNgay: "", denNgay: "" })); setPage(1); } });
-  if (f.tinh) chips.push({ k: "tinh", l: [f.tinh, f.quanHuyen].filter(Boolean).join(" · "), bo: () => { setF((p) => ({ ...p, tinh: "", quanHuyen: "" })); setPage(1); } });
-  if (f.loi) chips.push({ k: "loi", l: LOI_OPTIONS.find((o) => o.value === f.loi)?.label ?? f.loi, bo: () => set("loi", "") });
-  if (f.nguoiTaoVaiTro) chips.push({ k: "nt", l: f.nguoiTaoVaiTro, bo: () => set("nguoiTaoVaiTro", "") });
+  if (f.tinh) chips.push({ k: "tinh", l: [tomTatDs(f.tinh), f.quanHuyen && tomTatDs(f.quanHuyen)].filter(Boolean).join(" · "), bo: () => { setF((p) => ({ ...p, tinh: "", quanHuyen: "" })); setPage(1); } });
+  if (f.loi) chips.push({ k: "loi", l: tomTatDs(f.loi, (x) => LOI_OPTIONS.find((o) => o.value === x)?.label ?? x), bo: () => set("loi", "") });
+  if (f.nguoiTaoVaiTro) chips.push({ k: "nt", l: tomTatDs(f.nguoiTaoVaiTro), bo: () => set("nguoiTaoVaiTro", "") });
   if (f.tonToiThieu) chips.push({ k: "ton", l: TON_TOI_THIEU_OPTIONS.find((o) => o.value === f.tonToiThieu)?.label ?? f.tonToiThieu, bo: () => set("tonToiThieu", "") });
   if (f.thangDong) chips.push({ k: "thd", l: `${t("list.closeMonth")} ${f.thangDong}`, bo: () => set("thangDong", "") });
   if (f.mocTon.length) chips.push({ k: "mt", l: `${t("list.col.mocTon")} (${f.mocTon.length})`, bo: () => set("mocTon", []) });
+
+  // o chon nhieu trong tam Bo loc: gia tri luu dang chuoi noi "|" (tuong thich bo loc da luu 1 gia tri)
+  type KhoaCN = "trangThai" | "nguon" | "loaiKh" | "mucDo" | "nhomVanDe" | "nhomYeuCau" | "quanHuyen" | "loi" | "chuaDongBo" | "nguoiTaoVaiTro";
+  const cn = (nhan: string, k: KhoaCN, options: (string | { v: string; l: string })[], trong: string) => (
+    <div key={k}><span className="fl">{nhan}</span>
+      <ChonNhieu value={k === "trangThai" && f.trangThai === TRANG_THAI_TON ? ["Cho tiep nhan", "Dang xu ly", "Cho chot ket thuc"] : tachDs(f[k])}
+        onChange={(v) => set(k, noiDs(v))} options={options} placeholder={trong} title={nhan} /></div>
+  );
 
   return (
     <>
       {detailId && <KhieuNaiDetail id={detailId} user={user} onClose={closeDetail} onNavigate={setDetailId} onChanged={() => query.refetch()} dsId={query.data?.items.map((r) => r.id)} />}
       <div className="gd-p trang" style={detailId ? { display: "none" } : undefined}>
-      <div className="hang">
-        <div className="chips">
-          {chips.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t("gd.khongLoc")}</span>}
-          {chips.map((c) => <span key={c.k} className="chip-x">{c.l}<button type="button" aria-label="Bỏ lọc" onClick={c.bo}>×</button></span>)}
-          {activeFilterCount > 0 && <button type="button" className="btn ghost sm" onClick={resetFilters}>{t("list.clearFilters", { count: activeFilterCount })}</button>}
+      {/* v1.098 chip "dang loc" chi hien khi dang loc; sap xep / so dong / bo loc nam trong ≡ Bo loc tren thanh tren */}
+      {chips.length > 0 && (
+        <div className="hang">
+          <div className="chips">
+            {chips.map((c) => <span key={c.k} className="chip-x">{c.l}<button type="button" aria-label="Bỏ lọc" onClick={c.bo}>×</button></span>)}
+            {activeFilterCount > 1 && <button type="button" className="btn ghost sm" onClick={resetFilters}>{t("list.clearFilters", { count: activeFilterCount })}</button>}
+          </div>
         </div>
-        <div className="sp" />
-        <button type="button" className="btn sm" onClick={() => setFiltersOpen(true)}>≡ {t("list.filters")}{activeFilterCount > 0 ? ` · ${activeFilterCount}` : ""}</button>
-        <FilterSelect className="inp inp-sm" value={f.sort} onChange={(v) => set("sort", v)} options={SORT_OPTIONS} />
-        <FilterSelect className="inp inp-sm" value={f.pageSize} onChange={(v) => set("pageSize", v)} options={PAGE_SIZE_OPTIONS} />
-      </div>
+      )}
 
       {query.isLoading && <div className="card empty">{t("common.loading")}</div>}
       {query.isError && <div className="bn red">{t("list.loadError")}</div>}
@@ -729,32 +727,22 @@ export function KhieuNaiModule({
                 <Btn type="submit" variant="primary">{t("list.search")}</Btn>
               </form>
             </label>
-            <label><span className="fl">{t("list.col.status")}</span>
-              <FilterSelect className={selCls} value={f.trangThai} onChange={(v) => set("trangThai", v)} allLabel={t("list.allStatus")} options={STATUS_OPTIONS} /></label>
-            <label><span className="fl">{t("list.col.severity")}</span>
-              <FilterSelect className={selCls} value={f.mucDo} onChange={(v) => set("mucDo", v)} allLabel={t("list.allSeverity")}
-                options={(sortMucDoOptions(mucDoOpts.data ?? [])).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} /></label>
-            <label><span className="fl">{t("list.col.issueGroup")}</span>
-              <FilterSelect className={selCls} value={f.nhomVanDe} onChange={(v) => set("nhomVanDe", v)} allLabel={t("list.allIssueGroup")}
-                options={(nhomVanDeOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} /></label>
-            <label><span className="fl">{t("list.allRequestGroup")}</span>
-              <FilterSelect className={selCls} value={f.nhomYeuCau} onChange={(v) => set("nhomYeuCau", v)} allLabel={t("list.allRequestGroup")}
-                options={(nhomYeuCauOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} /></label>
+            {/* v1.098 moi o loc theo danh sach = o CHON NHIEU (HOAC trong 1 o, VA giua cac o); Nguon / Loai khach chuyen tu menu phu vao day */}
+            {cn(t("list.col.status"), "trangThai", STATUS_OPTIONS.map((o) => ({ v: o.value, l: o.label })), t("list.allStatus"))}
+            {cn(t("list.col.source"), "nguon", NGUON_QUICK_OPTIONS.filter((o) => o.value).map((o) => ({ v: o.value, l: o.label })), t("gd.moiNguon"))}
+            {cn(t("gd.nhomLoaiKh"), "loaiKh", LOAI_KH_QUICK_OPTIONS.filter((o) => o.value).map((o) => ({ v: o.value, l: o.label })), t("gd.moiLoaiKh"))}
+            {cn(t("list.col.severity"), "mucDo", sortMucDoOptions(mucDoOpts.data ?? []).map((o) => o.gia_tri), t("list.allSeverity"))}
+            {cn(t("list.col.issueGroup"), "nhomVanDe", (nhomVanDeOpts.data ?? []).map((o) => o.gia_tri), t("list.allIssueGroup"))}
+            {cn(t("list.allRequestGroup"), "nhomYeuCau", (nhomYeuCauOpts.data ?? []).map((o) => o.gia_tri), t("list.allRequestGroup"))}
             <label><span className="fl">{t("list.from")}</span><input type="date" className={selCls} value={f.tuNgay} onChange={(e) => set("tuNgay", e.target.value)} /></label>
             <label><span className="fl">{t("list.to")}</span><input type="date" className={selCls} value={f.denNgay} onChange={(e) => set("denNgay", e.target.value)} /></label>
-            <label><span className="fl">{t("list.allProvince")}</span>
-              <FilterSelect className={selCls} value={f.tinh} onChange={(v) => { setF((p) => ({ ...p, tinh: v, quanHuyen: "" })); setPage(1); }}
-                allLabel={t("list.allProvince")} options={TINH_OPTIONS} /></label>
-            {f.tinh ? (
-              <label><span className="fl">{t("list.allDistrict")}</span>
-                <FilterSelect className={selCls} value={f.quanHuyen} onChange={(v) => set("quanHuyen", v)} allLabel={t("list.allDistrict")} options={QUAN_HUYEN_OPTIONS} /></label>
-            ) : <span />}
-            <label><span className="fl">{t("list.allErrorType")}</span>
-              <FilterSelect className={selCls} value={f.loi} onChange={(v) => set("loi", v)} allLabel={t("list.allErrorType")} options={LOI_OPTIONS} /></label>
-            <label><span className="fl">{t("list.allCrmStatus")}</span>
-              <FilterSelect className={selCls} value={f.chuaDongBo} onChange={(v) => set("chuaDongBo", v)} allLabel={t("list.allCrmStatus")} options={CRM_TRANG_THAI_OPTIONS} /></label>
-            <label><span className="fl">{t("list.allCreator")}</span>
-              <FilterSelect className={selCls} value={f.nguoiTaoVaiTro} onChange={(v) => set("nguoiTaoVaiTro", v)} allLabel={t("list.allCreator")} options={NGUOI_TAO_VAI_TRO_OPTIONS} /></label>
+            <div><span className="fl">{t("list.allProvince")}</span>
+              <ChonNhieu value={tachDs(f.tinh)} onChange={(v) => { setF((p) => ({ ...p, tinh: noiDs(v), quanHuyen: "" })); setPage(1); }}
+                options={TINH_OPTIONS.map((o) => o.value)} placeholder={t("list.allProvince")} /></div>
+            {tinh1 ? cn(t("list.allDistrict"), "quanHuyen", QUAN_HUYEN_OPTIONS.map((o) => o.value), t("list.allDistrict")) : <span />}
+            {cn(t("list.allErrorType"), "loi", LOI_OPTIONS.map((o) => ({ v: o.value, l: o.label })), t("list.allErrorType"))}
+            {cn(t("list.allCrmStatus"), "chuaDongBo", CRM_TRANG_THAI_OPTIONS.map((o) => ({ v: o.value, l: o.label })), t("list.allCrmStatus"))}
+            {cn(t("list.allCreator"), "nguoiTaoVaiTro", NGUOI_TAO_VAI_TRO_OPTIONS.map((o) => ({ v: o.value, l: o.label })), t("list.allCreator"))}
             <label><span className="fl">{t("list.allDuration")}</span>
               <FilterSelect className={selCls} value={f.tonToiThieu} onChange={(v) => set("tonToiThieu", v)} allLabel={t("list.allDuration")} options={TON_TOI_THIEU_OPTIONS} /></label>
             <label><span className="fl">{t("list.closeMonth")}</span><input type="month" className={selCls} value={f.thangDong} onChange={(e) => set("thangDong", e.target.value)} /></label>

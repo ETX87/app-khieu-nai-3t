@@ -17,7 +17,7 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 | Màn | Yêu cầu chính |
 |---|---|
 | Trang chủ | Số ca theo trạng thái, việc của tôi |
-| Phản ánh (danh sách) | Lọc nhanh ở menu cột 2 (trạng thái kèm số, cần chú ý, nguồn, Thường / VIP / VIP > 6H); bộ lọc nâng cao trong tấm ≡ Bộ lọc (nhóm yêu cầu, nhiều mốc tồn, địa bàn…); chip đang lọc; bảng kéo đổi độ rộng cột (lưu trên máy), mỗi dòng gọn 1 dòng; icon theo loại lỗi; thanh việc ghim đáy (Tạo phản ánh / Đóng ca hàng loạt) |
+| Phản ánh (danh sách) | Menu cột 2 chỉ góc nhìn hay dùng (Tất cả, Ca của tôi, trạng thái tồn kèm số, Đã kết thúc, Hủy); góc nhìn "Cần chú ý" là tab trên thanh trên kèm số; mọi bộ lọc (nguồn, loại khách, trạng thái, mức độ, nhóm, địa bàn, lỗi, CRM, người tạo…) trong tấm ≡ Bộ lọc, chọn nhiều; tên bảng + số dòng + ☆ Bộ lọc / Cột / Excel trên thanh trên; chip đang lọc chỉ hiện khi có lọc; bảng kéo đổi độ rộng cột (lưu trên máy), mỗi dòng gọn 1 dòng; icon theo loại lỗi; thanh việc ghim đáy (Tạo phản ánh / Đóng ca hàng loạt) |
 | Tạo phản ánh | Chọn **Tạo nhanh bằng mã P** (mã P + mô tả + ≤ 10 ảnh / ≤ 3 video, còn lại tự điền) hoặc **Tạo đầy đủ** (tra ID CRM / ID Lada / ID truy xuất / mã P để điền sẵn; nhớ Nguồn chọn gần nhất; đính kèm ảnh / video) |
 | Chi tiết phản ánh | Trang trong cột nội dung (‹ quay lại, ‹ › chuyển ca), dải luồng 6 mốc C1–C6 có ngày/người/hạn (bấm mốc lọc tiến trình), thanh việc ghim đáy theo bước hiện tại: thông tin ca + CRM, tiến trình / giải trình, đánh giá 4 lỗi + kết luận, đánh giá QL, đính kèm, lịch sử; nút theo vai trò (Tiếp nhận, Đóng ca, Chốt, Hủy, Mở lại, Đồng bộ CRM) |
 | Báo cáo | Tổng quan tháng, Vận hành hằng ngày, Tốc độ xử lý, SLA, trùng lặp, chốt lỗi; bấm số → danh sách ca |

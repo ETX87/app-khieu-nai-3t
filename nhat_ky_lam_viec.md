@@ -3,6 +3,19 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 05/12/2026 — v1.098: Bộ lọc chọn nhiều, công cụ lọc lên thanh trên, "Cần chú ý" thành tab
+
+**Yêu cầu:** "kiểm tra lại skill giao diện: 1. các dạng filter sang dạng bộ lọc. 2. Các bộ lọc đẩy hết lên topbaner. 3. menu phụ chỉ cần các menu hay dùng, còn lại chuyển sang tab trên topbaner cho phù hợp".
+
+**Đã làm:**
+- Menu phụ Phản ánh chỉ giữ mục hay dùng: Tất cả phản ánh · Ca của tôi · ĐANG TỒN (Chờ tiếp nhận, Đang xử lý, Chờ chốt kết thúc, Tất cả tồn) · ĐÃ ĐÓNG (Đã kết thúc, Hủy). Bỏ nhóm gấp của v1.097.
+- 8 góc nhìn "Cần chú ý" (Quá hạn giải trình, Chờ TN CSKH, Chờ đồng bộ CRM, ID CRM sai, Mã P chưa lấy dữ liệu, Chờ đánh giá phân loại, Cắm cờ, VIP > 6h) → tab chữ trên thanh trên, kèm số ca (đỏ = cần xử lý gấp); tab đầu "Danh sách" = góc nhìn đang chọn ở menu. Chỉ hiện tab có ca (> 0) + tab đang chọn. Điện thoại vẫn hiện hàng tab (cờ `tabRieng`).
+- Nguồn, Loại khách chuyển từ menu vào ≡ Bộ lọc. Mọi ô lọc theo danh sách trong ≡ Bộ lọc (trạng thái, nguồn, loại khách, mức độ, nhóm vấn đề, nhóm yêu cầu, tỉnh, quận/xã, loại lỗi, tình trạng CRM, người tạo) = ô chọn nhiều dùng chung `components/ChonNhieu.tsx` (tìm không dấu, Chọn tất cả / Bỏ chọn, × xoá nhanh, tóm tắt "A +2"). Giữ chọn 1: thời gian tồn (ngưỡng), sắp xếp, số dòng (chế độ xem).
+- Backend `GET /khieu-nai` + `/stats`: nhận nhiều giá trị nối "|" (HOẶC trong 1 ô, VÀ giữa các ô) → `IN (...)`; link / bộ lọc đã lưu 1 giá trị vẫn chạy.
+- Bỏ hàng công cụ giữa trang (≡ Bộ lọc, Sắp xếp, Số dòng); chip đang lọc chỉ hiện khi có lọc. Bảng chính đưa "tên bảng · x / y dòng · ☆ Bộ lọc · Cột · ↓ Excel" lên thanh trên (cập nhật kit `khung-giao-dien-3t`: `useChiemTb` / ô `#tb-tren`; trang có tab → dải mỏng thứ 2 ngay dưới thanh trên). Áp dụng cho mọi màn dùng `BangDemo`.
+
+**Kiểm thử:** tsc frontend + backend sạch; trình duyệt 1440px: bấm tab Quá hạn → 3/3 dòng; ≡ Bộ lọc tick NSKX + 3T → gửi `nguon=Lada|CRM`, ra 8 dòng; các màn Trang chủ / Báo cáo / Cấu hình / Người dùng không tràn ngang; 375px: hàng tab hiện, không tràn ngang.
+
 ## 05/12/2026 — v1.097: Gọn menu phụ Phản ánh
 
 **Yêu cầu:** "menu phụ phản ánh đang quá dài, kiểm tra skill apple giao diện, xử lý lại giao diện cho hợp lý".

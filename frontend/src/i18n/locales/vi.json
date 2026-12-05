@@ -1208,6 +1208,9 @@
     "listMaPSai": "Mã P chưa lấy được dữ liệu"
   },
   "gd": {
+    "tabDanhSach": "Danh sách",
+    "moiNguon": "Mọi nguồn",
+    "moiLoaiKh": "Mọi loại khách",
     "soCa": "{{n}}{{approx}} ca",
     "nhomTrangThai": "Trạng thái",
     "nhomChuY": "Cần chú ý",
@@ -1296,8 +1299,6 @@
       }
     },
     "menu": {
-      "hienMucKhong": "+{{n}} mục không có ca",
-      "anMucKhong": "Ẩn mục không có ca",
       "dangTon": "Đang tồn",
       "daDong": "Đã đóng",
       "tatCa": "Tất cả phản ánh",

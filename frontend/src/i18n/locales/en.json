@@ -1208,6 +1208,9 @@
     "listMaPSai": "P code has no data yet"
   },
   "gd": {
+    "tabDanhSach": "List",
+    "moiNguon": "All sources",
+    "moiLoaiKh": "All customer types",
     "soCa": "{{n}}{{approx}} cases",
     "nhomTrangThai": "Status",
     "nhomChuY": "Needs attention",
@@ -1296,8 +1299,6 @@
       }
     },
     "menu": {
-      "hienMucKhong": "+{{n}} empty items",
-      "anMucKhong": "Hide empty items",
       "dangTon": "Đang tồn",
       "daDong": "Đã đóng",
       "tatCa": "Tất cả phản ánh",

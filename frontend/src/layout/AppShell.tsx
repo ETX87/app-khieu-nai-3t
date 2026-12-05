@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import type { AppUser } from "../api/types";
-import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
+import { baoTbDoi, KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import { useToast } from "../components/ui/Toast";
 import { MODULE_I18N_KEY, type ModuleKey } from "./navConfig";
 import { NAV_ICONS } from "./navIcons";
@@ -46,38 +46,6 @@ export function MucMenu({ on, onClick, icon, label, n, mau, title }: {
 }
 export const NhomMenu = ({ children }: { children: ReactNode }) => <div className="grp">{children}</div>;
 
-/**
- * v1.097 nhom menu phu GAP DUOC (menu phu Phan anh qua dai): tieu de bam de mo / thu gon (nho trong localStorage),
- * mac dinh dong (`macDinhMo` de mo); `tomTat` hien canh tieu de khi dang dong (vd gia tri dang chon / tong so);
- * `epMo` = dang co muc chon trong nhom -> luon mo. Dien thoai: tieu de thanh 1 vien "Ten ▸" trong hang cuon ngang.
- */
-export function NhomGon({ id, ten, tomTat, epMo, macDinhMo, children }: {
-  id: string; ten: ReactNode; tomTat?: ReactNode; epMo?: boolean; macDinhMo?: boolean; children: ReactNode;
-}) {
-  const key = `khieunai_menu_${id}`;
-  const [mo, setMo] = useState<boolean>(() => {
-    const v = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
-    return v == null ? !!macDinhMo : v === "1";
-  });
-  const dangMo = mo || !!epMo;
-  const doi = () => { const v = !dangMo; setMo(v); try { localStorage.setItem(key, v ? "1" : "0"); } catch { /* bo qua */ } };
-  return (
-    <>
-      <button type="button" className={`grpg${dangMo ? " mo" : ""}`} onClick={doi} aria-expanded={dangMo} disabled={!!epMo}>
-        <span className="l">{ten}</span>
-        {!dangMo && tomTat != null && <span className="tt">{tomTat}</span>}
-        <span className="cv" aria-hidden>›</span>
-      </button>
-      {dangMo && children}
-    </>
-  );
-}
-
-/** Dong "+N muc khong co ca" de hien / an cac muc dem = 0 trong 1 nhom. */
-export function MucThem({ n, mo, onClick, nhanMo, nhanDong }: { n: number; mo: boolean; onClick: () => void; nhanMo: string; nhanDong: string }) {
-  if (n <= 0) return null;
-  return <button type="button" className="it them" onClick={onClick}><span className="l">{mo ? nhanDong : nhanMo}</span></button>;
-}
 
 const ROLE_LABEL: Record<string, string> = {
   Admin: "Admin", Viewer: "Viewer", CSKH: "CSKH", "NV Sale": "NV Sale", "Tổng đài viên": "Tổng đài viên", "TN CSKH": "TN CSKH", QL: "Quản lý",
@@ -109,6 +77,8 @@ export function AppShell({
   const [menu, setMenu] = useState<ReactNode | null>(null);
   const [q, setQ] = useState("");
   const [soDock, setSoDock] = useState(0);
+  const coTab = !!tren?.tabs;
+  useEffect(() => { baoTbDoi(); }, [coTab]);
   const datDock = useCallback((d: number) => setSoDock((x) => x + d), []);
   const toast = useCallback((s: string) => showToast(s, "info"), [showToast]);
   const [tam, setTam] = useState<null | "taikhoan" | "luoi">(null);
@@ -155,7 +125,7 @@ export function AppShell({
     <KhungCtx.Provider value={ctx}>
       <MenuPhuCtx.Provider value={menuCtx}>
         <div className="gd" id="gd-goc">
-          <div className={`app${c2Tat ? " c2off" : ""}${tren?.tabs && menu ? " tabdup" : ""}`}>
+          <div className={`app${c2Tat ? " c2off" : ""}${tren?.tabs && menu && !tren.tabRieng ? " tabdup" : ""}`}>
             {/* ---------- dien thoai: thanh ung dung tim ---------- */}
             <div className="mbar">
               <img className="logo" src="/icon-192.png" alt="3T" onClick={() => onSelect(modules[0] ?? "trang-chu")} style={{ cursor: "pointer" }} />
@@ -207,6 +177,8 @@ export function AppShell({
                   </div>
                 )}
                 <div className="sp" />
+                {/* v1.098 o cong cu bang chinh (BangDemo dua ten bang + so dong + Bo loc / Cot / Excel len day); trang co tab -> hang 2 ben duoi */}
+                {!tren?.tabs && <div className="tb-tren" id="tb-tren" />}
                 {tren?.sau}
                 <NutTaiLai />
                 <label className="srch">
@@ -217,6 +189,7 @@ export function AppShell({
                 <button className="sbtn" aria-label="Tìm" onClick={() => setTimMo((v) => !v)}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg></button>
                 {tren?.boLoc && <button className="fbtn" aria-label="Bộ lọc" onClick={tren.boLoc}>≡<span>BỘ LỌC</span></button>}
               </header>
+              {tren?.tabs && <div className="tb-tren hang2 gd-p" id="tb-tren" />}
               <div className="scroll">{children}</div>
             </main>
           </div>

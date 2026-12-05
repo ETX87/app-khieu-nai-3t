@@ -1208,6 +1208,9 @@
     "listMaPSai": "Kode P belum ada data"
   },
   "gd": {
+    "tabDanhSach": "Daftar",
+    "moiNguon": "Semua sumber",
+    "moiLoaiKh": "Semua jenis pelanggan",
     "soCa": "{{n}}{{approx}} kasus",
     "nhomTrangThai": "Status",
     "nhomChuY": "Perlu perhatian",
@@ -1296,8 +1299,6 @@
       }
     },
     "menu": {
-      "hienMucKhong": "+{{n}} item kosong",
-      "anMucKhong": "Sembunyikan item kosong",
       "dangTon": "Đang tồn",
       "daDong": "Đã đóng",
       "tatCa": "Tất cả phản ánh",

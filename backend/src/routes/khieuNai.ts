@@ -275,13 +275,21 @@ const SO_NGAY_TON_SQL = `(julianday(COALESCE(CASE WHEN trang_thai = 'Da ket thuc
 // Bo loc bo sung cho GET / - (1) bo loc Tinh / Quan-huyen / Loai loi da chot o man Phan anh,
 // (2) cac tham so "drill-down" tu man Bao cao: moi con so tren bao cao bam vao duoc -> mo danh sach
 // dung tap ca da tao ra con so do, nen dieu kien o day phai KHOP voi truy van cua tung bao cao.
+// v1.098 bo loc chon nhieu: nhieu gia tri cung 1 tham so noi bang "|" (HOAC trong 1 o, VA giua cac o); 1 gia tri cu van chay.
+const dsThamSo = (v: string | undefined | null): string[] => (v ? v.split("|").map((x) => x.trim()).filter(Boolean) : []);
+const hoac = (ds: string[]) => (ds.length === 1 ? ds[0] : `(${ds.join(" OR ")})`);
+
 function addDrillConditions(q: (k: string) => string | undefined, conditions: string[], binds: unknown[]) {
   const dateOk = (v: string | undefined): v is string => !!v && DATE_RE.test(v);
   const thangOk = (v: string | undefined): v is string => !!v && THANG_PARAM_RE.test(v);
   const eq = (col: string, v: string | undefined) => {
-    if (!v) return;
-    if (v === GIA_TRI_RONG) conditions.push(`COALESCE(${col}, '') = ''`);
-    else { conditions.push(`${col} = ?`); binds.push(v); }
+    const ds = dsThamSo(v);
+    if (!ds.length) return;
+    const phan: string[] = [];
+    if (ds.includes(GIA_TRI_RONG)) phan.push(`COALESCE(${col}, '') = ''`);
+    const con = ds.filter((x) => x !== GIA_TRI_RONG);
+    if (con.length) { phan.push(`${col} IN (${con.map(() => "?").join(", ")})`); binds.push(...con); }
+    conditions.push(hoac(phan));
   };
 
   // GIA_TRI_RONG = ca bo trong cot do (nhom "Không rõ" cua bao cao bam sang).
@@ -289,19 +297,26 @@ function addDrillConditions(q: (k: string) => string | undefined, conditions: st
   eq("nhom_van_de", q("nhom_van_de"));
   eq("nhom_yeu_cau", q("nhom_yeu_cau"));
   // Tinh: khop ca tinh cu lan tinh moi (nguoi dung chon ten nao cung ra ca cua tinh do).
-  const tinh = q("tinh");
-  if (tinh === GIA_TRI_RONG) conditions.push(`${TINH_CHINH_SQL} = ''`);
-  else if (tinh) { conditions.push("(tinh_moi = ? OR tinh = ?)"); binds.push(tinh, tinh); }
-  const quanHuyen = q("quan_huyen"); // quan/huyen cu hoac phuong/xa moi (cap huyen da bo sau 2025)
-  if (quanHuyen) { conditions.push("(quan_huyen = ? OR phuong_xa_moi = ?)"); binds.push(quanHuyen, quanHuyen); }
+  const tinhDs = dsThamSo(q("tinh"));
+  if (tinhDs.length) {
+    const phan: string[] = [];
+    if (tinhDs.includes(GIA_TRI_RONG)) phan.push(`${TINH_CHINH_SQL} = ''`);
+    const con = tinhDs.filter((x) => x !== GIA_TRI_RONG);
+    if (con.length) { const ph = con.map(() => "?").join(", "); phan.push(`(tinh_moi IN (${ph}) OR tinh IN (${ph}))`); binds.push(...con, ...con); }
+    conditions.push(hoac(phan));
+  }
+  const qhDs = dsThamSo(q("quan_huyen")); // quan/huyen cu hoac phuong/xa moi (cap huyen da bo sau 2025)
+  if (qhDs.length) { const ph = qhDs.map(() => "?").join(", "); conditions.push(`(quan_huyen IN (${ph}) OR phuong_xa_moi IN (${ph}))`); binds.push(...qhDs, ...qhDs); }
   eq(TINH_CHINH_SQL, q("tinh_chinh"));
 
   // Loai loi da chot (ket luan khieu nai da danh gia): co_loi | khong_loi | nsx | lap_dat | thai_do_ktv | quy_trinh_nskx.
-  const loi = q("loi");
-  if (loi === "co_loi") conditions.push(`${DA_CHOT_LOI_SQL} AND ${CO_LOI_SQL}`);
-  else if (loi === "khong_loi") conditions.push(`${DA_CHOT_LOI_SQL} AND NOT ${CO_LOI_SQL}`);
-  else if (loi === "da_chot") conditions.push(DA_CHOT_LOI_SQL);
-  else if (loi && LOI_COT[loi]) conditions.push(`${DA_CHOT_LOI_SQL} AND ${LOI_COT[loi]} = 'Co'`);
+  const loiSql = (loi: string): string | null =>
+    loi === "co_loi" ? `(${DA_CHOT_LOI_SQL} AND ${CO_LOI_SQL})`
+    : loi === "khong_loi" ? `(${DA_CHOT_LOI_SQL} AND NOT ${CO_LOI_SQL})`
+    : loi === "da_chot" ? `(${DA_CHOT_LOI_SQL})`
+    : LOI_COT[loi] ? `(${DA_CHOT_LOI_SQL} AND ${LOI_COT[loi]} = 'Co')` : null;
+  const loiPhan = dsThamSo(q("loi")).map(loiSql).filter((x): x is string => !!x);
+  if (loiPhan.length) conditions.push(hoac(loiPhan));
 
   eq("nguoi_tao", q("nguoi_tao"));
   eq("cskh_tiep_nhan", q("cskh_tiep_nhan"));
@@ -405,28 +420,31 @@ app.get("/", async (c) => {
 
   const conditions: string[] = [];
   const binds: unknown[] = [];
-  if (trangThai) { conditions.push("trang_thai = ?"); binds.push(trangThai); }
+  const ttDs = dsThamSo(trangThai);
+  if (ttDs.length) { conditions.push(`trang_thai IN (${ttDs.map(() => "?").join(", ")})`); binds.push(...ttDs); }
   else if (chuaDong === "1") { conditions.push("trang_thai NOT IN ('Da ket thuc', 'Huy')"); }
   if (idCrmKarofi) { conditions.push("id_crm_karofi = ?"); binds.push(idCrmKarofi); }
-  if (mucDo) { conditions.push("muc_do = ?"); binds.push(mucDo); }
+  const mdDs = dsThamSo(mucDo);
+  if (mdDs.length) { conditions.push(`muc_do IN (${mdDs.map(() => "?").join(", ")})`); binds.push(...mdDs); }
   if (nguoiPhuTrach) { conditions.push("nguoi_phu_trach = ?"); binds.push(nguoiPhuTrach); }
   addDrillConditions((k) => c.req.query(k), conditions, binds);
-  if (loaiKh === "thuong") conditions.push("COALESCE(phan_loai_kh, '') NOT LIKE '%vip%'");
-  else if (loaiKh === "vip") conditions.push("phan_loai_kh LIKE '%vip%'");
-  else if (loaiKh === "vip6h") {
-    // VIP xu ly qua 6 gio: ngay_tiep_nhan -> ket thuc/huy (ca chua xong tinh den bay gio, gio VN), ke ca
-    // ca da dong - cung cach tinh voi gioXuLyHeThong().
-    conditions.push(
-      "phan_loai_kh LIKE '%vip%' AND (julianday(COALESCE(ngay_ket_thuc, ngay_huy, datetime('now','+7 hours'))) - julianday(ngay_tiep_nhan)) * 24 > 6",
-    );
-  }
+  // VIP xu ly qua 6 gio: ngay_tiep_nhan -> ket thuc/huy (ca chua xong tinh den bay gio, gio VN), ke ca
+  // ca da dong - cung cach tinh voi gioXuLyHeThong().
+  const LOAI_KH_SQL: Record<string, string> = {
+    thuong: "(COALESCE(phan_loai_kh, '') NOT LIKE '%vip%')",
+    vip: "(phan_loai_kh LIKE '%vip%')",
+    vip6h: "(phan_loai_kh LIKE '%vip%' AND (julianday(COALESCE(ngay_ket_thuc, ngay_huy, datetime('now','+7 hours'))) - julianday(ngay_tiep_nhan)) * 24 > 6)",
+  };
+  const lkPhan = dsThamSo(loaiKh).map((k) => LOAI_KH_SQL[k]).filter(Boolean);
+  if (lkPhan.length) conditions.push(hoac(lkPhan));
   if (tuNgay) { conditions.push("ngay_tiep_nhan >= ?"); binds.push(`${tuNgay} 00:00:00`); }
   if (denNgay) { conditions.push("ngay_tiep_nhan <= ?"); binds.push(`${denNgay} 23:59:59`); }
   // chua_dong_bo: "1" = tat ca ca ton dong bo CRM | "cho" = Cho dong bo (ID dung) | "sai" = ID CRM sai.
-  if (chuaDongBo === "1") conditions.push(TON_CRM_SQL);
-  else if (chuaDongBo === "cho") conditions.push(`${TON_CRM_SQL} AND ${CRM_CHO_SQL}`);
-  else if (chuaDongBo === "sai") conditions.push(`${TON_CRM_SQL} AND ${CRM_SAI_SQL}`);
-  else if (chuaDongBo === "da") conditions.push(`${TON_CRM_SQL} AND ${CRM_DA_SQL}`);
+  const CRM_LOC_SQL: Record<string, string> = {
+    "1": `(${TON_CRM_SQL})`, cho: `(${TON_CRM_SQL} AND ${CRM_CHO_SQL})`, sai: `(${TON_CRM_SQL} AND ${CRM_SAI_SQL})`, da: `(${TON_CRM_SQL} AND ${CRM_DA_SQL})`,
+  };
+  const crmPhan = dsThamSo(chuaDongBo).map((k) => CRM_LOC_SQL[k]).filter(Boolean);
+  if (crmPhan.length) conditions.push(hoac(crmPhan));
   // v1.093 goc nhin menu "Can chu y" (giong demo): ca ton co ma P chua lay du lieu / cho phan loai / dang cam co
   const goc = c.req.query("goc");
   if (goc && GOC_SQL[goc]) conditions.push(`${TON_SQL} AND ${GOC_SQL[goc]}`);
@@ -473,9 +491,10 @@ app.get("/", async (c) => {
     binds.push(...cols.map(() => `%${q.trim()}%`));
   }
   const nguoiTaoVaiTro = c.req.query("nguoi_tao_vai_tro");
-  if (nguoiTaoVaiTro) {
-    conditions.push("nguoi_tao IN (SELECT email FROM users WHERE vai_tro = ?)");
-    binds.push(nguoiTaoVaiTro);
+  const ntDs = dsThamSo(nguoiTaoVaiTro);
+  if (ntDs.length) {
+    conditions.push(`nguoi_tao IN (SELECT email FROM users WHERE vai_tro IN (${ntDs.map(() => "?").join(", ")}))`);
+    binds.push(...ntDs);
   }
   // NV Sale/Tong dai vien (KTV cu) chi tao phan anh de bao gia ho hien truong, khong tham gia xu ly
   // toan bo hang doi -> chi nhin thay dun minh tao (item 12).
@@ -578,8 +597,8 @@ app.get("/stats", async (c) => {
   const conditions = [thangSql];
   const binds: unknown[] = [...thangBinds];
   if (onlyMine) { conditions.push("nguoi_tao = ?"); binds.push(user.email); }
-  const nguon = c.req.query("nguon");
-  if (nguon) { conditions.push("nguon = ?"); binds.push(nguon); }
+  const nguonDs = dsThamSo(c.req.query("nguon")); // v1.098 chon nhieu nguon (so menu = so danh sach)
+  if (nguonDs.length) { conditions.push(`nguon IN (${nguonDs.map(() => "?").join(", ")})`); binds.push(...nguonDs); }
   const where = `WHERE ${conditions.join(" AND ")}`;
 
   const row = await c.env.DB.prepare(
