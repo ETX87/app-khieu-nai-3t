@@ -13,6 +13,8 @@ SVIP được khảo sát. Chủ hệ thống chốt: giao việc 30' = từ lú
 **Kiểm thử (D1 thật, chỉ đọc, tháng 11):** hoàn thành 48h 773 / 1.455 (khớp số trợ lý); giao việc 30' 292 / 1.451 — 278 phản ánh không có mốc "Tiếp nhận"
 trong lịch sử (tính không đạt). SVIP khảo sát: app chưa lưu → null.
 
+**Đã lên bản thật** 06/12/2026 · v1.100 · commit `65c8750`; migration 0026 remote; `npm run deploy` (Version ID 33e95473, trigger `0 17,20 * * *`); khoá `MUC_TIEU_API_KEY` qua `dat-khoa` (cùng giá trị khoá App Mục tiêu bên DVBH). Kiểm thật: thiếu khoá 401; khoá thật trả đúng khung, số có sau lần chốt 0h 07/12.
+
 ## 05/12/2026 — v1.099: Gửi khiếu nại sang DVBH + API chỉ đọc cho DVBH
 
 **Yêu cầu (từ phiên DVBH):** "App khiếu nại tự động bắn API nếu ghi nhận 1 khiếu nại liên quan đến 1 ID CRM … Khi mở UI chi tiết ca bị khiếu nại thì sẽ
