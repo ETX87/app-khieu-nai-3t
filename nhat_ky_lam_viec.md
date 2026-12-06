@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 06/12/2026 — v1.102: Giao việc 30 phút tính theo giờ làm việc
+
+**Yêu cầu (nguyên văn, chủ hệ thống chốt):** "Giao việc 30 phút (từ khi ca được tạo đến khi tiếp nhân - tính theo 8h giờ làm việc - bỏ cn + chiều thứ 7)";
+"SVIP được khảo sát: mục này chưa có data sẽ triển khai sau ngày 7/12 khi có data thực tế từ odoo + cơ chế khảo sát sau này sẽ tính, cứ xây để đó đã".
+
+**Đã làm:** `lib/gioLamViec.ts` (T2–T6 8–12h + 13–17h, T7 8–12h, CN nghỉ — cùng khung app Đặt linh kiện; chưa trừ ngày lễ); chốt `giao30` tính từng phản ánh:
+đạt = phút làm việc từ lúc tạo đến lần "Tiếp nhận" đầu tiên ≤ 30. SVIP giữ `null` (khung trường đã có).
+
+**Kiểm thử:** 6 ca thử hàm giờ làm việc (qua trưa, qua CN, chiều T7, ngoài giờ) đúng; typecheck. Số tháng 11 / 12 tính theo luật mới ở lần chốt 0h 07/12.
+
 ## 06/12/2026 — v1.101: Cổng phản ánh trả đúng tên trường mẫu App Mục tiêu
 
 **Yêu cầu (từ phiên DVBH):** "https://muctieu.web.app/thiet-ke/viec-nho-anh-thai.html triển khai api cho giám đốc theo yêu cầu này" — việc 8, mẫu ở trang

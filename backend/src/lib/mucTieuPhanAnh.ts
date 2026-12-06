@@ -3,9 +3,11 @@
 //  - Hoan thanh trong 48h: giong nhan "Ty le hoan thanh 48h" (routes/khieuNai.ts /bao-cao/sla): phan anh 'Da ket thuc', ket thuc <= 2 ngay
 //    tu tiep nhan (gio lich), xep theo ngay ket thuc.
 //  - Giao viec trong 30 phut (chu he thong chot 2026-12-06: do tu luc tao phan anh den luc CSKH bam "Tiep nhan"): phan anh khong huy, xep theo
-//    ngay tao; dat = lan "tiep_nhan" dau tien trong lich su <= 30 phut. Chua tiep nhan / tiep nhan muon = khong dat.
-//  - Ca SVIP duoc khao sat: app CHUA luu khao sat -> tra null.
+//    ngay tao; dat = lan "tiep_nhan" dau tien trong lich su <= 30 PHUT GIO LAM VIEC (v1.102, chot 2026-12-06: "tinh theo 8h gio lam viec - bo cn
+//    + chieu thu 7" - lib/gioLamViec.ts). Chua tiep nhan / tiep nhan muon = khong dat.
+//  - Ca SVIP duoc khao sat: app CHUA luu khao sat -> tra null (chot 2026-12-06: lam sau 07/12 khi co du lieu Odoo + co che khao sat).
 import { nowVN } from "./vnTime";
+import { phutLamViecGiua } from "./gioLamViec";
 
 function bienThang(thang: string) {
   const [y, m] = thang.split("-").map(Number);
@@ -18,25 +20,33 @@ export async function chotPhanAnhThang(db: D1Database, thang: string): Promise<n
   const { dau, sau } = bienThang(thang);
   const homNay = nowVN().slice(0, 10);
   const den = sau < homNay ? sau : homNay;
-  const [ht48, giao30] = await db.batch([
+  const [ht48, giaoQ] = await db.batch([
     db.prepare(
       `SELECT substr(ngay_ket_thuc, 1, 10) AS ngay, COUNT(*) AS tong,
          SUM(CASE WHEN julianday(ngay_ket_thuc) - julianday(ngay_tiep_nhan) <= 2 THEN 1 ELSE 0 END) AS dat
        FROM khieu_nai WHERE trang_thai = 'Da ket thuc' AND ngay_ket_thuc >= ? AND ngay_ket_thuc < ? GROUP BY 1`,
     ).bind(dau, den),
+    // Tung phan anh (khong gom trong SQL) - "30 phut gio lam viec" tinh o JS (lib/gioLamViec.ts).
     db.prepare(
-      `SELECT substr(k.ngay_tiep_nhan, 1, 10) AS ngay, COUNT(*) AS tong,
-         SUM(CASE WHEN (SELECT MIN(l.thoi_diem) FROM khieu_nai_lich_su l WHERE l.khieu_nai_id = k.id AND l.hanh_dong = 'tiep_nhan')
-                       <= datetime(k.ngay_tiep_nhan, '+30 minutes') THEN 1 ELSE 0 END) AS dat
-       FROM khieu_nai k WHERE k.trang_thai != 'Huy' AND k.ngay_tiep_nhan >= ? AND k.ngay_tiep_nhan < ? GROUP BY 1`,
+      `SELECT k.ngay_tiep_nhan AS tao,
+         (SELECT MIN(l.thoi_diem) FROM khieu_nai_lich_su l WHERE l.khieu_nai_id = k.id AND l.hanh_dong = 'tiep_nhan') AS tiep_nhan
+       FROM khieu_nai k WHERE k.trang_thai != 'Huy' AND k.ngay_tiep_nhan >= ? AND k.ngay_tiep_nhan < ?`,
     ).bind(dau, den),
   ]);
+  const giao30Ngay = new Map<string, { ngay: string; tong: number; dat: number }>();
+  for (const r of giaoQ.results as { tao: string; tiep_nhan: string | null }[]) {
+    const ngay = r.tao.slice(0, 10);
+    const g = giao30Ngay.get(ngay) ?? { ngay, tong: 0, dat: 0 };
+    g.tong += 1;
+    if (r.tiep_nhan && phutLamViecGiua(r.tao, r.tiep_nhan) <= 30) g.dat += 1;
+    giao30Ngay.set(ngay, g);
+  }
   const ins = db.prepare("INSERT INTO mt_phan_anh_ngay (ngay, chi_so, dat, tong) VALUES (?, ?, ?, ?)");
   type R = { ngay: string; tong: number; dat: number };
   const lenh = [
     db.prepare("DELETE FROM mt_phan_anh_ngay WHERE ngay >= ? AND ngay < ?").bind(dau, sau),
     ...(ht48.results as R[]).map((r) => ins.bind(r.ngay, "ht48", r.dat ?? 0, r.tong)),
-    ...(giao30.results as R[]).map((r) => ins.bind(r.ngay, "giao30", r.dat ?? 0, r.tong)),
+    ...[...giao30Ngay.values()].map((r) => ins.bind(r.ngay, "giao30", r.dat, r.tong)),
     db.prepare(
       `INSERT INTO mt_chot_thang (thang, chot_luc, den_ngay) VALUES (?, ?, ?)
        ON CONFLICT(thang) DO UPDATE SET chot_luc = excluded.chot_luc, den_ngay = excluded.den_ngay`,
@@ -85,8 +95,8 @@ export async function docPhanAnh(db: D1Database, tu: string, den: string) {
     svip_khao_sat: null,
     dinh_nghia: {
       hoan_thanh_48h: "Theo ngay ket thuc: tong = phan anh 'Da ket thuc'; dat = ket thuc trong <= 2 ngay (48 gio lich) tu luc tiep nhan - giong nhan 'Ty le hoan thanh 48h'.",
-      giao_viec_30_phut: "Theo ngay tao phan anh (khong tinh huy): dat = CSKH bam 'Tiep nhan' trong <= 30 phut tu luc tao; chua tiep nhan / tiep nhan muon = khong dat.",
-      svip_duoc_khao_sat: "Chua co - App Tiep nhan phan anh chua luu ket qua khao sat SVIP.",
+      giao_viec_30_phut: "Theo ngay tao phan anh (khong tinh huy): dat = CSKH bam 'Tiep nhan' trong <= 30 phut GIO LAM VIEC tu luc tao (T2-T6 8-12h, 13-17h; T7 8-12h; CN nghi); chua tiep nhan / tiep nhan muon = khong dat.",
+      svip_duoc_khao_sat: "Chua co - lam sau 07/12/2026 khi co du lieu khao sat tu Odoo; tam tra null.",
     },
   };
 }
