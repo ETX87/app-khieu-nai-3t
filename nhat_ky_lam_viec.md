@@ -13,6 +13,8 @@
 
 **Kiểm thử:** 6 ca thử hàm giờ làm việc (qua trưa, qua CN, chiều T7, ngoài giờ) đúng; typecheck. Số tháng 11 / 12 tính theo luật mới ở lần chốt 0h 07/12.
 
+**Đã lên bản thật** 06/12/2026 · v1.102 · commit `662bf26`; `npm run deploy` (Version ID 7072d24d).
+
 ## 06/12/2026 — v1.101: Cổng phản ánh trả đúng tên trường mẫu App Mục tiêu
 
 **Yêu cầu (từ phiên DVBH):** "https://muctieu.web.app/thiet-ke/viec-nho-anh-thai.html triển khai api cho giám đốc theo yêu cầu này" — việc 8, mẫu ở trang
