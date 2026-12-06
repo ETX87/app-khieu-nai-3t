@@ -13,6 +13,8 @@ giữ khoá v1.100. `tinh_luc` chỉ lấy theo các tháng trong kỳ hỏi; ng
 
 **Kiểm thử:** typecheck backend; kiểm thật sau deploy (thiếu khoá 401, ngày sai 400).
 
+**Đã lên bản thật** 06/12/2026 · v1.101 · commit `dccf420`; `npm run deploy` (Version ID c62a49b3). Kiểm thật: thiếu khoá → 401.
+
 ## 06/12/2026 — v1.100: Cổng trả số cho App Mục tiêu
 
 **Yêu cầu:** "LƯỢT 3" của trợ lý Giám đốc — `GET /api/partner/muc-tieu/phan-anh?tu=&den=`, cùng khoá với cổng DVBH: hoàn thành 48h, giao việc trong 30 phút,
