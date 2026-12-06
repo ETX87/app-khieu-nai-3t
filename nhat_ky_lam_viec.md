@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 06/12/2026 — v1.101: Cổng phản ánh trả đúng tên trường mẫu App Mục tiêu
+
+**Yêu cầu (từ phiên DVBH):** "https://muctieu.web.app/thiet-ke/viec-nho-anh-thai.html triển khai api cho giám đốc theo yêu cầu này" — việc 8, mẫu ở trang
+`yeu-cau-cong-so-cho-muc-tieu.html`.
+
+**Đã làm:** `GET /api/partner/muc-tieu/phan-anh` trả thêm khoá đúng mẫu `tinh_luc` (ISO +07:00), `giao_viec_30p`, `svip_khao_sat` (null — chưa lưu khảo sát);
+giữ khoá v1.100. `tinh_luc` chỉ lấy theo các tháng trong kỳ hỏi; ngày không có thật (vd 2026-02-30) → 400.
+
+**Kiểm thử:** typecheck backend; kiểm thật sau deploy (thiếu khoá 401, ngày sai 400).
+
 ## 06/12/2026 — v1.100: Cổng trả số cho App Mục tiêu
 
 **Yêu cầu:** "LƯỢT 3" của trợ lý Giám đốc — `GET /api/partner/muc-tieu/phan-anh?tu=&den=`, cùng khoá với cổng DVBH: hoàn thành 48h, giao việc trong 30 phút,

@@ -22,7 +22,9 @@ mucTieu.get("/phan-anh", async (c) => {
   const homQua = new Date(Date.parse(`${nowVN().slice(0, 10)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   const den = c.req.query("den") || homQua;
   const tu = c.req.query("tu") || `${den.slice(0, 7)}-01`;
-  if (!NGAY_RE.test(tu) || !NGAY_RE.test(den) || Number.isNaN(Date.parse(tu)) || Number.isNaN(Date.parse(den))) {
+  // Doi chieu ISO de chan ngay khong co that (vd 2026-02-30 - Date.parse van nhan).
+  const ngayThat = (s: string) => NGAY_RE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+  if (!ngayThat(tu) || !ngayThat(den)) {
     return c.json({ error: "INVALID_NGAY", message: "tu / den dang YYYY-MM-DD" }, 400);
   }
   if (tu > den) return c.json({ error: "TU_SAU_DEN" }, 400);

@@ -67,18 +67,22 @@ export async function docPhanAnh(db: D1Database, tu: string, den: string) {
   const denSau = new Date(Date.parse(`${den}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   const [so, chot] = await db.batch([
     db.prepare("SELECT chi_so, SUM(dat) AS dat, SUM(tong) AS tong FROM mt_phan_anh_ngay WHERE ngay >= ? AND ngay < ? GROUP BY chi_so").bind(tu, denSau),
-    db.prepare("SELECT MAX(chot_luc) AS chot_luc, MAX(den_ngay) AS den_ngay FROM mt_chot_thang"),
+    db.prepare("SELECT MAX(chot_luc) AS chot_luc, MAX(den_ngay) AS den_ngay FROM mt_chot_thang WHERE thang BETWEEN ? AND ?").bind(tu.slice(0, 7), den.slice(0, 7)),
   ]);
   const theo = new Map((so.results as { chi_so: string; dat: number; tong: number }[]).map((r) => [r.chi_so, { dat: r.dat ?? 0, tong: r.tong ?? 0 }]));
   const c = (chot.results[0] ?? {}) as { chot_luc?: string | null; den_ngay?: string | null };
   return {
     tu,
     den,
+    // v1.101: them khoa dung mau trang yeu-cau-cong-so-cho-muc-tieu (tinh_luc ISO, giao_viec_30p, svip_khao_sat); giu khoa v1.100.
+    tinh_luc: c.chot_luc ? `${c.chot_luc.replace(" ", "T")}+07:00` : null,
     chot_luc: c.chot_luc ?? null,
     so_lieu_den_het_ngay: c.den_ngay ? new Date(Date.parse(`${c.den_ngay}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : null,
     hoan_thanh_48h: theo.get("ht48") ?? { dat: 0, tong: 0 },
     giao_viec_30_phut: theo.get("giao30") ?? { dat: 0, tong: 0 },
     svip_duoc_khao_sat: null,
+    giao_viec_30p: theo.get("giao30") ?? { dat: 0, tong: 0 },
+    svip_khao_sat: null,
     dinh_nghia: {
       hoan_thanh_48h: "Theo ngay ket thuc: tong = phan anh 'Da ket thuc'; dat = ket thuc trong <= 2 ngay (48 gio lich) tu luc tiep nhan - giong nhan 'Ty le hoan thanh 48h'.",
       giao_viec_30_phut: "Theo ngay tao phan anh (khong tinh huy): dat = CSKH bam 'Tiep nhan' trong <= 30 phut tu luc tao; chua tiep nhan / tiep nhan muon = khong dat.",

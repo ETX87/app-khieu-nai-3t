@@ -79,7 +79,7 @@ ngày (dùng ảnh chụp tồn đọng hằng ngày). Bấm số liệu → xem
 
 DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · App Gọi phiếu bán hàng (`traIdEcodeal`, mã P → ID Lada, secret `TRA_ID_ECODEAL_KEY`) · ETX nhân sự · Google Drive · Web Push (chuông thông báo theo vai trò).
 
-- **Cổng trả số cho App Mục tiêu (v1.100, 06/12/2026):** `GET /api/partner/muc-tieu/phan-anh?tu=&den=` (`routes/mucTieu.ts`), khoá `MUC_TIEU_API_KEY`
+- **Cổng trả số cho App Mục tiêu (v1.100, 06/12/2026; v1.101 thêm khoá đúng mẫu `tinh_luc`, `giao_viec_30p`, `svip_khao_sat`):** `GET /api/partner/muc-tieu/phan-anh?tu=&den=` (`routes/mucTieu.ts`), khoá `MUC_TIEU_API_KEY`
   (cùng khoá "App Mục tiêu" bên DVBH). Trả `hoan_thanh_48h` (theo ngày kết thúc: 'Da ket thuc', ≤ 2 ngày giờ lịch — như nhãn "Tỷ lệ hoàn thành 48h"),
   `giao_viec_30_phut` (theo ngày tạo, không huỷ: lần "tiep_nhan" đầu tiên trong lịch sử ≤ 30 phút; không có mốc = không đạt), `svip_duoc_khao_sat` = null.
   Chốt 0h VN (giờ 17 UTC thêm vào trigger "0 17,20 * * *") vào `mt_phan_anh_ngay` (migration 0026), tính lại cả tháng.
