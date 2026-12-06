@@ -14,6 +14,8 @@ thêm nữa tài liệu gửi sếp chép thiếu 16 ký tự đầu của khoá
 
 **Kiểm thử:** typecheck; kiểm thật sau deploy (thiếu / sai khoá → 401).
 
+**Đã lên bản thật** 06/12/2026 · v1.103 · commit `ee20b0b`; `npm run deploy` (Version ID 2e201448).
+
 ## 06/12/2026 — v1.102: Giao việc 30 phút tính theo giờ làm việc
 
 **Yêu cầu (nguyên văn, chủ hệ thống chốt):** "Giao việc 30 phút (từ khi ca được tạo đến khi tiếp nhân - tính theo 8h giờ làm việc - bỏ cn + chiều thứ 7)";
