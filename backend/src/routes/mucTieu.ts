@@ -17,8 +17,9 @@ async function khoaDung(guiLen: string, dung: string): Promise<boolean> {
 
 mucTieu.get("/phan-anh", async (c) => {
   if (!c.env.MUC_TIEU_API_KEY) return c.json({ error: "CHUA_CAU_HINH" }, 503);
-  const khoa = c.req.header("X-API-Key") ?? "";
-  if (!khoa || !(await khoaDung(khoa, c.env.MUC_TIEU_API_KEY))) return c.json({ error: "INVALID_API_KEY" }, 401);
+  // Bo khoang trang / CR o 2 dau ca khoa gui len lan secret (2026-12-06: secret dat tu Windows dinh CR cuoi -> khoa dung van bi 401).
+  const khoa = (c.req.header("X-API-Key") ?? "").trim();
+  if (!khoa || !(await khoaDung(khoa, c.env.MUC_TIEU_API_KEY.trim()))) return c.json({ error: "INVALID_API_KEY" }, 401);
   const homQua = new Date(Date.parse(`${nowVN().slice(0, 10)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   const den = c.req.query("den") || homQua;
   const tu = c.req.query("tu") || `${den.slice(0, 7)}-01`;

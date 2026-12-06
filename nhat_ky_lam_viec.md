@@ -3,6 +3,17 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 06/12/2026 — v1.103: Cổng App Mục tiêu bỏ khoảng trắng / ký tự xuống dòng khi so khoá
+
+**Yêu cầu (nguyên văn):** "sếp phản hồi là 2 key xong ok rồi, key đầu cho app dvbh + khiếu nại ko được. check giúp tôi".
+
+**Nguyên nhân:** bản gốc khoá "App Mục tiêu" trong kho dính ký tự xuống dòng ẩn ở cuối (dán từ Windows) → secret trên Cloudflare có thể dính theo, khoá đúng 64 ký tự vẫn bị 401;
+thêm nữa tài liệu gửi sếp chép thiếu 16 ký tự đầu của khoá.
+
+**Đã làm:** `routes/mucTieu.ts` so khoá sau khi `trim()` cả khoá gửi lên lẫn secret.
+
+**Kiểm thử:** typecheck; kiểm thật sau deploy (thiếu / sai khoá → 401).
+
 ## 06/12/2026 — v1.102: Giao việc 30 phút tính theo giờ làm việc
 
 **Yêu cầu (nguyên văn, chủ hệ thống chốt):** "Giao việc 30 phút (từ khi ca được tạo đến khi tiếp nhân - tính theo 8h giờ làm việc - bỏ cn + chiều thứ 7)";
