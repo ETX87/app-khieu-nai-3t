@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 06/12/2026 — v1.100: Cổng trả số cho App Mục tiêu
+
+**Yêu cầu:** "LƯỢT 3" của trợ lý Giám đốc — `GET /api/partner/muc-tieu/phan-anh?tu=&den=`, cùng khoá với cổng DVBH: hoàn thành 48h, giao việc trong 30 phút,
+SVIP được khảo sát. Chủ hệ thống chốt: giao việc 30' = từ lúc tạo đến lúc CSKH bấm Tiếp nhận.
+
+**Đã làm:** bảng `mt_phan_anh_ngay` + `mt_chot_thang` (migration 0026), chốt 0h tính lại cả tháng, cổng chỉ đọc khoá `MUC_TIEU_API_KEY`.
+
+**Kiểm thử (D1 thật, chỉ đọc, tháng 11):** hoàn thành 48h 773 / 1.455 (khớp số trợ lý); giao việc 30' 292 / 1.451 — 278 phản ánh không có mốc "Tiếp nhận"
+trong lịch sử (tính không đạt). SVIP khảo sát: app chưa lưu → null.
+
 ## 05/12/2026 — v1.099: Gửi khiếu nại sang DVBH + API chỉ đọc cho DVBH
 
 **Yêu cầu (từ phiên DVBH):** "App khiếu nại tự động bắn API nếu ghi nhận 1 khiếu nại liên quan đến 1 ID CRM … Khi mở UI chi tiết ca bị khiếu nại thì sẽ

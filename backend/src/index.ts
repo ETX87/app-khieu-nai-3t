@@ -3,6 +3,8 @@ import type { Env } from "./types";
 import authRoutes from "./routes/auth";
 import khieuNaiRoutes from "./routes/khieuNai";
 import ngoaiRoutes from "./routes/ngoai";
+import mucTieuRoutes from "./routes/mucTieu";
+import { chotPhanAnhDem } from "./lib/mucTieuPhanAnh";
 import settingsRoutes from "./routes/settings";
 import usersRoutes from "./routes/users";
 import thongBaoRoutes from "./routes/thongBao";
@@ -23,6 +25,8 @@ app.get("/api/cua-so", async (c) => c.json(await layCuaSoThongTin(c.env.CUA_SO_K
 
 // 2026-12-05: API chi doc cho app DVBH (khoa rieng DVBH_DOC_API_KEY, khong can dang nhap) - routes/ngoai.ts.
 app.route("/api/ngoai", ngoaiRoutes);
+// 2026-12-06: cong tra so cho App Muc tieu (khoa MUC_TIEU_API_KEY) - routes/mucTieu.ts.
+app.route("/api/partner/muc-tieu", mucTieuRoutes);
 app.route("/api/auth", authRoutes);
 app.route("/api/khieu-nai", khieuNaiRoutes);
 app.route("/api/settings", settingsRoutes);
@@ -41,6 +45,11 @@ export default {
     // Cron moi gio (them 28/10/2026): dong bo tu dong CRM + Lada phat sinh cho ca ton (lib/dongBoTuDong.ts).
     if (event.cron === CRON_DONG_BO) {
       ctx.waitUntil(chayDongBoTuDong(env));
+      return;
+    }
+    // 0h VN (17 UTC, them 2026-12-06 vao CUNG trigger "0 17,20 * * *"): chi chot so cho cong App Muc tieu (lib/mucTieuPhanAnh.ts).
+    if (new Date(event.scheduledTime).getUTCHours() === 17) {
+      ctx.waitUntil(chotPhanAnhDem(env.DB));
       return;
     }
     ctx.waitUntil(runEtxNhanSuSyncWithState(env, env.DB));
