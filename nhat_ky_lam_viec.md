@@ -3,6 +3,17 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 07/12/2026 — v1.104: Cổng phản ánh tự chốt tháng chưa chốt khi được gọi
+
+**Yêu cầu (nguyên văn):** "Cổng Phản ánh (app Tiếp nhận phản ánh): khoá đã được nhận, nhưng tháng 10, 11, 12 đều trả về số 0 và chưa ghi giờ tính số".
+
+**Nguyên nhân:** cron 0h chỉ chốt tháng của hôm qua + tháng trước; lần chốt đầu 0h 07/12 (00:00:49) mới có T11 (48h 773 / 1.455, giao việc 30' 599 / 1.451) và T12
+→ gọi trước đó = 0; tháng 10 trở về trước không bao giờ được chốt.
+
+**Đã làm:** `chotThangThieu()` (`lib/mucTieuPhanAnh.ts`) — tháng trong [tu, den] chưa có `mt_chot_thang` thì chốt ngay ở lần gọi đầu (≤ 13 tháng); gọi trong `routes/mucTieu.ts`.
+
+**Kiểm thử:** local (khoá thử) — tháng 08, 09 chưa chốt → gọi là có số + `tinh_luc`; typecheck.
+
 ## 06/12/2026 — v1.103: Cổng App Mục tiêu bỏ khoảng trắng / ký tự xuống dòng khi so khoá
 
 **Yêu cầu (nguyên văn):** "sếp phản hồi là 2 key xong ok rồi, key đầu cho app dvbh + khiếu nại ko được. check giúp tôi".

@@ -4,7 +4,7 @@
 import { Hono } from "hono";
 import type { Env } from "../types";
 import { nowVN } from "../lib/vnTime";
-import { docPhanAnh } from "../lib/mucTieuPhanAnh";
+import { chotThangThieu, docPhanAnh } from "../lib/mucTieuPhanAnh";
 
 const mucTieu = new Hono<{ Bindings: Env }>();
 const NGAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,6 +29,7 @@ mucTieu.get("/phan-anh", async (c) => {
     return c.json({ error: "INVALID_NGAY", message: "tu / den dang YYYY-MM-DD" }, 400);
   }
   if (tu > den) return c.json({ error: "TU_SAU_DEN" }, 400);
+  await chotThangThieu(c.env.DB, tu, den);
   return c.json(await docPhanAnh(c.env.DB, tu, den));
 });
 
