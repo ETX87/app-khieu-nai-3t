@@ -14,6 +14,8 @@ chia trang `trang` / `so_dong` (≤ 1.000). Không truyền gì → đầu thán
 
 **Kiểm thử local (khoá thử):** thiếu khoá 401; 08–12/2026 = 25 phản ánh (69 cột); `trang_thai=ton` 16; trang 2 / 10 dòng `con_nua` đúng; trạng thái / `theo` sai → 400. Typecheck.
 
+**Đã lên bản thật** 07/12/2026 · v1.105 · commit `4a26f49`; `npm run deploy` (Version ID ea1eae09). Kiểm thật: thiếu khoá → 401.
+
 ## 07/12/2026 — v1.104: Cổng phản ánh tự chốt tháng chưa chốt khi được gọi
 
 **Yêu cầu (nguyên văn):** "Cổng Phản ánh (app Tiếp nhận phản ánh): khoá đã được nhận, nhưng tháng 10, 11, 12 đều trả về số 0 và chưa ghi giờ tính số".
