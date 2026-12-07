@@ -14,6 +14,8 @@
 
 **Kiểm thử:** local (khoá thử) — tháng 08, 09 chưa chốt → gọi là có số + `tinh_luc`; typecheck.
 
+**Đã lên bản thật** 07/12/2026 · v1.104 · commit `543592a`; `npm run deploy` (Version ID 2595b49b).
+
 ## 06/12/2026 — v1.103: Cổng App Mục tiêu bỏ khoảng trắng / ký tự xuống dòng khi so khoá
 
 **Yêu cầu (nguyên văn):** "sếp phản hồi là 2 key xong ok rồi, key đầu cho app dvbh + khiếu nại ko được. check giúp tôi".
