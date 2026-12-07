@@ -3,6 +3,17 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 07/12/2026 — v1.105: API full danh sách phản ánh cho hệ thống Giám đốc (`GET /api/partner/muc-tieu/khieu-nai`)
+
+**Yêu cầu (nguyên văn):** "giám đốc cần api mua hàng, tiếp nhận khiếu nại để lấy full danh sách như thể tải dữ liệu về => vẫn dùng key đó, thêm 1 cách gọi cả danh sách
+theo khoảng ngày hoặc trạng thái ở 2 hệ thống".
+
+**Đã làm:** route `/khieu-nai` trong `routes/mucTieu.ts` (CÙNG khoá "App Mục tiêu"): mọi cột bảng `khieu_nai` như nút tải dữ liệu (bỏ 2 cột tra cứu thô `crm_tra_cuu`,
+`ma_phieu_tra_cuu`). Lọc `tu` / `den` theo `theo` = tiep_nhan | ket_thuc | huy | cap_nhat; `trang_thai` = cho_tiep_nhan | dang_xu_ly | cho_chot_ket_thuc | da_ket_thuc | huy | ton;
+chia trang `trang` / `so_dong` (≤ 1.000). Không truyền gì → đầu tháng hôm qua → hôm qua theo ngày tiếp nhận. Có cả tên, SĐT, địa chỉ khách (như file tải về).
+
+**Kiểm thử local (khoá thử):** thiếu khoá 401; 08–12/2026 = 25 phản ánh (69 cột); `trang_thai=ton` 16; trang 2 / 10 dòng `con_nua` đúng; trạng thái / `theo` sai → 400. Typecheck.
+
 ## 07/12/2026 — v1.104: Cổng phản ánh tự chốt tháng chưa chốt khi được gọi
 
 **Yêu cầu (nguyên văn):** "Cổng Phản ánh (app Tiếp nhận phản ánh): khoá đã được nhận, nhưng tháng 10, 11, 12 đều trả về số 0 và chưa ghi giờ tính số".
