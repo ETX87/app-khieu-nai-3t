@@ -8,14 +8,30 @@ import { Modal } from "../components/ui/Modal";
 import { Btn } from "../components/ui/Btn";
 import { Field, Input, Textarea } from "../components/ui/Input";
 import { useToast } from "../components/ui/Toast";
+import { Select } from "../components/ui/Select";
+import { useSettingsOptions } from "../api/useSettingsOptions";
+import { useAuth } from "../auth/AuthContext";
 import {
   DINH_KEM_ERROR_MESSAGES, DINH_KEM_MAX_ANH, DINH_KEM_MAX_VIDEO, VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_S,
   compressImage, readVideoDuration,
 } from "../lib/dinhKem";
 
-// Tao phan anh (2026-12-03): bam "Tao phan anh" -> chon "Tao nhanh bang ma P" (form ben duoi) hoac "Tao day du"
-// (KhieuNaiForm nhu cu). Tao nhanh chi can ma phieu + mo ta + anh/video; backend POST /khieu-nai/tao-nhanh tu
-// dien phan con lai (Nguon NSKX, Direct sale, "Cho danh gia"...) va keo thong tin khach theo ma phieu.
+// Tao phan anh (2026-12-03): bam "Tao phan anh" -> chon "Tao nhanh" (form ben duoi) hoac "Tao day du"
+// (KhieuNaiForm nhu cu). Tao nhanh chi can 1 ma (ma P / ID Lada / ID truy xuat - 2026-12-10) + mo ta + anh/video;
+// backend POST /khieu-nai/tao-nhanh tu dien phan con lai (Nguon NSKX, "Cho danh gia"...) va keo thong tin khach
+// theo ma. "Phan loai van de" (nhom yeu cau) mac dinh Direct sale, chon lai duoc, nho lua chon gan nhat.
+
+type LoaiMa = "p" | "lada" | "truy_van";
+const LOAI_MA: LoaiMa[] = ["p", "lada", "truy_van"];
+const KHOA_LOAI_MA = "tao_nhanh_loai_ma";
+const khoaNhomYeuCau = (email?: string) => `tao_nhanh_nhom_yeu_cau:${email ?? ""}`;
+const NHOM_YEU_CAU_MAC_DINH = "Direct sale";
+function docLs(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function ghiLs(key: string, v: string) {
+  try { localStorage.setItem(key, v); } catch { /* ignore */ }
+}
 
 export function chuanHoaMaPhieu(v: string): string {
   return v.replace(/\s+/g, "").toUpperCase();
@@ -56,6 +72,10 @@ export function TaoNhanhModal({
 }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const [loaiMa, setLoaiMa] = useState<LoaiMa>(() => (LOAI_MA as string[]).includes(docLs(KHOA_LOAI_MA) ?? "") ? (docLs(KHOA_LOAI_MA) as LoaiMa) : "p");
+  const [nhomYeuCau, setNhomYeuCau] = useState(NHOM_YEU_CAU_MAC_DINH);
+  const nhomYeuCauOpts = useSettingsOptions("nhom_yeu_cau");
   const [maPhieu, setMaPhieu] = useState("");
   const [moTa, setMoTa] = useState("");
   const [anh, setAnh] = useState<{ file: File; previewUrl: string }[]>([]);
@@ -68,34 +88,43 @@ export function TaoNhanhModal({
   useEffect(() => {
     if (!open) return;
     setMaPhieu(""); setMoTa(""); setVideo([]); setXemTruoc(null);
+    // Mac dinh theo lua chon gan nhat cua nguoi tao (luu tren may theo email), chua co thi Direct sale.
+    setNhomYeuCau(docLs(khoaNhomYeuCau(user?.email)) || NHOM_YEU_CAU_MAC_DINH);
     setAnh((prev) => { prev.forEach((p) => URL.revokeObjectURL(p.previewUrl)); return []; });
   }, [open]);
 
+  const chuanHoa = (v: string) => (loaiMa === "p" ? chuanHoaMaPhieu(v) : v.replace(/\s+/g, ""));
+  const doiLoaiMa = (v: LoaiMa) => {
+    setLoaiMa(v); ghiLs(KHOA_LOAI_MA, v);
+    setMaPhieu(""); setXemTruoc(null); traSeq.current++;
+  };
+
   const traMaPhieu = async () => {
-    const ma = chuanHoaMaPhieu(maPhieu);
+    const ma = chuanHoa(maPhieu);
     if (!ma) return;
     const seq = ++traSeq.current;
-    if (!/^P\d+$/.test(ma)) {
+    if (loaiMa === "p" && !/^P\d+$/.test(ma)) {
       setXemTruoc({ canhBao: t("taoNhanh.canhBao.MA_PHIEU_KHONG_CO") });
       return;
     }
     setDangTra(true);
     try {
+      const thamSo = loaiMa === "truy_van" ? "id_truy_van" : "id_lada";
       const res = await api.get<{
         found: boolean; warning?: string; fill?: Record<string, string>;
-        maPhieu?: { idLada: string };
-      }>(`/khieu-nai/tra-cuu?id_lada=${encodeURIComponent(ma)}`);
+        maPhieu?: { idLada: string }; idLada?: string | null;
+      }>(`/khieu-nai/tra-cuu?${thamSo}=${encodeURIComponent(ma)}`);
       if (seq !== traSeq.current) return;
       if (res.warning?.startsWith("MA_PHIEU_")) {
         setXemTruoc({ canhBao: t(`taoNhanh.canhBao.${res.warning}`) });
       } else {
         const f = res.fill ?? {};
         setXemTruoc({
-          idLada: res.maPhieu?.idLada,
+          idLada: res.maPhieu?.idLada ?? (loaiMa === "truy_van" ? res.idLada ?? undefined : undefined),
           tenKhach: f.ten_khach,
           model: [f.hang, f.model].filter(Boolean).join(" · ") || undefined,
           diaChi: [f.phuong_xa ?? f.phuong_xa_moi, f.quan_huyen, f.tinh ?? f.tinh_moi].filter(Boolean).join(", ") || undefined,
-          canhBao: res.found ? undefined : t("taoNhanh.canhBao.KHONG_CO_THONG_TIN"),
+          canhBao: res.found ? undefined : t(loaiMa === "p" ? "taoNhanh.canhBao.KHONG_CO_THONG_TIN" : loaiMa === "lada" ? "taoNhanh.canhBao.KHONG_THAY_LADA" : "taoNhanh.canhBao.KHONG_THAY_TRUY_VAN"),
         });
       }
     } catch {
@@ -160,10 +189,13 @@ export function TaoNhanhModal({
   const tao = useMutation({
     mutationFn: () =>
       api.post<{ khieuNai: KhieuNai; ma_phieu_warning?: string }>("/khieu-nai/tao-nhanh", {
-        ma_phieu: chuanHoaMaPhieu(maPhieu),
+        loai_ma: loaiMa,
+        ma: chuanHoa(maPhieu),
         thong_tin_ban_dau: moTa.trim(),
+        nhom_yeu_cau: nhomYeuCau,
       }),
     onSuccess: async (data) => {
+      ghiLs(khoaNhomYeuCau(user?.email), nhomYeuCau);
       if (data.ma_phieu_warning) showToast(t("taoNhanh.daTaoCanhBao", { msg: t(`taoNhanh.canhBao.${data.ma_phieu_warning}`) }), "error");
       else showToast(t("form.toast.createSuccess"), "success");
       if (anh.length > 0 || video.length > 0) await taiLen(data.khieuNai.id);
@@ -175,7 +207,9 @@ export function TaoNhanhModal({
     },
   });
 
-  const thieu = !chuanHoaMaPhieu(maPhieu) || !moTa.trim();
+  const thieu = !chuanHoa(maPhieu) || !moTa.trim() || !nhomYeuCau;
+  const nhomOpts = (nhomYeuCauOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }));
+  if (nhomYeuCau && !nhomOpts.some((o) => o.value === nhomYeuCau)) nhomOpts.unshift({ value: nhomYeuCau, label: nhomYeuCau });
   const [hoi, hopHoi] = useHoiXacNhan();
   const dong = async () => {
     if ((maPhieu || moTa || anh.length || video.length) && !tao.isPending && !(await hoi(t("form.confirmDiscard"), { nguyHiem: true }))) return;
@@ -202,13 +236,23 @@ export function TaoNhanhModal({
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label={t("taoNhanh.maPhieu")} hint={t("taoNhanh.maPhieuHint")}>
+        <Field label={t("taoNhanh.taoBang")}>
+          <div className="seg self-start" role="radiogroup" aria-label={t("taoNhanh.taoBang")}>
+            {LOAI_MA.map((v) => (
+              <button key={v} type="button" role="radio" aria-checked={loaiMa === v} className={loaiMa === v ? "on" : ""} onClick={() => doiLoaiMa(v)}>
+                {t(`taoNhanh.loaiMa.${v}`)}
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        <Field label={t(`taoNhanh.nhanMa.${loaiMa}`)} hint={t(`taoNhanh.goiYMa.${loaiMa}`)}>
           <div className="flex gap-1.5">
             <Input
               value={maPhieu}
-              placeholder="P10383"
+              placeholder={t(`taoNhanh.viDuMa.${loaiMa}`)}
               autoCapitalize="characters"
-              onChange={(e) => { setMaPhieu(chuanHoaMaPhieu(e.target.value)); setXemTruoc(null); }}
+              onChange={(e) => { setMaPhieu(chuanHoa(e.target.value)); setXemTruoc(null); }}
               onBlur={() => void traMaPhieu()}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void traMaPhieu(); } }}
             />
@@ -221,7 +265,7 @@ export function TaoNhanhModal({
         {xemTruoc && (
           xemTruoc.canhBao ? (
             <div className="bn">
-              ⚠ {xemTruoc.canhBao} <span className="block text-xs">{t("taoNhanh.vanChoLuu")}</span>
+              ⚠ {xemTruoc.canhBao} <span className="block text-xs">{t(loaiMa === "p" ? "taoNhanh.vanChoLuu" : "taoNhanh.vanChoLuuKhac")}</span>
             </div>
           ) : (
             <div className="bn xanh">
@@ -231,6 +275,10 @@ export function TaoNhanhModal({
             </div>
           )
         )}
+
+        <Field label={t("taoNhanh.phanLoaiVanDe")} hint={t("taoNhanh.phanLoaiVanDeHint")}>
+          <Select value={nhomYeuCau} onChange={(e) => setNhomYeuCau(e.target.value)} options={nhomOpts} />
+        </Field>
 
         <Field label={t("taoNhanh.moTa")}>
           <Textarea rows={5} value={moTa} onChange={(e) => setMoTa(e.target.value)} placeholder={t("taoNhanh.moTaPlaceholder")} />
@@ -286,7 +334,7 @@ export function TaoNhanhModal({
           <p className="text-xs text-ink-faint">{t("taoNhanh.mediaNote")}</p>
         </div>
 
-        <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">{t("taoNhanh.tuDien")}</p>
+        <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">{t(`taoNhanh.tuDienTheo.${loaiMa}`)}</p>
       </div>
     </Modal>
     </>

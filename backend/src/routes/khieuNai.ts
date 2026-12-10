@@ -858,6 +858,24 @@ async function traCuuIdLada(env: Env, idLada: string) {
   return { results, fill, recent, preview, externalWarning, found };
 }
 
+// Tra cuu theo ID Truy xuat: chi co du lieu noi bo (API Ecolada chi nhan ma ID Lada). Neu phan anh cu cung ID
+// truy xuat co ghi ID Lada -> tra cuu tiep ID Lada do (noi bo + Ecolada) de lay thong tin khach moi nhat; cac
+// truong noi bo da co van uu tien (2026-12-10, tao nhanh bang ID truy xuat).
+async function traCuuIdTruyVan(env: Env, idTruyVan: string) {
+  const { results, fill, recent } = await localIdentityLookup(env.DB, "id_truy_van", idTruyVan);
+  const row = await env.DB.prepare(
+    "SELECT id_lada FROM khieu_nai WHERE id_truy_van = ? AND COALESCE(id_lada, '') != '' ORDER BY ngay_tiep_nhan DESC LIMIT 1",
+  ).bind(idTruyVan).first<{ id_lada: string }>();
+  const idLada = row?.id_lada ?? null;
+  let found = results.length > 0;
+  if (idLada) {
+    const lada = await traCuuIdLada(env, idLada);
+    for (const [k, v] of Object.entries(lada.fill)) if (v && !fill[k]) fill[k] = v;
+    found = found || lada.found;
+  }
+  return { found, fill, recent, idLada };
+}
+
 app.get("/tra-cuu", async (c) => {
   let idLada = c.req.query("id_lada")?.trim();
   const idCrm = chuanHoaIdCrm(c.req.query("id_crm"));
@@ -869,8 +887,8 @@ app.get("/tra-cuu", async (c) => {
   // bo (2026-09-21) - truoc day nhanh nay bi dung nham lai API id_lada nen luon tra ve "khong tim
   // thay" voi gia tri ID Truy xuat that.
   if (idTruyVan) {
-    const { results, fill, recent } = await localIdentityLookup(c.env.DB, "id_truy_van", idTruyVan);
-    return c.json({ found: results.length > 0, source: "truy_van", fill, recent });
+    const kq = await traCuuIdTruyVan(c.env, idTruyVan);
+    return c.json({ found: kq.found, source: "truy_van", fill: kq.fill, recent: kq.recent, idLada: kq.idLada });
   }
 
   // Go "ma phieu" ban hang (P10383) vao o ID Lada -> doi sang ID Lada that qua API traIdEcodeal (app Goi
@@ -1793,8 +1811,9 @@ app.post("/:id/phu-trach", requireRole("CSKH", "NV Sale", "Tổng đài viên", 
 });
 
 // ---------- Tao nhanh bang ma phieu ban hang (2026-12-03) ----------
-// Nguoi tao chi nhap ma phieu (P...) + mo ta + anh/video (upload rieng qua /:id/dinh-kem sau khi tao).
-// Con lai dien mac dinh: Nguon NSKX (Lada), Nguoi bao = nguoi tao, Nhom yeu cau "Direct sale", Nhom van de +
+// Nguoi tao chi nhap ma phieu (P...) / ID Lada / ID truy xuat (2026-12-10) + mo ta + anh/video (upload rieng qua
+// /:id/dinh-kem sau khi tao). Phan loai van de (nhom_yeu_cau) mac dinh "Direct sale", nguoi tao chon lai duoc.
+// Con lai dien mac dinh: Nguon NSKX (Lada), Nguoi bao = nguoi tao, Nhom van de +
 // Van de dau vao "Cho danh gia" (CSKH phai phan loai lai truoc khi dong/chot ca - CAN_PHAN_LOAI_VAN_DE).
 // Thong tin khach + dia chi + san pham keo theo ma phieu -> ID Lada -> traCuuIdLada. Ma phieu sai / chua len
 // Lada / loi ket noi van cho luu, ghi ma_phieu_tra_cuu de hien canh bao toi khi dong bo lai thanh cong.
@@ -1814,26 +1833,58 @@ async function fillTuMaPhieu(env: Env, raw: unknown) {
   return { kq, fill };
 }
 
+// Tao nhanh bang ID Lada / ID truy xuat (2026-12-10): khong tim thay van cho luu (CSKH bo sung sau), chi canh bao.
+const MA_NHANH_WARNING = { lada: "KHONG_THAY_LADA", truy_van: "KHONG_THAY_TRUY_VAN" } as const;
+const chuanHoaMa = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, "") : "");
+
 app.post("/tao-nhanh", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN CSKH", "QL", "Admin"), async (c) => {
   const user = c.get("user");
   const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
   const moTa = typeof body.thong_tin_ban_dau === "string" ? body.thong_tin_ban_dau.trim() : "";
-  if (!chuanHoaMaPhieu(body.ma_phieu)) return c.json({ error: "THIEU_MA_PHIEU" }, 400);
+  // loai_ma: "p" (ma phieu, mac dinh - tuong thich ban cu chi gui ma_phieu) | "lada" | "truy_van".
+  const loaiMa = body.loai_ma === "lada" || body.loai_ma === "truy_van" ? body.loai_ma : "p";
+  const ma = loaiMa === "p" ? chuanHoaMaPhieu(body.ma ?? body.ma_phieu) : chuanHoaMa(body.ma);
+  if (!ma) return c.json({ error: loaiMa === "p" ? "THIEU_MA_PHIEU" : "THIEU_MA" }, 400);
   if (!moTa) return c.json({ error: "THIEU_MO_TA" }, 400);
+  // Phan loai van de (nhom yeu cau): nguoi tao chon lai duoc, phai nam trong danh muc dang dung; mac dinh Direct sale.
+  let nhomYeuCau = "Direct sale";
+  if (typeof body.nhom_yeu_cau === "string" && body.nhom_yeu_cau.trim()) {
+    const ok = await c.env.DB.prepare("SELECT 1 FROM settings_option WHERE nhom = 'nhom_yeu_cau' AND active = 1 AND gia_tri = ?")
+      .bind(body.nhom_yeu_cau.trim()).first();
+    if (!ok) return c.json({ error: "NHOM_YEU_CAU_KHONG_HOP_LE" }, 400);
+    nhomYeuCau = body.nhom_yeu_cau.trim();
+  }
 
-  const { kq, fill } = await fillTuMaPhieu(c.env, body.ma_phieu);
+  let fill: Record<string, string> = {};
+  let maCols: Record<string, unknown>;
+  let warning: string | undefined;
+  if (loaiMa === "p") {
+    const r = await fillTuMaPhieu(c.env, ma);
+    fill = r.fill;
+    maCols = { id_lada: r.kq.trangThai === "OK" ? r.kq.idLada : null, ma_phieu: r.kq.ma, ma_phieu_tra_cuu: r.kq.trangThai };
+    warning = r.kq.trangThai === "OK" ? undefined : MA_PHIEU_WARNING[r.kq.trangThai];
+  } else if (loaiMa === "lada") {
+    const r = await traCuuIdLada(c.env, ma);
+    fill = r.fill;
+    maCols = { id_lada: ma };
+    warning = r.found ? undefined : MA_NHANH_WARNING.lada;
+  } else {
+    const r = await traCuuIdTruyVan(c.env, ma);
+    fill = r.fill;
+    maCols = { id_truy_van: ma, id_lada: r.idLada };
+    warning = r.found ? undefined : MA_NHANH_WARNING.truy_van;
+  }
+
   const autoReceived = tuTiepNhan(user);
   const ts = nowVN();
   const columnsBase: Record<string, unknown> = {
     ...Object.fromEntries(TAO_NHANH_FILL.map((k) => [k, fill[k] ?? null])),
     phan_loai_kh: fill.phan_loai_kh ?? "Thường",
-    id_lada: kq.trangThai === "OK" ? kq.idLada : null,
-    ma_phieu: kq.ma,
-    ma_phieu_tra_cuu: kq.trangThai,
+    ...maCols,
     thong_tin_ban_dau: moTa,
     nguoi_bao: user.ten?.trim() || user.email,
     muc_do: "Trung bình",
-    nhom_yeu_cau: "Direct sale",
+    nhom_yeu_cau: nhomYeuCau,
     nhom_van_de: CHO_DANH_GIA,
     van_de_dau_vao: CHO_DANH_GIA,
     nguon: "Lada",
@@ -1845,7 +1896,7 @@ app.post("/tao-nhanh", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN 
     ngay_thay_doi: ts,
   };
   const created = await chenKhieuNai(c.env, c.executionCtx, user, columnsBase, autoReceived);
-  return c.json({ khieuNai: created, ma_phieu_warning: kq.trangThai === "OK" ? undefined : MA_PHIEU_WARNING[kq.trangThai] }, 201);
+  return c.json({ khieuNai: created, ma_phieu_warning: warning }, 201);
 });
 
 // Dong bo lai ma phieu bang tay (ca tao nhanh co canh bao ma phieu). Cho sua ma phieu (body.ma_phieu) neu go

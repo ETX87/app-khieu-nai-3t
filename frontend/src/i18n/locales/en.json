@@ -1176,11 +1176,11 @@
   },
   "taoNhanh": {
     "chonTitle": "Create complaint",
-    "chonNhanh": "Quick create with P code",
-    "chonNhanhMoTa": "Only the order slip code, description and photos/videos — customer info is filled from the P code.",
+    "chonNhanh": "Quick create by P code / Lada ID / Trace ID",
+    "chonNhanhMoTa": "Enter just one code, a description and photos/videos — customer info is filled from the code.",
     "chonDayDu": "Full form",
     "chonDayDuMoTa": "Enter all fields as before.",
-    "title": "Quick create with P code",
+    "title": "Quick create complaint",
     "maPhieu": "Customer order slip code (P code) *",
     "maPhieuHint": "E.g. P10383 — press Enter / Search to preview customer info.",
     "moTa": "Complaint description *",
@@ -1195,7 +1195,9 @@
       "MA_PHIEU_KHONG_CO": "P code is wrong or does not exist in the order slip app.",
       "MA_PHIEU_CHUA_LEN_LADA": "Order slip exists but is not on Lada yet (pending approval).",
       "MA_PHIEU_LOI": "Could not reach the order slip app to look up the P code.",
-      "KHONG_CO_THONG_TIN": "P code resolved but no customer info was found."
+      "KHONG_CO_THONG_TIN": "P code resolved but no customer info was found.",
+      "KHONG_THAY_LADA": "This Lada ID was not found on Lada or in past complaints — CSKH will add customer info later.",
+      "KHONG_THAY_TRUY_VAN": "No past complaint has this trace ID — CSKH will add customer info later."
     },
     "bannerMaPhieu": "P code {{ma}} has no data yet:",
     "dongBoLai": "Sync P code",
@@ -1205,7 +1207,36 @@
     "phanLoaiNgay": "Classify now",
     "checklistPhanLoai": "Issue classification",
     "errCanPhanLoai": "Classify Issue group / Input issue (currently \"Pending review\") before closing.",
-    "listMaPSai": "P code has no data yet"
+    "listMaPSai": "P code has no data yet",
+    "taoBang": "Create by",
+    "loaiMa": {
+      "p": "P code",
+      "lada": "Lada ID",
+      "truy_van": "Trace ID"
+    },
+    "nhanMa": {
+      "p": "Customer's order code (P code) *",
+      "lada": "Customer's Lada ID *",
+      "truy_van": "Device trace ID *"
+    },
+    "goiYMa": {
+      "p": "E.g. P10383 — press Enter / Search to preview customer info.",
+      "lada": "E.g. B1391729 — looks up the Lada order + past complaints with this Lada ID.",
+      "truy_van": "Looks up past complaints with this trace ID; if one has a Lada ID, Lada info is added."
+    },
+    "viDuMa": {
+      "p": "P10383",
+      "lada": "B1391729",
+      "truy_van": "Trace ID"
+    },
+    "phanLoaiVanDe": "Issue classification *",
+    "phanLoaiVanDeHint": "Defaults to Direct sale — you can change it; next time it uses your last choice.",
+    "tuDienTheo": {
+      "p": "Auto-filled: Source NSKX · Reporter = you · Issue group & type: Pending review (CSKH will reclassify) · Customer, address, product from the P code.",
+      "lada": "Auto-filled: Source NSKX · Reporter = you · Issue group & type: Pending review (CSKH will reclassify) · Customer, address, product from the Lada ID.",
+      "truy_van": "Auto-filled: Source NSKX · Reporter = you · Issue group & type: Pending review (CSKH will reclassify) · Customer, address, product from past complaints with this trace ID."
+    },
+    "vanChoLuuKhac": "You can still save — CSKH will complete the customer info."
   },
   "gd": {
     "tabDanhSach": "List",

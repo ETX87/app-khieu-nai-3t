@@ -18,7 +18,7 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 |---|---|
 | Trang chủ | Số ca theo trạng thái, việc của tôi |
 | Phản ánh (danh sách) | Menu cột 2 chỉ góc nhìn hay dùng (Tất cả, Ca của tôi, trạng thái tồn kèm số, Đã kết thúc, Hủy); góc nhìn "Cần chú ý" là tab trên thanh trên kèm số; mọi bộ lọc (nguồn, loại khách, trạng thái, mức độ, nhóm, địa bàn, lỗi, CRM, người tạo…) trong tấm ≡ Bộ lọc, chọn nhiều; tên bảng + số dòng + ☆ Bộ lọc / Cột / Excel trên thanh trên; chip đang lọc chỉ hiện khi có lọc; bảng kéo đổi độ rộng cột (lưu trên máy), mỗi dòng gọn 1 dòng; icon theo loại lỗi; thanh việc ghim đáy (Tạo phản ánh / Đóng ca hàng loạt) |
-| Tạo phản ánh | Chọn **Tạo nhanh bằng mã P** (mã P + mô tả + ≤ 10 ảnh / ≤ 3 video, còn lại tự điền) hoặc **Tạo đầy đủ** (tra ID CRM / ID Lada / ID truy xuất / mã P để điền sẵn; nhớ Nguồn chọn gần nhất; đính kèm ảnh / video) |
+| Tạo phản ánh | Chọn **Tạo nhanh** bằng **mã P / ID Lada / ID truy xuất** (chọn loại mã + 1 mã + Phân loại vấn đề — mặc định Direct sale, chọn lại được, nhớ lựa chọn gần nhất của người tạo — + mô tả + ≤ 10 ảnh / ≤ 3 video, còn lại tự điền) hoặc **Tạo đầy đủ** (tra ID CRM / ID Lada / ID truy xuất / mã P để điền sẵn; nhớ Nguồn chọn gần nhất; đính kèm ảnh / video) |
 | Chi tiết phản ánh | Trang trong cột nội dung (‹ quay lại, ‹ › chuyển ca), dải luồng 6 mốc C1–C6 có ngày/người/hạn (bấm mốc lọc tiến trình), thanh việc ghim đáy theo bước hiện tại: thông tin ca + CRM, tiến trình / giải trình, đánh giá 4 lỗi + kết luận, đánh giá QL, đính kèm, lịch sử; nút theo vai trò (Tiếp nhận, Đóng ca, Chốt, Hủy, Mở lại, Đồng bộ CRM) |
 | Báo cáo | Tổng quan tháng, Vận hành hằng ngày, Tốc độ xử lý, SLA, trùng lặp, chốt lỗi; bấm số → danh sách ca |
 | Cấu hình | Danh mục lựa chọn, kết nối Google Drive, ngày nghỉ |
@@ -27,6 +27,7 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 ## 4. Quy tắc nghiệp vụ
 
 - Đóng ca / chốt khi đủ 4 lỗi + kết luận và đã phân loại vấn đề (không còn "Chờ đánh giá"); chốt cần đánh giá QL.
+- Ca tạo nhanh bằng ID Lada / ID truy xuất không tìm thấy dữ liệu vẫn lưu (cảnh báo lúc tạo, CSKH bổ sung thông tin khách sau).
 - Ca tạo nhanh: mã P sai vẫn lưu, cảnh báo hiện liên tục tới khi đồng bộ mã P thành công; CSKH tiếp nhận phải phân loại lại Nhóm / Vấn đề đầu vào.
 - Giải trình lý do chậm mỗi 24 giờ; quá hạn khoá thao tác tới khi giải trình (dòng giải trình quá hạn bắt buộc có lý do + nội dung).
 - Mốc 48 giờ của lỗi vi phạm tính bỏ Chủ nhật + ngày lễ (không theo khung giờ trong ngày).

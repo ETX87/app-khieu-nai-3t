@@ -1176,11 +1176,11 @@
   },
   "taoNhanh": {
     "chonTitle": "Tạo phản ánh",
-    "chonNhanh": "Tạo nhanh bằng mã P",
-    "chonNhanhMoTa": "Chỉ nhập mã phiếu, mô tả và ảnh/video — thông tin khách tự điền theo mã P.",
+    "chonNhanh": "Tạo nhanh bằng mã P / ID Lada / ID truy xuất",
+    "chonNhanhMoTa": "Chỉ nhập 1 mã, mô tả và ảnh/video — thông tin khách tự điền theo mã.",
     "chonDayDu": "Tạo đầy đủ",
     "chonDayDuMoTa": "Nhập đủ các trường như hiện tại.",
-    "title": "Tạo nhanh bằng mã P",
+    "title": "Tạo nhanh phản ánh",
     "maPhieu": "Mã phiếu (mã P) của khách *",
     "maPhieuHint": "Vd P10383 — Enter / bấm Tra cứu để xem trước thông tin khách.",
     "moTa": "Mô tả nội dung phản ánh *",
@@ -1195,7 +1195,9 @@
       "MA_PHIEU_KHONG_CO": "Mã P không đúng hoặc không có trên app Gọi phiếu.",
       "MA_PHIEU_CHUA_LEN_LADA": "Phiếu có nhưng chưa lên Lada (đang chờ duyệt / bổ sung).",
       "MA_PHIEU_LOI": "Không kết nối được app Gọi phiếu để tra mã P.",
-      "KHONG_CO_THONG_TIN": "Đã đổi được mã P nhưng chưa lấy được thông tin khách."
+      "KHONG_CO_THONG_TIN": "Đã đổi được mã P nhưng chưa lấy được thông tin khách.",
+      "KHONG_THAY_LADA": "Không tìm thấy ID Lada này trên Lada và trong phản ánh cũ — CSKH sẽ bổ sung thông tin khách sau.",
+      "KHONG_THAY_TRUY_VAN": "Chưa có phản ánh cũ nào với ID truy xuất này — CSKH sẽ bổ sung thông tin khách sau."
     },
     "bannerMaPhieu": "Mã P {{ma}} chưa lấy được dữ liệu:",
     "dongBoLai": "Đồng bộ mã P",
@@ -1205,7 +1207,36 @@
     "phanLoaiNgay": "Phân loại ngay",
     "checklistPhanLoai": "Phân loại vấn đề",
     "errCanPhanLoai": "Cần phân loại Nhóm vấn đề / Vấn đề đầu vào (đang \"Chờ đánh giá\") trước khi đóng / chốt ca.",
-    "listMaPSai": "Mã P chưa lấy được dữ liệu"
+    "listMaPSai": "Mã P chưa lấy được dữ liệu",
+    "taoBang": "Tạo bằng",
+    "loaiMa": {
+      "p": "Mã P",
+      "lada": "ID Lada",
+      "truy_van": "ID truy xuất"
+    },
+    "nhanMa": {
+      "p": "Mã phiếu (mã P) của khách *",
+      "lada": "ID Lada của khách *",
+      "truy_van": "ID truy xuất của máy *"
+    },
+    "goiYMa": {
+      "p": "Vd P10383 — Enter / bấm Tra cứu để xem trước thông tin khách.",
+      "lada": "Vd B1391729 — tra cứu đơn trên Lada + phản ánh cũ cùng ID Lada.",
+      "truy_van": "Tra cứu phản ánh cũ cùng ID truy xuất; nếu ca cũ có ID Lada thì lấy thêm thông tin từ Lada."
+    },
+    "viDuMa": {
+      "p": "P10383",
+      "lada": "B1391729",
+      "truy_van": "ID truy xuất"
+    },
+    "phanLoaiVanDe": "Phân loại vấn đề *",
+    "phanLoaiVanDeHint": "Mặc định Direct sale — chọn lại được, lần sau tự điền theo lựa chọn gần nhất của bạn.",
+    "tuDienTheo": {
+      "p": "Tự điền: Nguồn NSKX · Người báo = bạn · Nhóm & loại vấn đề: Chờ đánh giá (CSKH tiếp nhận sẽ phân loại lại) · Khách, địa chỉ, sản phẩm theo mã P.",
+      "lada": "Tự điền: Nguồn NSKX · Người báo = bạn · Nhóm & loại vấn đề: Chờ đánh giá (CSKH tiếp nhận sẽ phân loại lại) · Khách, địa chỉ, sản phẩm theo ID Lada.",
+      "truy_van": "Tự điền: Nguồn NSKX · Người báo = bạn · Nhóm & loại vấn đề: Chờ đánh giá (CSKH tiếp nhận sẽ phân loại lại) · Khách, địa chỉ, sản phẩm theo phản ánh cũ cùng ID truy xuất."
+    },
+    "vanChoLuuKhac": "Vẫn lưu được — CSKH tiếp nhận sẽ bổ sung thông tin khách."
   },
   "gd": {
     "tabDanhSach": "Danh sách",

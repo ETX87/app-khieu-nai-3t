@@ -1176,11 +1176,11 @@
   },
   "taoNhanh": {
     "chonTitle": "Buat keluhan",
-    "chonNhanh": "Buat cepat dengan kode P",
-    "chonNhanhMoTa": "Cukup kode slip, deskripsi dan foto/video — info pelanggan diisi dari kode P.",
+    "chonNhanh": "Buat cepat dengan kode P / ID Lada / ID lacak",
+    "chonNhanhMoTa": "Cukup masukkan 1 kode, deskripsi dan foto/video — info pelanggan terisi dari kode.",
     "chonDayDu": "Formulir lengkap",
     "chonDayDuMoTa": "Isi semua kolom seperti biasa.",
-    "title": "Buat cepat dengan kode P",
+    "title": "Buat cepat keluhan",
     "maPhieu": "Kode slip pesanan (kode P) *",
     "maPhieuHint": "Mis. P10383 — tekan Enter / Cari untuk melihat info pelanggan.",
     "moTa": "Deskripsi keluhan *",
@@ -1195,7 +1195,9 @@
       "MA_PHIEU_KHONG_CO": "Kode P salah atau tidak ada di aplikasi slip pesanan.",
       "MA_PHIEU_CHUA_LEN_LADA": "Slip ada tetapi belum masuk Lada (menunggu persetujuan).",
       "MA_PHIEU_LOI": "Tidak dapat menghubungi aplikasi slip pesanan.",
-      "KHONG_CO_THONG_TIN": "Kode P ditemukan tetapi info pelanggan belum ada."
+      "KHONG_CO_THONG_TIN": "Kode P ditemukan tetapi info pelanggan belum ada.",
+      "KHONG_THAY_LADA": "ID Lada ini tidak ditemukan di Lada maupun keluhan lama — CSKH akan melengkapi info pelanggan nanti.",
+      "KHONG_THAY_TRUY_VAN": "Belum ada keluhan lama dengan ID lacak ini — CSKH akan melengkapi info pelanggan nanti."
     },
     "bannerMaPhieu": "Kode P {{ma}} belum ada data:",
     "dongBoLai": "Sinkronkan kode P",
@@ -1205,7 +1207,36 @@
     "phanLoaiNgay": "Klasifikasikan",
     "checklistPhanLoai": "Klasifikasi masalah",
     "errCanPhanLoai": "Klasifikasikan Grup masalah / Masalah awal (masih \"Menunggu penilaian\") sebelum menutup kasus.",
-    "listMaPSai": "Kode P belum ada data"
+    "listMaPSai": "Kode P belum ada data",
+    "taoBang": "Buat dengan",
+    "loaiMa": {
+      "p": "Kode P",
+      "lada": "ID Lada",
+      "truy_van": "ID lacak"
+    },
+    "nhanMa": {
+      "p": "Kode pesanan pelanggan (kode P) *",
+      "lada": "ID Lada pelanggan *",
+      "truy_van": "ID lacak perangkat *"
+    },
+    "goiYMa": {
+      "p": "Mis. P10383 — tekan Enter / Cari untuk pratinjau info pelanggan.",
+      "lada": "Mis. B1391729 — mencari pesanan Lada + keluhan lama dengan ID Lada ini.",
+      "truy_van": "Mencari keluhan lama dengan ID lacak ini; jika ada ID Lada, info Lada ditambahkan."
+    },
+    "viDuMa": {
+      "p": "P10383",
+      "lada": "B1391729",
+      "truy_van": "ID lacak"
+    },
+    "phanLoaiVanDe": "Klasifikasi masalah *",
+    "phanLoaiVanDeHint": "Default Direct sale — bisa diubah; berikutnya memakai pilihan terakhir Anda.",
+    "tuDienTheo": {
+      "p": "Terisi otomatis: Sumber NSKX · Pelapor = Anda · Kelompok & jenis masalah: Menunggu penilaian (CSKH akan mengklasifikasi ulang) · Pelanggan, alamat, produk dari kode P.",
+      "lada": "Terisi otomatis: Sumber NSKX · Pelapor = Anda · Kelompok & jenis masalah: Menunggu penilaian (CSKH akan mengklasifikasi ulang) · Pelanggan, alamat, produk dari ID Lada.",
+      "truy_van": "Terisi otomatis: Sumber NSKX · Pelapor = Anda · Kelompok & jenis masalah: Menunggu penilaian (CSKH akan mengklasifikasi ulang) · Pelanggan, alamat, produk dari keluhan lama dengan ID lacak ini."
+    },
+    "vanChoLuuKhac": "Tetap bisa disimpan — CSKH akan melengkapi info pelanggan."
   },
   "gd": {
     "tabDanhSach": "Daftar",

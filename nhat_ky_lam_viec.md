@@ -3,6 +3,31 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 10/12/2026 — v1.106: Tạo nhanh bằng ID Lada / ID truy xuất + chọn Phân loại vấn đề
+
+**Yêu cầu (nguyên văn):** "màn hình tạo nhanh khiếu nại bằng mã P, thêm cả tạo nhanh bằng ID truy xuất (hoặc ID lada) => tương tự tạo nhanh bằng mã P nhưng sẽ
+truy vấn đề ID lada và ID truy xuất. + bổ sung thêm lựa chọn "Phân loại vấn đề" = "Direct sale" và có thể chọn lại (mặc định điền theo lựa chọn gần nhất của người tạo)".
+
+**Đã làm:**
+- Popup tạo nhanh (`modules/TaoNhanh.tsx`): nút chọn **Tạo bằng** Mã P · ID Lada · ID truy xuất (kiểu segmented iOS `.seg`, nhớ loại gần nhất trên máy);
+  nhãn / ví dụ / gợi ý / câu "tự điền" đổi theo loại mã; Tra cứu xem trước theo đúng loại; ô **Phân loại vấn đề** (danh mục Nhóm yêu cầu), mặc định
+  Direct sale, lưu lựa chọn khi tạo thành công (`localStorage` theo email) để lần sau tự điền. Nút chọn ở popup "Tạo phản ánh" đổi tên
+  "Tạo nhanh bằng mã P / ID Lada / ID truy xuất".
+- Backend `POST /khieu-nai/tao-nhanh`: nhận `loai_ma` + `ma` + `nhom_yeu_cau` (kiểm danh mục); ID Lada → `traCuuIdLada`; ID truy xuất → hàm mới
+  `traCuuIdTruyVan` (nội bộ + ID Lada của ca cũ → Ecolada). Vẫn nhận body cũ chỉ có `ma_phieu`. `GET /tra-cuu?id_truy_van` dùng chung hàm mới.
+- i18n vi / en / id.
+
+**5W1H:** *Who* — người tạo phản ánh (NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin). *When* — lúc ghi nhận phản ánh mới mà khách không có mã P
+nhưng có ID Lada hoặc ID truy xuất trên máy. *Where* — nút "+ Tạo phản ánh mới" → "Tạo nhanh…" (web + điện thoại, điện thoại hiện dạng tấm trượt).
+*What* — tạo ca chỉ với 1 mã + mô tả + ảnh/video, tự kéo thông tin khách; Phân loại vấn đề chọn được, nhớ lựa chọn. *Why* — trước chỉ tạo nhanh được
+khi có mã P, ca có ID Lada / ID truy xuất phải nhập form đầy đủ; Phân loại bị gán cứng Direct sale dù có ca thuộc nhóm khác. *How* — chọn loại mã →
+nhập mã → Enter / Tra cứu xem trước → chọn Phân loại → mô tả → Tạo; mã không tìm thấy vẫn lưu được (cảnh báo vàng, CSKH bổ sung sau).
+
+**Kiểm thử (local):** tra cứu ID Lada `LADA-1001` → ra khách + sản phẩm + địa chỉ; ID truy xuất `TVSHARED123` → ra khách + ID Lada của ca cũ; ID Lada không
+có → cảnh báo đúng câu; tạo thật bằng ID truy xuất + Phân loại "Digital" → ca có `id_truy_van`, `id_lada` lấy từ ca cũ, `nhom_yeu_cau` Digital; mở lại popup
+tự chọn "ID truy xuất" + "Digital"; body cũ chỉ `ma_phieu` vẫn tạo được; phân loại ngoài danh mục → 400. Điện thoại 375px: tấm trượt, không tràn ngang.
+Typecheck + build. Đã xoá các ca thử khỏi DB local.
+
 ## 07/12/2026 — v1.105: API full danh sách phản ánh cho hệ thống Giám đốc (`GET /api/partner/muc-tieu/khieu-nai`)
 
 **Yêu cầu (nguyên văn):** "giám đốc cần api mua hàng, tiếp nhận khiếu nại để lấy full danh sách như thể tải dữ liệu về => vẫn dùng key đó, thêm 1 cách gọi cả danh sách

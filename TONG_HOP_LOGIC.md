@@ -38,9 +38,16 @@ Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặ
 - Tạo ca: tra theo **ID CRM** (gọi DVBH qua Service Binding, lấy thông tin ca + lịch sử giải trình), **ID Lada** (API Ecolada),
   **ID truy xuất** (chỉ tra nội bộ — hệ ngoài không nhận mã này).
   Gõ **mã phiếu bán hàng** (`P…`) vào ô ID Lada → đổi sang ID Lada thật qua API `traIdEcodeal` của app Gọi phiếu (`lib/maPhieuClient.ts`) rồi tra như ID Lada. Điền sẵn thông tin khách, cảnh báo ca gần đây cùng khách.
-- **Tạo nhanh bằng mã P** (v1.089): bấm "Tạo phản ánh" → chọn *Tạo nhanh bằng mã P* hoặc *Tạo đầy đủ* (form cũ). Tạo nhanh chỉ nhập
-  mã phiếu + mô tả + ảnh (≤ 10) / video (≤ 3) — `POST /api/khieu-nai/tao-nhanh`. Tự điền: Nguồn NSKX (`Lada`), Người báo = người tạo,
-  Nhóm yêu cầu `Direct sale`, Nhóm vấn đề + Vấn đề đầu vào `Chờ đánh giá`, Mức độ Trung bình; khách / địa chỉ / sản phẩm theo mã P → ID Lada
+- **Tạo nhanh bằng mã P / ID Lada / ID truy xuất** (v1.089, mở rộng v1.106): bấm "Tạo phản ánh" → chọn *Tạo nhanh* hoặc *Tạo đầy đủ* (form cũ).
+  Tạo nhanh: chọn **Tạo bằng** (nút chọn Mã P · ID Lada · ID truy xuất, nhớ lựa chọn gần nhất trên máy) + nhập 1 mã + **Phân loại vấn đề**
+  (= Nhóm yêu cầu, mặc định `Direct sale`, chọn lại được trong danh mục; lần sau tự điền lựa chọn gần nhất của người tạo — lưu `localStorage`
+  theo email) + mô tả + ảnh (≤ 10) / video (≤ 3) — `POST /api/khieu-nai/tao-nhanh` body `loai_ma` (`p` | `lada` | `truy_van`, thiếu = `p`, vẫn nhận
+  `ma_phieu` kiểu cũ) + `ma` + `nhom_yeu_cau` (ngoài danh mục → 400 `NHOM_YEU_CAU_KHONG_HOP_LE`).
+  **ID Lada:** ghi `id_lada`, tra phản ánh cũ + Ecolada như form đầy đủ. **ID truy xuất:** ghi `id_truy_van`; chỉ có dữ liệu nội bộ (Ecolada không
+  tra theo ID truy xuất) — nếu phản ánh cũ cùng ID truy xuất có ID Lada thì ghi luôn ID Lada đó và tra tiếp Ecolada (`GET /tra-cuu?id_truy_van=`
+  cũng trả thêm `idLada` + dữ liệu Ecolada theo cách này). Không tìm thấy → vẫn lưu, báo `KHONG_THAY_LADA` / `KHONG_THAY_TRUY_VAN` (không có
+  cảnh báo đồng bộ lại như mã P). Tự điền: Nguồn NSKX (`Lada`), Người báo = người tạo,
+  Nhóm vấn đề + Vấn đề đầu vào `Chờ đánh giá`, Mức độ Trung bình; với mã P: khách / địa chỉ / sản phẩm theo mã P → ID Lada
   → Ecolada (sản phẩm tách từ "Ghi chú lắp đặt" khi cột Model trống, khớp danh mục Model). Mã P sai / chưa lên Lada / lỗi kết nối **vẫn lưu**,
   cột `ma_phieu_tra_cuu` ≠ `OK` → cảnh báo đỏ ở chi tiết + nhãn ở danh sách tới khi bấm "Đồng bộ mã P" (`POST /:id/dong-bo-ma-phieu`, sửa được
   mã) lấy được dữ liệu; đồng bộ chỉ điền ô đang trống. Còn `Chờ đánh giá` → không Đóng ca / Chốt / chốt hàng loạt (`CAN_PHAN_LOAI_VAN_DE`).
