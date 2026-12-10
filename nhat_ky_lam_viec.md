@@ -28,6 +28,8 @@ có → cảnh báo đúng câu; tạo thật bằng ID truy xuất + Phân lo�
 tự chọn "ID truy xuất" + "Digital"; body cũ chỉ `ma_phieu` vẫn tạo được; phân loại ngoài danh mục → 400. Điện thoại 375px: tấm trượt, không tràn ngang.
 Typecheck + build. Đã xoá các ca thử khỏi DB local.
 
+**Đã lên bản thật** 10/12/2026 · v1.106 · commit `b6236f3`; `npm run deploy` (Version ID 44a15a5c). Kiểm thật: trang chủ 200, gọi tạo nhanh khi chưa đăng nhập → 401.
+
 ## 07/12/2026 — v1.105: API full danh sách phản ánh cho hệ thống Giám đốc (`GET /api/partner/muc-tieu/khieu-nai`)
 
 **Yêu cầu (nguyên văn):** "giám đốc cần api mua hàng, tiếp nhận khiếu nại để lấy full danh sách như thể tải dữ liệu về => vẫn dùng key đó, thêm 1 cách gọi cả danh sách
