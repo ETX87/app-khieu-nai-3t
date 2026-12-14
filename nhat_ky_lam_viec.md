@@ -22,7 +22,7 @@ bộ lọc danh sách, báo cáo; quản lý ở Cấu hình → Danh mục → 
 
 **Deploy:** đã migrate D1 remote (0027) rồi deploy Worker `tiepnhan` v1.107 ngày 14/12/2026; kiểm tra DB remote có dòng mới, active = 1.
 
-**Còn dở / cần chốt:** loại này hiện xử lý như mọi ca (ai xem được ca thì thấy). Nếu cần bảo mật danh tính người tố giác / giới hạn người xem → làm đợt sau.
+**Đã chốt (14/12/2026):** chủ hệ thống trả lời "Không cần" giới hạn người xem — loại này xử lý và phân quyền xem như mọi ca.
 
 ## 10/12/2026 — v1.106: Tạo nhanh bằng ID Lada / ID truy xuất + chọn Phân loại vấn đề
 

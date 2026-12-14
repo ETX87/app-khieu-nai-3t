@@ -54,7 +54,7 @@ Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặ
 - Phân loại KH Thường / VIP / VIP > 6H; nhóm yêu cầu, vấn đề đầu vào theo danh mục `settings_option`.
 - Danh mục **Nhóm yêu cầu** (= Phân loại vấn đề) dùng chung cho mọi pháp nhân / nguồn (Lada, CRM, PLP), gồm loại **KHIẾU NẠI CẤP CAO** (v1.107,
   migration 0027) dành cho bên tố giác / khiếu nại các ca có vi phạm nội bộ — chọn được ở Tạo nhanh, Tạo đầy đủ, sửa chi tiết, lọc danh sách và báo cáo
-  như mọi nhóm khác (chưa có quy tắc riêng về quyền xem / luồng xử lý).
+  như mọi nhóm khác (đã chốt: quyền xem / luồng xử lý như mọi ca, không giới hạn riêng).
 - Báo cáo "trùng lặp" phát hiện ca lặp của cùng khách / sản phẩm.
 
 ## 5. Đồng bộ & nền tảng lỗi vi phạm (giai đoạn 1 — đã chạy)
