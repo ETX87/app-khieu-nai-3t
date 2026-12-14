@@ -3,6 +3,25 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 14/12/2026 — v1.107: Loại khiếu nại KHIẾU NẠI CẤP CAO
+
+**Yêu cầu (nguyên văn):** "Tạo loại khiếu nại KHIẾU NẠI CẤP CAO trên app khiếu nại với tất cả pháp nhân. Dành cho các bên tố giác, khiếu nại các ca có vi phạm nội bộ"
+
+**Đã làm:**
+- Migration `0027_khieu_nai_cap_cao.sql`: thêm giá trị `KHIẾU NẠI CẤP CAO` vào danh mục `nhom_yeu_cau` (Nhóm yêu cầu = Phân loại vấn đề). Danh mục này
+  không gắn công ty nên 1 dòng áp dụng cho mọi pháp nhân (Lada / CRM / PLP). Chèn có điều kiện + bật lại nếu đã có mà bị ẩn (chạy lại an toàn).
+- Không đổi code: mọi ô chọn (Tạo nhanh, Tạo đầy đủ, chi tiết, bộ lọc, báo cáo) và kiểm danh mục ở `POST /tao-nhanh` đều đọc danh mục từ DB.
+
+**5W1H:** *Who* — người tạo phản ánh (NV Sale, Tổng đài viên, CSKH…) ghi nhận tố giác; CSKH / TN CSKH / QL xử lý; QL / Admin xem báo cáo.
+*When* — khi có bên tố giác / khiếu nại ca có vi phạm nội bộ. *Where* — ô "Phân loại vấn đề" (Tạo nhanh) / "Nhóm yêu cầu" (Tạo đầy đủ, chi tiết ca),
+bộ lọc danh sách, báo cáo; quản lý ở Cấu hình → Danh mục → Nhóm yêu cầu. *What* — 1 loại mới, dùng cho mọi pháp nhân, lọc / thống kê riêng được.
+*Why* — tách ca vi phạm nội bộ khỏi khiếu nại sản phẩm / dịch vụ thông thường để theo dõi và báo cáo riêng. *How* — tạo phản ánh → chọn
+"KHIẾU NẠI CẤP CAO" ở Phân loại vấn đề / Nhóm yêu cầu → xử lý theo luồng bình thường.
+
+**Kiểm thử (local):** áp migration local → danh mục `nhom_yeu_cau` có dòng mới, active = 1; typecheck qua. Chưa mở giao diện local (cổng dev đang bị phiên khác chiếm).
+
+**Còn dở / cần chốt:** loại này hiện xử lý như mọi ca (ai xem được ca thì thấy). Nếu cần bảo mật danh tính người tố giác / giới hạn người xem → làm đợt sau.
+
 ## 10/12/2026 — v1.106: Tạo nhanh bằng ID Lada / ID truy xuất + chọn Phân loại vấn đề
 
 **Yêu cầu (nguyên văn):** "màn hình tạo nhanh khiếu nại bằng mã P, thêm cả tạo nhanh bằng ID truy xuất (hoặc ID lada) => tương tự tạo nhanh bằng mã P nhưng sẽ

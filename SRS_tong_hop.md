@@ -26,6 +26,7 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 
 ## 4. Quy tắc nghiệp vụ
 
+- Nhóm yêu cầu / Phân loại vấn đề có loại **KHIẾU NẠI CẤP CAO** cho mọi pháp nhân — dành cho bên tố giác, khiếu nại các ca có vi phạm nội bộ.
 - Đóng ca / chốt khi đủ 4 lỗi + kết luận và đã phân loại vấn đề (không còn "Chờ đánh giá"); chốt cần đánh giá QL.
 - Ca tạo nhanh bằng ID Lada / ID truy xuất không tìm thấy dữ liệu vẫn lưu (cảnh báo lúc tạo, CSKH bổ sung thông tin khách sau).
 - Ca tạo nhanh: mã P sai vẫn lưu, cảnh báo hiện liên tục tới khi đồng bộ mã P thành công; CSKH tiếp nhận phải phân loại lại Nhóm / Vấn đề đầu vào.
