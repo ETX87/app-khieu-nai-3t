@@ -1176,8 +1176,8 @@
   },
   "taoNhanh": {
     "chonTitle": "Tạo phản ánh",
-    "chonNhanh": "Tạo nhanh bằng mã P / ID Lada / ID truy xuất",
-    "chonNhanhMoTa": "Chỉ nhập 1 mã, mô tả và ảnh/video — thông tin khách tự điền theo mã.",
+    "chonNhanh": "Tạo nhanh bằng ảnh hóa đơn / mã P / ID Lada / ID truy xuất",
+    "chonNhanhMoTa": "Chỉ cần 1 trong 4 cách: ảnh hóa đơn / biên bản có ID ca, mã P, ID Lada hoặc ID truy xuất — kèm mô tả.",
     "chonDayDu": "Tạo đầy đủ",
     "chonDayDuMoTa": "Nhập đủ các trường như hiện tại.",
     "title": "Tạo nhanh phản ánh",
@@ -1208,8 +1208,9 @@
     "checklistPhanLoai": "Phân loại vấn đề",
     "errCanPhanLoai": "Cần phân loại Nhóm vấn đề / Vấn đề đầu vào (đang \"Chờ đánh giá\") trước khi đóng / chốt ca.",
     "listMaPSai": "Mã P chưa lấy được dữ liệu",
-    "taoBang": "Tạo bằng",
+    "taoBang": "Nhận diện ca — chọn 1 trong 4 cách",
     "loaiMa": {
+      "anh": "📷 Ảnh",
       "p": "Mã P",
       "lada": "ID Lada",
       "truy_van": "ID truy xuất"
@@ -1232,11 +1233,19 @@
     "phanLoaiVanDe": "Phân loại vấn đề *",
     "phanLoaiVanDeHint": "Mặc định Direct sale — chọn lại được, lần sau tự điền theo lựa chọn gần nhất của bạn.",
     "tuDienTheo": {
+      "anh": "Tự điền: Nguồn NSKX · Người báo = bạn · Nhóm & loại vấn đề: Chờ đánh giá · Chưa có thông tin khách — CSKH tiếp nhận đọc ảnh hóa đơn / biên bản và bổ sung mã, khách, địa chỉ, sản phẩm.",
       "p": "Tự điền: Nguồn NSKX · Người báo = bạn · Nhóm & loại vấn đề: Chờ đánh giá (CSKH tiếp nhận sẽ phân loại lại) · Khách, địa chỉ, sản phẩm theo mã P.",
       "lada": "Tự điền: Nguồn NSKX · Người báo = bạn · Nhóm & loại vấn đề: Chờ đánh giá (CSKH tiếp nhận sẽ phân loại lại) · Khách, địa chỉ, sản phẩm theo ID Lada.",
       "truy_van": "Tự điền: Nguồn NSKX · Người báo = bạn · Nhóm & loại vấn đề: Chờ đánh giá (CSKH tiếp nhận sẽ phân loại lại) · Khách, địa chỉ, sản phẩm theo phản ánh cũ cùng ID truy xuất."
     },
-    "vanChoLuuKhac": "Vẫn lưu được — CSKH tiếp nhận sẽ bổ sung thông tin khách."
+    "vanChoLuuKhac": "Vẫn lưu được — CSKH tiếp nhận sẽ bổ sung thông tin khách.",
+    "anhNhanDien": "Ảnh hóa đơn / biên bản có ID ca",
+    "anhNhanDienHint": "Chụp rõ phần có ID ca / mã P. Đã có ảnh thì không cần nhập mã — CSKH tiếp nhận đọc ảnh và bổ sung thông tin khách.",
+    "anhThayMa": "✓ Đã có ảnh hóa đơn / biên bản — không bắt buộc nhập mã.",
+    "khongCoMa": "Không có mã? Thêm ảnh hóa đơn / biên bản ngay bên dưới là đủ.",
+    "anhKemTheo": "Ảnh hóa đơn / biên bản / hiện trạng ({{n}}/{{max}})",
+    "canAnhHoacMa": "Cần thêm ảnh hóa đơn / biên bản hoặc nhập mã để tạo.",
+    "videoNote": "Video tối đa 3 (≤80MB, ≤60s) — không bắt buộc."
   },
   "gd": {
     "tabDanhSach": "Danh sách",

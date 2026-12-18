@@ -38,10 +38,14 @@ Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặ
 - Tạo ca: tra theo **ID CRM** (gọi DVBH qua Service Binding, lấy thông tin ca + lịch sử giải trình), **ID Lada** (API Ecolada),
   **ID truy xuất** (chỉ tra nội bộ — hệ ngoài không nhận mã này).
   Gõ **mã phiếu bán hàng** (`P…`) vào ô ID Lada → đổi sang ID Lada thật qua API `traIdEcodeal` của app Gọi phiếu (`lib/maPhieuClient.ts`) rồi tra như ID Lada. Điền sẵn thông tin khách, cảnh báo ca gần đây cùng khách.
-- **Tạo nhanh bằng mã P / ID Lada / ID truy xuất** (v1.089, mở rộng v1.106): bấm "Tạo phản ánh" → chọn *Tạo nhanh* hoặc *Tạo đầy đủ* (form cũ).
+- **Tạo nhanh bằng ảnh hóa đơn / mã P / ID Lada / ID truy xuất** (v1.089, mở rộng v1.106, v1.108): bấm "Tạo phản ánh" → chọn *Tạo nhanh* hoặc *Tạo đầy đủ* (form cũ).
+  **Nhận diện ca — 1 trong 4 cách (v1.108):** khối đầu form gồm nút chọn 📷 Ảnh · Mã P · ID Lada · ID truy xuất + ô mã + ô **ảnh** (ảnh nằm ngay dưới ô mã).
+  Cách *Ảnh*: không có ô mã, bắt buộc ≥ 1 ảnh hóa đơn / biên bản có ID ca. Cách còn lại: đã có ảnh thì mã không bắt buộc. Không có mã + không có ảnh → nút Tạo khoá.
+  Không có mã → gửi `loai_ma = "anh"`: ca không có mã / thông tin khách (không cảnh báo), ảnh tải lên ngay sau khi tạo; CSKH tiếp nhận đọc ảnh, bổ sung mã + khách.
+  Chưa có đọc ảnh tự động (OCR) — kiểm 18/12/2026: ảnh đính kèm gần đây hầu hết là ảnh máy / nhà / tin nhắn, phiếu giấy chỉ có mã yêu cầu viết tay.
   Tạo nhanh: chọn **Tạo bằng** (nút chọn Mã P · ID Lada · ID truy xuất, nhớ lựa chọn gần nhất trên máy) + nhập 1 mã + **Phân loại vấn đề**
   (= Nhóm yêu cầu, mặc định `Direct sale`, chọn lại được trong danh mục; lần sau tự điền lựa chọn gần nhất của người tạo — lưu `localStorage`
-  theo email) + mô tả + ảnh (≤ 10) / video (≤ 3) — `POST /api/khieu-nai/tao-nhanh` body `loai_ma` (`p` | `lada` | `truy_van`, thiếu = `p`, vẫn nhận
+  theo email) + mô tả + ảnh (≤ 10) / video (≤ 3) — `POST /api/khieu-nai/tao-nhanh` body `loai_ma` (`p` | `lada` | `truy_van` | `anh`, thiếu = `p`, vẫn nhận
   `ma_phieu` kiểu cũ) + `ma` + `nhom_yeu_cau` (ngoài danh mục → 400 `NHOM_YEU_CAU_KHONG_HOP_LE`).
   **ID Lada:** ghi `id_lada`, tra phản ánh cũ + Ecolada như form đầy đủ. **ID truy xuất:** ghi `id_truy_van`; chỉ có dữ liệu nội bộ (Ecolada không
   tra theo ID truy xuất) — nếu phản ánh cũ cùng ID truy xuất có ID Lada thì ghi luôn ID Lada đó và tra tiếp Ecolada (`GET /tra-cuu?id_truy_van=`

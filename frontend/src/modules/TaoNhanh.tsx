@@ -21,8 +21,10 @@ import {
 // backend POST /khieu-nai/tao-nhanh tu dien phan con lai (Nguon NSKX, "Cho danh gia"...) va keo thong tin khach
 // theo ma. "Phan loai van de" (nhom yeu cau) mac dinh Direct sale, chon lai duoc, nho lua chon gan nhat.
 
-type LoaiMa = "p" | "lada" | "truy_van";
-const LOAI_MA: LoaiMa[] = ["p", "lada", "truy_van"];
+// 2026-12-18: them cach thu 4 "anh" = chi can anh hoa don / bien ban co ID ca (khong nhap ma). O cac cach con lai,
+// da co anh thi ma khong bat buoc - khong co ma ma co anh thi gui loai_ma "anh" (CSKH doc anh, bo sung sau).
+type LoaiMa = "anh" | "p" | "lada" | "truy_van";
+const LOAI_MA: LoaiMa[] = ["anh", "p", "lada", "truy_van"];
 const KHOA_LOAI_MA = "tao_nhanh_loai_ma";
 const khoaNhomYeuCau = (email?: string) => `tao_nhanh_nhom_yeu_cau:${email ?? ""}`;
 const NHOM_YEU_CAU_MAC_DINH = "Direct sale";
@@ -94,14 +96,15 @@ export function TaoNhanhModal({
   }, [open]);
 
   const chuanHoa = (v: string) => (loaiMa === "p" ? chuanHoaMaPhieu(v) : v.replace(/\s+/g, ""));
+  const maDaNhap = loaiMa === "anh" ? "" : chuanHoa(maPhieu);
   const doiLoaiMa = (v: LoaiMa) => {
     setLoaiMa(v); ghiLs(KHOA_LOAI_MA, v);
     setMaPhieu(""); setXemTruoc(null); traSeq.current++;
   };
 
   const traMaPhieu = async () => {
-    const ma = chuanHoa(maPhieu);
-    if (!ma) return;
+    const ma = maDaNhap;
+    if (!ma || loaiMa === "anh") return;
     const seq = ++traSeq.current;
     if (loaiMa === "p" && !/^P\d+$/.test(ma)) {
       setXemTruoc({ canhBao: t("taoNhanh.canhBao.MA_PHIEU_KHONG_CO") });
@@ -189,8 +192,9 @@ export function TaoNhanhModal({
   const tao = useMutation({
     mutationFn: () =>
       api.post<{ khieuNai: KhieuNai; ma_phieu_warning?: string }>("/khieu-nai/tao-nhanh", {
-        loai_ma: loaiMa,
-        ma: chuanHoa(maPhieu),
+        // Khong co ma (cach "Anh" hoac de trong ma nhung da co anh) -> tao bang anh.
+        loai_ma: maDaNhap ? loaiMa : "anh",
+        ma: maDaNhap,
         thong_tin_ban_dau: moTa.trim(),
         nhom_yeu_cau: nhomYeuCau,
       }),
@@ -207,7 +211,9 @@ export function TaoNhanhModal({
     },
   });
 
-  const thieu = !chuanHoa(maPhieu) || !moTa.trim() || !nhomYeuCau;
+  const coAnh = anh.length > 0;
+  const thieuNhanDien = !maDaNhap && !coAnh;
+  const thieu = thieuNhanDien || !moTa.trim() || !nhomYeuCau;
   const nhomOpts = (nhomYeuCauOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }));
   if (nhomYeuCau && !nhomOpts.some((o) => o.value === nhomYeuCau)) nhomOpts.unshift({ value: nhomYeuCau, label: nhomYeuCau });
   const [hoi, hopHoi] = useHoiXacNhan();
@@ -236,31 +242,75 @@ export function TaoNhanhModal({
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label={t("taoNhanh.taoBang")}>
-          <div className="seg self-start" role="radiogroup" aria-label={t("taoNhanh.taoBang")}>
-            {LOAI_MA.map((v) => (
-              <button key={v} type="button" role="radio" aria-checked={loaiMa === v} className={loaiMa === v ? "on" : ""} onClick={() => doiLoaiMa(v)}>
-                {t(`taoNhanh.loaiMa.${v}`)}
-              </button>
-            ))}
+        {/* 1. Nhan dien ca (2026-12-18): chon 1 trong 4 cach, anh hoa don / bien ban dat len dau cung ma. */}
+        <div className="flex flex-col gap-3 rounded-2xl bg-surface-2 p-3">
+          <div>
+            <span className="fl">{t("taoNhanh.taoBang")} *</span>
+            <div className="seg mt-1 max-w-full overflow-x-auto" role="radiogroup" aria-label={t("taoNhanh.taoBang")}>
+              {LOAI_MA.map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={loaiMa === v} className={loaiMa === v ? "on" : ""} onClick={() => doiLoaiMa(v)}>
+                  {t(`taoNhanh.loaiMa.${v}`)}
+                </button>
+              ))}
+            </div>
           </div>
-        </Field>
 
-        <Field label={t(`taoNhanh.nhanMa.${loaiMa}`)} hint={t(`taoNhanh.goiYMa.${loaiMa}`)}>
-          <div className="flex gap-1.5">
-            <Input
-              value={maPhieu}
-              placeholder={t(`taoNhanh.viDuMa.${loaiMa}`)}
-              autoCapitalize="characters"
-              onChange={(e) => { setMaPhieu(chuanHoa(e.target.value)); setXemTruoc(null); }}
-              onBlur={() => void traMaPhieu()}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void traMaPhieu(); } }}
-            />
-            <Btn type="button" variant="secondary" disabled={!maPhieu || dangTra} onClick={() => void traMaPhieu()}>
-              {dangTra ? "…" : t("form.search")}
-            </Btn>
+          {loaiMa !== "anh" && (
+            <Field
+              label={`${t(`taoNhanh.nhanMa.${loaiMa}`).replace(/\s*\*$/, "")}${coAnh ? "" : " *"}`}
+              hint={coAnh ? t("taoNhanh.anhThayMa") : `${t(`taoNhanh.goiYMa.${loaiMa}`)} ${t("taoNhanh.khongCoMa")}`}
+            >
+              <div className="flex gap-1.5">
+                <Input
+                  value={maPhieu}
+                  placeholder={t(`taoNhanh.viDuMa.${loaiMa}`)}
+                  autoCapitalize="characters"
+                  onChange={(e) => { setMaPhieu(chuanHoa(e.target.value)); setXemTruoc(null); }}
+                  onBlur={() => void traMaPhieu()}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void traMaPhieu(); } }}
+                />
+                <Btn type="button" variant="secondary" disabled={!maPhieu || dangTra} onClick={() => void traMaPhieu()}>
+                  {dangTra ? "…" : t("form.search")}
+                </Btn>
+              </div>
+            </Field>
+          )}
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-ink-body">
+                {loaiMa === "anh"
+                  ? `${t("taoNhanh.anhNhanDien")} * (${anh.length}/${DINH_KEM_MAX_ANH})`
+                  : t("taoNhanh.anhKemTheo", { n: anh.length, max: DINH_KEM_MAX_ANH })}
+              </span>
+              {anh.length < DINH_KEM_MAX_ANH && (
+                <label className={fileBtn}>
+                  {t("form.addPhoto")}
+                  <input type="file" accept="image/*" multiple className="hidden" onChange={chonAnh} />
+                </label>
+              )}
+            </div>
+            {loaiMa === "anh" && <p className="fhint mb-1.5">{t("taoNhanh.anhNhanDienHint")}</p>}
+            {anh.length > 0 && (
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                {anh.map((p, idx) => (
+                  <div key={p.previewUrl} className="relative aspect-square overflow-hidden rounded-lg bg-white">
+                    <img src={p.previewUrl} alt={p.file.name} className="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      aria-label={t("form.removePhoto")}
+                      onClick={() => setAnh((prev) => { URL.revokeObjectURL(prev[idx].previewUrl); return prev.filter((_, i) => i !== idx); })}
+                      className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-xs text-white"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </Field>
+          {thieuNhanDien && <p className="text-xs font-semibold text-amber-700">{t("taoNhanh.canAnhHoacMa")}</p>}
+        </div>
 
         {xemTruoc && (
           xemTruoc.canhBao ? (
@@ -286,35 +336,6 @@ export function TaoNhanhModal({
 
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-sm font-semibold text-ink-body">{t("form.photosCount", { n: anh.length, max: DINH_KEM_MAX_ANH })}</span>
-            {anh.length < DINH_KEM_MAX_ANH && (
-              <label className={fileBtn}>
-                {t("form.addPhoto")}
-                <input type="file" accept="image/*" multiple className="hidden" onChange={chonAnh} />
-              </label>
-            )}
-          </div>
-          {anh.length > 0 && (
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-              {anh.map((p, idx) => (
-                <div key={p.previewUrl} className="relative aspect-square overflow-hidden rounded-lg bg-surface-2">
-                  <img src={p.previewUrl} alt={p.file.name} className="h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    aria-label={t("form.removePhoto")}
-                    onClick={() => setAnh((prev) => { URL.revokeObjectURL(prev[idx].previewUrl); return prev.filter((_, i) => i !== idx); })}
-                    className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-xs text-white"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
             <span className="text-sm font-semibold text-ink-body">{t("form.videosCount", { n: video.length, max: DINH_KEM_MAX_VIDEO })}</span>
             {video.length < DINH_KEM_MAX_VIDEO && (
               <label className={fileBtn}>
@@ -331,10 +352,10 @@ export function TaoNhanhModal({
               </button>
             </div>
           ))}
-          <p className="text-xs text-ink-faint">{t("taoNhanh.mediaNote")}</p>
+          <p className="text-xs text-ink-faint">{t("taoNhanh.videoNote")}</p>
         </div>
 
-        <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">{t(`taoNhanh.tuDienTheo.${loaiMa}`)}</p>
+        <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">{t(`taoNhanh.tuDienTheo.${maDaNhap || !coAnh ? loaiMa : "anh"}`)}</p>
       </div>
     </Modal>
     </>

@@ -4,14 +4,56 @@
     {
       "name": "khieu-nai-backend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--workspace", "backend"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "backend"
+      ],
       "port": 8787
     },
     {
       "name": "khieu-nai-frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--workspace", "frontend"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "frontend"
+      ],
       "port": 5173
+    },
+    {
+      "name": "khieu-nai-backend-alt",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "backend",
+        "--",
+        "--port",
+        "8797"
+      ],
+      "port": 8797
+    },
+    {
+      "name": "khieu-nai-frontend-alt",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "frontend",
+        "--",
+        "--port",
+        "5183",
+        "--strictPort"
+      ],
+      "port": 5183,
+      "env": {
+        "API_PORT": "8797"
+      }
     }
   ]
 }

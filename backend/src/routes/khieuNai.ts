@@ -1841,10 +1841,12 @@ app.post("/tao-nhanh", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN 
   const user = c.get("user");
   const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
   const moTa = typeof body.thong_tin_ban_dau === "string" ? body.thong_tin_ban_dau.trim() : "";
-  // loai_ma: "p" (ma phieu, mac dinh - tuong thich ban cu chi gui ma_phieu) | "lada" | "truy_van".
-  const loaiMa = body.loai_ma === "lada" || body.loai_ma === "truy_van" ? body.loai_ma : "p";
-  const ma = loaiMa === "p" ? chuanHoaMaPhieu(body.ma ?? body.ma_phieu) : chuanHoaMa(body.ma);
-  if (!ma) return c.json({ error: loaiMa === "p" ? "THIEU_MA_PHIEU" : "THIEU_MA" }, 400);
+  // loai_ma: "p" (ma phieu, mac dinh - tuong thich ban cu chi gui ma_phieu) | "lada" | "truy_van" | "anh".
+  // "anh" (2026-12-18): khong co ma, nguoi tao gui anh hoa don / bien ban co ID ca ngay sau khi tao
+  // (POST /:id/dinh-kem) - CSKH tiep nhan doc anh, bo sung ma + thong tin khach.
+  const loaiMa = body.loai_ma === "lada" || body.loai_ma === "truy_van" || body.loai_ma === "anh" ? body.loai_ma : "p";
+  const ma = loaiMa === "anh" ? "" : loaiMa === "p" ? chuanHoaMaPhieu(body.ma ?? body.ma_phieu) : chuanHoaMa(body.ma);
+  if (!ma && loaiMa !== "anh") return c.json({ error: loaiMa === "p" ? "THIEU_MA_PHIEU" : "THIEU_MA" }, 400);
   if (!moTa) return c.json({ error: "THIEU_MO_TA" }, 400);
   // Phan loai van de (nhom yeu cau): nguoi tao chon lai duoc, phai nam trong danh muc dang dung; mac dinh Direct sale.
   let nhomYeuCau = "Direct sale";
@@ -1858,7 +1860,9 @@ app.post("/tao-nhanh", requireRole("CSKH", "NV Sale", "Tổng đài viên", "TN 
   let fill: Record<string, string> = {};
   let maCols: Record<string, unknown>;
   let warning: string | undefined;
-  if (loaiMa === "p") {
+  if (loaiMa === "anh") {
+    maCols = {};
+  } else if (loaiMa === "p") {
     const r = await fillTuMaPhieu(c.env, ma);
     fill = r.fill;
     maCols = { id_lada: r.kq.trangThai === "OK" ? r.kq.idLada : null, ma_phieu: r.kq.ma, ma_phieu_tra_cuu: r.kq.trangThai };

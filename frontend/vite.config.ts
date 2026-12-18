@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "http://localhost:8787",
+        target: `http://localhost:${(globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.API_PORT ?? 8787}`, // API_PORT: chay song song khi 8787 dang ban
         changeOrigin: true,
       },
     },

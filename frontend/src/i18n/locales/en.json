@@ -1176,8 +1176,8 @@
   },
   "taoNhanh": {
     "chonTitle": "Create complaint",
-    "chonNhanh": "Quick create by P code / Lada ID / Trace ID",
-    "chonNhanhMoTa": "Enter just one code, a description and photos/videos — customer info is filled from the code.",
+    "chonNhanh": "Quick create by invoice photo / P code / Lada ID / Trace ID",
+    "chonNhanhMoTa": "Just 1 of 4 ways: a photo of the invoice / report showing the case ID, P code, Lada ID or Trace ID — plus a description.",
     "chonDayDu": "Full form",
     "chonDayDuMoTa": "Enter all fields as before.",
     "title": "Quick create complaint",
@@ -1208,8 +1208,9 @@
     "checklistPhanLoai": "Issue classification",
     "errCanPhanLoai": "Classify Issue group / Input issue (currently \"Pending review\") before closing.",
     "listMaPSai": "P code has no data yet",
-    "taoBang": "Create by",
+    "taoBang": "Identify the case — pick 1 of 4 ways",
     "loaiMa": {
+      "anh": "📷 Photo",
       "p": "P code",
       "lada": "Lada ID",
       "truy_van": "Trace ID"
@@ -1232,11 +1233,19 @@
     "phanLoaiVanDe": "Issue classification *",
     "phanLoaiVanDeHint": "Defaults to Direct sale — you can change it; next time it uses your last choice.",
     "tuDienTheo": {
+      "anh": "Auto-filled: Source NSKX · Reporter = you · Issue group & type: Pending review · No customer info yet — CSKH reads the invoice / report photo and fills in code, customer, address, product.",
       "p": "Auto-filled: Source NSKX · Reporter = you · Issue group & type: Pending review (CSKH will reclassify) · Customer, address, product from the P code.",
       "lada": "Auto-filled: Source NSKX · Reporter = you · Issue group & type: Pending review (CSKH will reclassify) · Customer, address, product from the Lada ID.",
       "truy_van": "Auto-filled: Source NSKX · Reporter = you · Issue group & type: Pending review (CSKH will reclassify) · Customer, address, product from past complaints with this trace ID."
     },
-    "vanChoLuuKhac": "You can still save — CSKH will complete the customer info."
+    "vanChoLuuKhac": "You can still save — CSKH will complete the customer info.",
+    "anhNhanDien": "Photo of invoice / report with the case ID",
+    "anhNhanDienHint": "Capture the part showing the case ID / P code clearly. With a photo, no code is needed — CSKH reads it and fills in customer info.",
+    "anhThayMa": "✓ Invoice / report photo added — code is optional.",
+    "khongCoMa": "No code? Adding an invoice / report photo just below is enough.",
+    "anhKemTheo": "Invoice / report / condition photos ({{n}}/{{max}})",
+    "canAnhHoacMa": "Add an invoice / report photo or enter a code to create.",
+    "videoNote": "Up to 3 videos (≤80MB, ≤60s) — optional."
   },
   "gd": {
     "tabDanhSach": "List",

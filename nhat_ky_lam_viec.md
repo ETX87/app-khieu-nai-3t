@@ -3,6 +3,34 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 18/12/2026 — v1.108: Tạo nhanh bằng ảnh hóa đơn / biên bản (1 trong 4 cách) + kiểm khả năng OCR
+
+**Yêu cầu (nguyên văn):** "1. Khi tạo yêu cầu nhanh, sẽ cho 2 lựa chọn 1 là up ảnh hóa đơn hoặc ảnh biên bản có ID case hoặc là điền ID lada, mã P, ID truy xuất.
+có thể chọn 1 trong 4 cách. nếu đã up ảnh rồi thì có thể không cần điền mã ID, mã P... 2. => kiểm tra các biên bản nhân viên báo cáo nhanh gần đây để xem
+có thể dùng ORC đọc mã ID ca tự động không? 3. Chuyển việc nhập ảnh lên đầu cùng với ID để người dùng hiểu việc mình cần"
+
+**Đã làm:**
+- `modules/TaoNhanh.tsx`: khối **Nhận diện ca — chọn 1 trong 4 cách** ở đầu form: nút chọn 📷 Ảnh · Mã P · ID Lada · ID truy xuất, ô mã, ô ảnh (chuyển từ cuối
+  form lên). Cách Ảnh: ẩn ô mã, bắt buộc ≥ 1 ảnh. Cách khác: có ảnh thì bỏ dấu * ở ô mã + gợi ý "không bắt buộc nhập mã". Thiếu cả hai → dòng nhắc cam, nút Tạo khoá.
+  Video vẫn ở dưới. Không có mã → gửi `loai_ma = "anh"`.
+- Backend `POST /khieu-nai/tao-nhanh`: nhận `loai_ma = "anh"` (không cần mã, không tra cứu, không cảnh báo).
+- i18n vi / en / id. `vite.config.ts` đọc `API_PORT` (mặc định 8787) + 2 cấu hình chạy song song cổng 8797 / 5183 trong `.claude/launch.json`.
+
+**Kiểm OCR (mục 2):** xem 14 ảnh đính kèm gần nhất (12–18/12) của các ca: hầu hết là ảnh máy / nhà / chụp tin nhắn có dấu Timemark; 1 ảnh hợp đồng trả góp;
+chỉ 1 ảnh là "Phiếu xử lý yêu cầu khách hàng" — mã yêu cầu **viết tay**, số in sẵn là số phiếu BH (không phải ID Lada / ID truy xuất). Không ảnh nào có ID Lada
+(D…) / ID truy xuất (A…) in sẵn → **chưa đủ điều kiện OCR tự động** đáng tin; chưa làm OCR. Phát hiện thêm: vài ca cũ bị điền ngược ID Lada ↔ ID truy xuất
+(ô ID Lada chứa mã A…, ô ID truy xuất chứa mã D…).
+
+**5W1H:** *Who* — người tạo phản ánh (NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin); CSKH tiếp nhận đọc ảnh bổ sung mã. *When* — ghi nhận phản ánh mới khi
+khách / KTV chỉ có ảnh hóa đơn / biên bản, không nhớ mã. *Where* — "+ Tạo phản ánh mới" → "Tạo nhanh…" (web + điện thoại). *What* — tạo ca bằng 1 trong 4 cách;
+có ảnh thì không cần mã. *Why* — trước bắt buộc nhập mã, người tạo không có mã phải bỏ dở hoặc dùng form đầy đủ; ô ảnh nằm cuối nên không rõ ảnh thay được mã.
+*How* — chọn 📷 Ảnh (hoặc loại mã) → thêm ảnh / nhập mã → Phân loại → mô tả → Tạo phản ánh.
+
+**Kiểm thử (local):** form desktop + điện thoại 375px (không tràn ngang); cách Ảnh không ảnh → nút Tạo khoá + dòng nhắc; thêm 1 ảnh → tạo được ca không mã
+(ma_phieu / id_lada / id_truy_van rỗng, Direct sale); ảnh không tải lên được ở local vì local chưa kết nối Google Drive (bản thật đã kết nối). Typecheck. Đã xoá ca thử.
+
+**Còn dở:** OCR tự động — chỉ nên làm khi KTV chụp phiếu có ID in sẵn / mã QR, hoặc dùng AI đọc ảnh làm *gợi ý* để người tạo xác nhận.
+
 ## 14/12/2026 — v1.107: Loại khiếu nại KHIẾU NẠI CẤP CAO
 
 **Yêu cầu (nguyên văn):** "Tạo loại khiếu nại KHIẾU NẠI CẤP CAO trên app khiếu nại với tất cả pháp nhân. Dành cho các bên tố giác, khiếu nại các ca có vi phạm nội bộ"

@@ -1176,8 +1176,8 @@
   },
   "taoNhanh": {
     "chonTitle": "Buat keluhan",
-    "chonNhanh": "Buat cepat dengan kode P / ID Lada / ID lacak",
-    "chonNhanhMoTa": "Cukup masukkan 1 kode, deskripsi dan foto/video — info pelanggan terisi dari kode.",
+    "chonNhanh": "Buat cepat dengan foto faktur / kode P / ID Lada / ID lacak",
+    "chonNhanhMoTa": "Cukup 1 dari 4 cara: foto faktur / berita acara berisi ID kasus, kode P, ID Lada atau ID lacak — plus deskripsi.",
     "chonDayDu": "Formulir lengkap",
     "chonDayDuMoTa": "Isi semua kolom seperti biasa.",
     "title": "Buat cepat keluhan",
@@ -1208,8 +1208,9 @@
     "checklistPhanLoai": "Klasifikasi masalah",
     "errCanPhanLoai": "Klasifikasikan Grup masalah / Masalah awal (masih \"Menunggu penilaian\") sebelum menutup kasus.",
     "listMaPSai": "Kode P belum ada data",
-    "taoBang": "Buat dengan",
+    "taoBang": "Identifikasi kasus — pilih 1 dari 4 cara",
     "loaiMa": {
+      "anh": "📷 Foto",
       "p": "Kode P",
       "lada": "ID Lada",
       "truy_van": "ID lacak"
@@ -1232,11 +1233,19 @@
     "phanLoaiVanDe": "Klasifikasi masalah *",
     "phanLoaiVanDeHint": "Default Direct sale — bisa diubah; berikutnya memakai pilihan terakhir Anda.",
     "tuDienTheo": {
+      "anh": "Terisi otomatis: Sumber NSKX · Pelapor = Anda · Grup & jenis masalah: Menunggu penilaian · Belum ada info pelanggan — CSKH membaca foto faktur / berita acara dan melengkapi kode, pelanggan, alamat, produk.",
       "p": "Terisi otomatis: Sumber NSKX · Pelapor = Anda · Kelompok & jenis masalah: Menunggu penilaian (CSKH akan mengklasifikasi ulang) · Pelanggan, alamat, produk dari kode P.",
       "lada": "Terisi otomatis: Sumber NSKX · Pelapor = Anda · Kelompok & jenis masalah: Menunggu penilaian (CSKH akan mengklasifikasi ulang) · Pelanggan, alamat, produk dari ID Lada.",
       "truy_van": "Terisi otomatis: Sumber NSKX · Pelapor = Anda · Kelompok & jenis masalah: Menunggu penilaian (CSKH akan mengklasifikasi ulang) · Pelanggan, alamat, produk dari keluhan lama dengan ID lacak ini."
     },
-    "vanChoLuuKhac": "Tetap bisa disimpan — CSKH akan melengkapi info pelanggan."
+    "vanChoLuuKhac": "Tetap bisa disimpan — CSKH akan melengkapi info pelanggan.",
+    "anhNhanDien": "Foto faktur / berita acara berisi ID kasus",
+    "anhNhanDienHint": "Foto jelas bagian ID kasus / kode P. Jika ada foto, kode tidak wajib — CSKH membaca foto dan melengkapi info pelanggan.",
+    "anhThayMa": "✓ Foto faktur / berita acara sudah ada — kode tidak wajib.",
+    "khongCoMa": "Tidak ada kode? Cukup tambahkan foto faktur / berita acara di bawah ini.",
+    "anhKemTheo": "Foto faktur / berita acara / kondisi ({{n}}/{{max}})",
+    "canAnhHoacMa": "Tambahkan foto faktur / berita acara atau masukkan kode untuk membuat.",
+    "videoNote": "Video maks 3 (≤80MB, ≤60 dtk) — opsional."
   },
   "gd": {
     "tabDanhSach": "Daftar",
