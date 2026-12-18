@@ -29,6 +29,8 @@ có ảnh thì không cần mã. *Why* — trước bắt buộc nhập mã, ng�
 **Kiểm thử (local):** form desktop + điện thoại 375px (không tràn ngang); cách Ảnh không ảnh → nút Tạo khoá + dòng nhắc; thêm 1 ảnh → tạo được ca không mã
 (ma_phieu / id_lada / id_truy_van rỗng, Direct sale); ảnh không tải lên được ở local vì local chưa kết nối Google Drive (bản thật đã kết nối). Typecheck. Đã xoá ca thử.
 
+**Đã lên bản thật** 18/12/2026 · v1.108 · commit `b6c1b46`; `npm run deploy` (Version ID de198fba). Kiểm thật: trang chủ 200, tạo nhanh khi chưa đăng nhập → 401.
+
 **Còn dở:** OCR tự động — chỉ nên làm khi KTV chụp phiếu có ID in sẵn / mã QR, hoặc dùng AI đọc ảnh làm *gợi ý* để người tạo xác nhận.
 
 ## 14/12/2026 — v1.107: Loại khiếu nại KHIẾU NẠI CẤP CAO
