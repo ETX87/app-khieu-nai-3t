@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 23/12/2026 — BRD chuyển sang MẪU CHUẨN HTML (bản 2, chờ duyệt, chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "kiểm tra mẫu BRD này: rồi tiến hành thay đổi format BRD theo mẫu chuẩn và lưu lại sau này tất cả BRD theo mẫu chuẩn" + mẫu https://du-lieu-kho-ktv.web.app/thiet-ke/kiem-ke-kho.html
+
+**Đã làm:** viết lại BRD MAY-00996 (lọc nhân viên xử lý trong Báo cáo) thành trang HTML theo mẫu chuẩn (nhãn Bản · Làn · Thay bản → bảng các bước → từng bước: ai · ở đâu · hạn · trạng thái · app ghi, thao tác bấm gì, màn hình máy tính + điện thoại → phân quyền → ảnh hưởng · chi phí · nghiệm thu → còn xin Giám đốc chốt kiểu A / B). File `thiet-ke/MAY-00996-loc-nhan-vien-xu-ly.html` (+ `.spec.py` để dựng lại bằng `~/.claude/mau-BRD/dung_brd.py`). Gỡ bản chữ cũ `BRD_MAY-00996_loc_nhan_vien_xu_ly.md` (còn trong lịch sử Git). Nội dung, số liệu, câu hỏi giữ như bản 1.
+
+**Kiểm thử:** dựng HTML, mở xem từng màn hình (không vỡ khung). Không đổi code / dữ liệu.
+
+**Còn dở:** chờ Giám đốc duyệt trên Mây (MAY-00996).
+
 ## 23/12/2026 — MAY-00996: viết lại BRD theo mẫu chuẩn
 
 **Yêu cầu (nguyên văn):** "sửa lại mẫu BRD theo format: [mẫu BRD đẩy ca lên App Nhiệm vụ eOffice] => lưu format này và format BRD chung sau này khi đề xuất mã MAY-xxxxx"
