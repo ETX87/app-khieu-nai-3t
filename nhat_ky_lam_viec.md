@@ -3,6 +3,15 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 23/12/2026 — MAY-00996: viết lại BRD theo mẫu chuẩn
+
+**Yêu cầu (nguyên văn):** "sửa lại mẫu BRD theo format: [mẫu BRD đẩy ca lên App Nhiệm vụ eOffice] => lưu format này và format BRD chung sau này khi đề xuất mã MAY-xxxxx"
+
+**Đã làm:** viết lại `BRD_MAY-00996_loc_nhan_vien_xu_ly.md` theo mẫu "BẢN NHÁP YÊU CẦU NGHIỆP VỤ (BRD)" (Hiện trạng · Cách làm · Ảnh hưởng · Chi phí · Cách kiểm),
+lời văn nghiệp vụ, bỏ tên API / bảng; nội dung đề xuất và 4 câu xin Giám đốc chốt giữ nguyên. Lưu mẫu chung cho mọi BRD MAY sau này (cấu hình Claude của máy, ngoài repo).
+
+**Còn dở:** chờ Giám đốc duyệt BRD trên Mây.
+
 ## 23/12/2026 — MAY-00996: BRD bộ lọc tách nhân viên xử lý trong Báo cáo (chờ duyệt, chưa sửa code)
 
 **Yêu cầu (Mây, nguyên văn):** "MAY-00996 · Khiếu nại 3T · Tiếp nhận phản ánh — Bổ sung bộ lọc tách nhân viên xử lý trong Báo cáo hiệu suất.
