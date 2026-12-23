@@ -3,6 +3,19 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 23/12/2026 — MAY-00996: BRD bộ lọc tách nhân viên xử lý trong Báo cáo (chờ duyệt, chưa sửa code)
+
+**Yêu cầu (Mây, nguyên văn):** "MAY-00996 · Khiếu nại 3T · Tiếp nhận phản ánh — Bổ sung bộ lọc tách nhân viên xử lý trong Báo cáo hiệu suất.
+Loại 3: cần gửi BRD để Giám đốc duyệt. Cần trả lời nhận hay không trong 4 giờ làm việc." (kèm ảnh tab Tổng quan tháng, khoanh vùng bộ lọc).
+
+**Đã làm:** trả lời **Nhận**; soạn `BRD_MAY-00996_loc_nhan_vien_xu_ly.md`: hiện trạng bộ lọc 3 tab, đề xuất ô "Nhân viên xử lý" chọn nhiều (lọc phía
+server) cho Tổng quan tháng + Tốc độ xử lý, đổi ô Người tiếp nhận ở Vận hành hằng ngày sang chọn nhiều, bảng hiệu suất theo từng nhân viên; 4 câu hỏi
+cần GĐ chốt (định nghĩa nhân viên xử lý = người phụ trách hiện tại hay người tiếp nhận, ca giao lại, quyền xem, phạm vi); 5W1H; ước tính ~1,5 ngày.
+
+**Kiểm thử:** chỉ truy vấn đọc D1 thật để lấy số liệu cho BRD (từ 01/11/2026: 2.511 ca, 7 nhân viên, 11 ca người phụ trách ≠ người tiếp nhận). Không đổi code / dữ liệu.
+
+**Còn dở:** chờ Giám đốc duyệt BRD trên Mây + trả lời Q1–Q4 → mới làm.
+
 ## 18/12/2026 — v1.108: Tạo nhanh bằng ảnh hóa đơn / biên bản (1 trong 4 cách) + kiểm khả năng OCR
 
 **Yêu cầu (nguyên văn):** "1. Khi tạo yêu cầu nhanh, sẽ cho 2 lựa chọn 1 là up ảnh hóa đơn hoặc ảnh biên bản có ID case hoặc là điền ID lada, mã P, ID truy xuất.
