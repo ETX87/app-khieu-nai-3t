@@ -19,6 +19,9 @@ giảm ca quá hạn. *How* — bấm việc → đăng nhập nếu cần → m
 **Kiểm thử (local, cổng giả lập, dữ liệu tạm):** tạo → tiếp nhận → đổi phụ trách → đánh giá đủ → đóng ca → chốt → mở lại; giải trình hết đỏ; hủy; người bị khoá không nhận; cổng lỗi 1 lần tự thử lại,
 lỗi 3 lần thao tác vẫn thành công và lần gửi toàn bộ tự dọn; không lộ tên / SĐT khách; CSKH gọi nút Admin → 403. Link mở đúng ca sau đăng nhập. Typecheck + build.
 
+**Còn dở:** CHƯA lên bản thật — chờ mã `MAY-` (luật 24/12/2026: mã 3TNV / TDH chỉ để xác định việc, deploy cần mã Mây). Khi có mã: deploy trước, gửi toàn bộ danh sách lần đầu
+(cổng không báo điện thoại ở lần gửi đầu tiên), rồi mới đặt secret `TASK_FEED_KEY`; làm ngược thứ tự thì ca cũ sẽ bắn thông báo dồn dập. Khoá đã thử bằng lệnh kiểm tra: đúng.
+
 ## 24/12/2026 — 3TNV-2601315 (TDH-061): ghi nhận mã việc "Đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice" (chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "mã giao việc "3TNV-2601315" thay cho mã MAY-xxxx" · "đây là mã cho nhiệm vụ "TDH-061 · Đang làm · Tích hợp đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice"".
