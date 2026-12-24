@@ -3,6 +3,17 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 24/12/2026 — 3TNV-2601315 (TDH-061): v1.109 lên bản thật, bật kết nối App Nhiệm vụ eOffice
+
+**Yêu cầu (nguyên văn):** "nhiệm vụ này không cần mã MAY vì đã có sẵn cổng API theo yêu cầu từ giám đốc" (đã sửa lỗi gõ). → ngoại lệ RIÊNG cho việc này, thay phần "chờ mã MAY" ở mục ngay dưới.
+
+**Đã làm:** `npm run deploy` v1.109 (Version ID 4f3aa18e) → gửi toàn bộ danh sách lần đầu → đặt secret `TASK_FEED_KEY`.
+
+**Kiểm thật:** cổng nhận 137 ca / 9 người (4 chờ tiếp nhận, 133 xử lý / giải trình), 0 thông báo dồn, 0 người không tra ra; đọc lại cổng thấy đúng việc, link ca trả 200;
+gọi nút Admin khi chưa đăng nhập → 401. 3 người có trên 20 ca: App Nhiệm vụ chỉ hiện 20 dòng, ca gấp trước, phần còn lại gộp "+N việc khác" (giới hạn của cổng).
+
+**Cần rà:** vai TN CSKH đang trống nên việc Đóng ca chuyển cho QL.
+
 ## 24/12/2026 — v1.109 · 3TNV-2601315 (TDH-061): Đẩy ca chờ xử lý sang App Nhiệm vụ eOffice
 
 **Yêu cầu (nguyên văn):** "Tích hợp đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice" · "Đã duyệt, làm luôn".
