@@ -12,6 +12,8 @@
 **Kiểm thật:** cổng nhận 137 ca / 9 người (4 chờ tiếp nhận, 133 xử lý / giải trình), 0 thông báo dồn, 0 người không tra ra; đọc lại cổng thấy đúng việc, link ca trả 200;
 gọi nút Admin khi chưa đăng nhập → 401. 3 người có trên 20 ca: App Nhiệm vụ chỉ hiện 20 dòng, ca gấp trước, phần còn lại gộp "+N việc khác" (giới hạn của cổng).
 
+**Bản thật tự gửi:** lượt 16:15 ngày 24/12 đã chạy; cổng đổi từ 9 lên 10 người, số việc từng người đã cập nhật.
+
 **Cần rà:** vai TN CSKH đang trống nên việc Đóng ca chuyển cho QL.
 
 ## 24/12/2026 — v1.109 · 3TNV-2601315 (TDH-061): Đẩy ca chờ xử lý sang App Nhiệm vụ eOffice
