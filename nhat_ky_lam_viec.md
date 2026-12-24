@@ -3,6 +3,14 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 24/12/2026 — 3TNV-2601315 (TDH-061): ghi nhận mã việc "Đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice" (chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "mã giao việc "3TNV-2601315" thay cho mã MAY-xxxx" · "đây là mã cho nhiệm vụ "TDH-061 · Đang làm · Tích hợp đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice"".
+
+**Đã làm:** ghi mã; commit / BRD / nhật ký của việc này dùng 3TNV-2601315. Rà repo: chưa có BRD và chưa có mã nguồn đẩy việc sang App Nhiệm vụ.
+
+**Còn dở:** chưa có BRD; chưa rõ việc đã được duyệt để làm chưa.
+
 ## 23/12/2026 — BRD chuyển sang MẪU CHUẨN HTML (bản 2, chờ duyệt, chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "kiểm tra mẫu BRD này: rồi tiến hành thay đổi format BRD theo mẫu chuẩn và lưu lại sau này tất cả BRD theo mẫu chuẩn" + mẫu https://du-lieu-kho-ktv.web.app/thiet-ke/kiem-ke-kho.html
