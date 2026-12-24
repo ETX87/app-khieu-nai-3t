@@ -279,6 +279,7 @@
       "toastError": "Gagal: {{code}}"
     },
     "pageTitle": "Pengaturan katalog",
+    "appNhiemVu": {"title": "Aplikasi Tugas eOffice", "desc": "Kasus yang menunggu seseorang otomatis tampil sebagai tugas orang tersebut di Aplikasi Tugas (tab Tautan). Dikirim setelah setiap tindakan pada kasus dan dikirim ulang seluruhnya setiap jam pukul 6–22; tekan tombol hanya bila ingin memperbarui sekarang.", "tong": "{{ca}} kasus menunggu · {{nguoi}} orang punya tugas", "theoBuoc": "Terima {{TN}} · Proses / penjelasan {{XL}} · Tutup {{DC}} · Finalisasi {{CC}}", "khongNguoiNhan": "{{n}} kasus belum ada penerima", "chuaCoKhoa": "Kunci koneksi belum diatur, tugas belum dikirim.", "dayNgay": "Kirim sekarang", "dangDay": "Mengirim…", "toastOk": "{{ca}} kasus dikirim ke {{nguoi}} orang.", "toastLoi": "Gagal mengirim ke Aplikasi Tugas ({{code}}). Akan dicoba lagi pada jam berikutnya."},
     "gdriveTitle": "Koneksi Google Drive",
     "gdriveDesc": "Digunakan untuk menyimpan foto/video lampiran saat melaporkan kasus (maks. 5 foto + 3 video/keluhan). Pilih akun Google mana saja (tidak harus sama dengan akun login aplikasi) — sistem akan membuat folder khusus di Drive akun tersebut.",
     "gdriveConnected": "Terhubung: {{email}}",

@@ -21,7 +21,7 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 | Tạo phản ánh | Chọn **Tạo nhanh** bằng 1 trong 4 cách **ảnh hóa đơn / biên bản có ID ca · mã P · ID Lada · ID truy xuất** (khối nhận diện ở đầu form: loại + mã + ảnh; đã có ảnh thì mã không bắt buộc) (chọn loại mã + 1 mã + Phân loại vấn đề — mặc định Direct sale, chọn lại được, nhớ lựa chọn gần nhất của người tạo — + mô tả + ≤ 10 ảnh / ≤ 3 video, còn lại tự điền) hoặc **Tạo đầy đủ** (tra ID CRM / ID Lada / ID truy xuất / mã P để điền sẵn; nhớ Nguồn chọn gần nhất; đính kèm ảnh / video) |
 | Chi tiết phản ánh | Trang trong cột nội dung (‹ quay lại, ‹ › chuyển ca), dải luồng 6 mốc C1–C6 có ngày/người/hạn (bấm mốc lọc tiến trình), thanh việc ghim đáy theo bước hiện tại: thông tin ca + CRM, tiến trình / giải trình, đánh giá 4 lỗi + kết luận, đánh giá QL, đính kèm, lịch sử; nút theo vai trò (Tiếp nhận, Đóng ca, Chốt, Hủy, Mở lại, Đồng bộ CRM) |
 | Báo cáo | Tổng quan tháng, Vận hành hằng ngày, Tốc độ xử lý, SLA, trùng lặp, chốt lỗi; bấm số → danh sách ca |
-| Cấu hình | Danh mục lựa chọn, kết nối Google Drive, ngày nghỉ |
+| Cấu hình | Danh mục lựa chọn, kết nối Google Drive, App Nhiệm vụ eOffice (số ca đang chờ, Đẩy ngay), ngày nghỉ |
 | Người dùng | Duyệt tài khoản, vai trò, "xem tất cả" cho NV Sale / Tổng đài viên, đồng bộ ETX |
 
 ## 4. Quy tắc nghiệp vụ
@@ -34,6 +34,9 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 - Giải trình lý do chậm mỗi 24 giờ; quá hạn khoá thao tác tới khi giải trình (dòng giải trình quá hạn bắt buộc có lý do + nội dung).
 - Mốc 48 giờ của lỗi vi phạm tính bỏ Chủ nhật + ngày lễ (không theo khung giờ trong ngày).
 - Lỗi vi phạm (giai đoạn sau): L1a quá 48h chưa xử lý, L1b quá 48h chưa xử lý tiếp (lặp mỗi 48h), L2 chậm đóng ca sau khi CRM / Lada đóng.
+
+- Ca chờ xử lý phải hiện thành việc của đúng người trên App Nhiệm vụ eOffice (tiếp nhận: CSKH; xử lý / giải trình: người phụ trách; đóng ca: TN CSKH hoặc QL; chốt: QL),
+  tự mất khi xong; bấm việc mở đúng ca; không gửi tên / SĐT khách (3TNV-2601315).
 
 ## 5. Yêu cầu chung
 

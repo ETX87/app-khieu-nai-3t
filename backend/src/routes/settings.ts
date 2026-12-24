@@ -6,6 +6,7 @@ import { loadUser } from "../middleware/loadUser";
 import { requireRole } from "../middleware/requireRole";
 import { encryptSecret } from "../lib/secretBox";
 import { timTinhChuan } from "../lib/tinhChuan";
+import { guiAnhChup } from "../lib/congNhiemVu";
 
 const app = new Hono<{ Bindings: Env }>();
 app.use("*", verifySessionMiddleware, loadUser);
@@ -111,6 +112,11 @@ app.delete("/ngay-nghi/:ngay", requireRole("Admin"), async (c) => {
   await c.env.DB.prepare("DELETE FROM ngay_nghi WHERE ngay = ?").bind(c.req.param("ngay")).run();
   return c.json({ ok: true });
 });
+
+// ---------- App Nhiem vu eOffice (3TNV-2601315, lib/congNhiemVu.ts) ----------
+// GET: xem truoc so viec se day (khong gui). POST: day ngay toan bo.
+app.get("/app-nhiem-vu", requireRole("Admin"), async (c) => c.json(await guiAnhChup(c.env, true)));
+app.post("/app-nhiem-vu/day", requireRole("Admin"), async (c) => c.json(await guiAnhChup(c.env)));
 
 // ---------- Ket noi Google Drive (upload anh/video dinh kem khieu nai) ----------
 // Copy pattern tu vi-pham-app (skill qlbh3t-cf-integrations) - OAuth 1 tai khoan Google THAT (khong

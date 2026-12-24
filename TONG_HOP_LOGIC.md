@@ -78,7 +78,7 @@ ngày (dùng ảnh chụp tồn đọng hằng ngày). Bấm số liệu → xem
 
 | Lịch (UTC) | Việc |
 |---|---|
-| `15 0-15,23 * * *` | Đồng bộ CRM + Lada phát sinh cho ca tồn |
+| `15 0-15,23 * * *` | Đồng bộ CRM + Lada phát sinh cho ca tồn, rồi gửi toàn bộ việc đang chờ lên App Nhiệm vụ eOffice |
 | `0 20 * * *` (03:00 VN) | Đồng bộ ETX nhân sự + chụp tồn đọng hằng ngày cho báo cáo |
 
 ## 8. Kết nối hệ khác
@@ -97,6 +97,21 @@ DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · Ap
   (cùng khoá "App Mục tiêu" bên DVBH). Trả `hoan_thanh_48h` (theo ngày kết thúc: 'Da ket thuc', ≤ 2 ngày giờ lịch — như nhãn "Tỷ lệ hoàn thành 48h"),
   `giao_viec_30_phut` (theo ngày tạo, không huỷ: lần "tiep_nhan" đầu tiên trong lịch sử ≤ 30 phút; không có mốc = không đạt), `svip_duoc_khao_sat` = null.
   Chốt 0h VN (giờ 17 UTC thêm vào trigger "0 17,20 * * *") vào `mt_phan_anh_ngay` (migration 0026), tính lại cả tháng.
+
+- **App Nhiệm vụ eOffice (v1.109, 24/12/2026, mã 3TNV-2601315 / TDH-061):** ca đang chờ ai xử lý thì hiện thành việc của người đó (tab Liên kết).
+  `lib/congNhiemVu.ts` → cổng `taskFeedNhan`, mã app `cskh-khieu-nai`, secret `TASK_FEED_KEY` (chưa đặt → không gửi). Mỗi ca chỉ có 1 việc, id = `<mã ca>:<bước>`:
+
+  | Bước | Khi nào | Ai nhận | Gấp (đỏ) |
+  |---|---|---|---|
+  | `TN` Tiếp nhận | Chờ tiếp nhận | Mọi CSKH đang hoạt động | Quá 24h hoặc khách VIP |
+  | `XL` Xử lý ca / Giải trình quá hạn | Đang xử lý | Người phụ trách; ca chưa có người phụ trách (hoặc bị khoá) → TN CSKH, không có thì QL | Quá hạn giải trình 24h |
+  | `DC` Đóng ca | Đang xử lý, đủ 4 lỗi + kết luận, không quá hạn giải trình | TN CSKH; không ai giữ vai này → QL | Không |
+  | `CC` Chốt kết thúc | Chờ chốt kết thúc | QL; không có → Admin | Quá hạn giải trình |
+
+  Hạn = hạn giải trình kế tiếp. Gửi 2 đường: ngay sau mỗi thao tác ghi trên ca (chạy nền, lỗi không ảnh hưởng thao tác; đính kèm không gửi; trên 5 ca thì gửi toàn bộ)
+  và gửi lại toàn bộ mỗi giờ 6h–22h sau khi đồng bộ CRM. Đã kết thúc / hủy → gỡ việc. Không gửi tên / SĐT khách.
+  Cấu hình › thẻ **App Nhiệm vụ eOffice** (Admin): xem số ca, bấm **Đẩy ngay** (`GET /api/settings/app-nhiem-vu`, `POST …/day`).
+  Link việc `/?ca=<mã ca>` mở thẳng chi tiết ca, giữ được qua bước đăng nhập (`frontend/src/lib/linkCa.ts`).
 
 ## 9. Tài liệu liên quan
 

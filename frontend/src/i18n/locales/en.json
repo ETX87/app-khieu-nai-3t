@@ -279,6 +279,7 @@
       "toastError": "Action failed: {{code}}"
     },
     "pageTitle": "Catalog settings",
+    "appNhiemVu": {"title": "eOffice Task App", "desc": "A case waiting for someone shows up as that person's task in the Task App (Linked tab). It is sent after every action on a case and resent in full every hour from 6:00 to 22:00; use the button only to update right away.", "tong": "{{ca}} waiting cases · {{nguoi}} people with tasks", "theoBuoc": "Receive {{TN}} · Process / explain {{XL}} · Close {{DC}} · Finalize {{CC}}", "khongNguoiNhan": "{{n}} cases have nobody to receive them", "chuaCoKhoa": "No connection key set, tasks are not being sent.", "dayNgay": "Send now", "dangDay": "Sending…", "toastOk": "Sent {{ca}} cases to {{nguoi}} people.", "toastLoi": "Could not send to the Task App ({{code}}). It will retry at the next hour."},
     "gdriveTitle": "Google Drive connection",
     "gdriveDesc": "Used to store photos/videos attached to cases (up to 5 photos + 3 videos per complaint). Choose any Google account (not necessarily the one you log in with) — the system creates a dedicated folder on that account's Drive.",
     "gdriveConnected": "Connected: {{email}}",

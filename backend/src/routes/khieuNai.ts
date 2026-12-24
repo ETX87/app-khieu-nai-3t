@@ -13,6 +13,7 @@ import { MA_PHIEU_RE, traIdTheoMaPhieu } from "../lib/maPhieuClient";
 import { chuanHoaTinh, timTinhChuan } from "../lib/tinhChuan";
 import { notifyRoles } from "../lib/notify";
 import { dayKhieuNaiSangDvbh } from "../lib/dvbhKhieuNai";
+import { dayViecTheoCa } from "../lib/congNhiemVu";
 
 const app = new Hono<{ Bindings: Env }>();
 app.use("*", verifySessionMiddleware, loadUser);
@@ -38,7 +39,10 @@ app.use("*", async (c, next) => {
   } catch {
     /* khong doc duoc ket qua / than -> bo qua, DVBH con nut Kiem tra */
   }
-  if (ids.length) c.executionCtx.waitUntil(dayKhieuNaiSangDvbh(c.env, ids));
+  if (!ids.length) return;
+  c.executionCtx.waitUntil(dayKhieuNaiSangDvbh(c.env, ids));
+  // 3TNV-2601315: viec dang cho tren App Nhiem vu eOffice (dinh kem khong lam doi viec -> bo qua).
+  if (!c.req.path.includes("/dinh-kem")) c.executionCtx.waitUntil(dayViecTheoCa(c.env, ids, c.req.path.endsWith("/phu-trach")));
 });
 
 const DANH_GIA_VALUES = new Set(["Khong", "Co", "Chua danh gia"]);

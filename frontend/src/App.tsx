@@ -12,6 +12,7 @@ import { BaoCaoModule } from "./modules/BaoCaoModule";
 import { SettingsModule } from "./modules/SettingsModule";
 import { UsersModule } from "./modules/UsersModule";
 import type { AppUser } from "./api/types";
+import { caCanMo, xoaCaCanMo } from "./lib/linkCa";
 
 const ACTIVE_MODULE_KEY = "khieunai_active_module";
 
@@ -21,6 +22,7 @@ function MainApp({ user }: { user: AppUser }) {
   const modules = user.vai_tro ? ROLE_MODULES[user.vai_tro] : DEFAULT_MODULES;
 
   const [active, setActive] = useState<ModuleKey>(() => {
+    if (caCanMo() && modules.includes("khieu-nai")) return "khieu-nai"; // mo tu link ?ca= (App Nhiem vu)
     const saved = localStorage.getItem(ACTIVE_MODULE_KEY) as ModuleKey | null;
     if (saved && modules.includes(saved)) return saved;
     return modules[0] ?? "trang-chu";
@@ -29,7 +31,11 @@ function MainApp({ user }: { user: AppUser }) {
   const [listFilter, setListFilter] = useState<ListFilterReq | null>(null);
   // Mo thang 1 don cu the tu chuong thong bao - object moi moi lan bam de useEffect trong
   // KhieuNaiModule luon nhan biet duoc kich hoat lai (ke ca bam trung 1 thong bao 2 lan lien tiep).
-  const [openDetailRequest, setOpenDetailRequest] = useState<{ id: string } | null>(null);
+  const [openDetailRequest, setOpenDetailRequest] = useState<{ id: string } | null>(() => {
+    const id = caCanMo();
+    return id ? { id } : null;
+  });
+  useEffect(() => xoaCaCanMo(), []);
 
   useEffect(() => {
     if (!modules.includes(active)) {

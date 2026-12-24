@@ -3,6 +3,22 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 24/12/2026 — v1.109 · 3TNV-2601315 (TDH-061): Đẩy ca chờ xử lý sang App Nhiệm vụ eOffice
+
+**Yêu cầu (nguyên văn):** "Tích hợp đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice" · "Đã duyệt, làm luôn".
+
+**Đã làm:** `backend/src/lib/congNhiemVu.ts` (tính việc theo bước, gửi theo thao tác + gửi toàn bộ mỗi giờ), móc vào middleware `routes/khieuNai.ts` và cron; `routes/settings.ts`
++ thẻ Cấu hình "App Nhiệm vụ eOffice"; link `/?ca=<mã ca>` mở thẳng ca. Bảng ai nhận việc gì ở `TONG_HOP_LOGIC.md` §8. Không đổi luồng trạng thái, phân quyền hay dữ liệu ca.
+
+**Tự chọn khi làm (chưa có BRD, cần rà):** ca chờ tiếp nhận gửi cho MỌI CSKH; "Đóng ca" chuyển cho QL vì hiện không ai giữ vai TN CSKH; VIP chờ tiếp nhận = gấp; không gửi tên / SĐT khách.
+
+**5W1H:** *Who* — CSKH, người phụ trách, TN CSKH, QL nhận việc; Admin xem / đẩy lại. *When* — ngay khi ca đổi bước, và mỗi giờ 6h–22h. *Where* — App Nhiệm vụ › tab Liên kết;
+Cấu hình › App Nhiệm vụ eOffice. *What* — mỗi ca đang chờ = 1 việc, quá hạn giải trình hiện đỏ, xong thì tự mất. *Why* — người xử lý không phải mở app Khiếu nại mới biết có ca chờ,
+giảm ca quá hạn. *How* — bấm việc → đăng nhập nếu cần → mở đúng ca → xử lý như thường; cổng lỗi thì thao tác vẫn chạy, giờ sau tự gửi lại.
+
+**Kiểm thử (local, cổng giả lập, dữ liệu tạm):** tạo → tiếp nhận → đổi phụ trách → đánh giá đủ → đóng ca → chốt → mở lại; giải trình hết đỏ; hủy; người bị khoá không nhận; cổng lỗi 1 lần tự thử lại,
+lỗi 3 lần thao tác vẫn thành công và lần gửi toàn bộ tự dọn; không lộ tên / SĐT khách; CSKH gọi nút Admin → 403. Link mở đúng ca sau đăng nhập. Typecheck + build.
+
 ## 24/12/2026 — 3TNV-2601315 (TDH-061): ghi nhận mã việc "Đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice" (chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "mã giao việc "3TNV-2601315" thay cho mã MAY-xxxx" · "đây là mã cho nhiệm vụ "TDH-061 · Đang làm · Tích hợp đẩy ca phản ánh, khiếu nại chờ xử lý sang App Nhiệm vụ eOffice"".

@@ -279,6 +279,7 @@
       "toastError": "Thao tác thất bại: {{code}}"
     },
     "pageTitle": "Cấu hình danh mục",
+    "appNhiemVu": {"title": "App Nhiệm vụ eOffice", "desc": "Ca đang chờ ai xử lý thì tự hiện thành việc của người đó trên App Nhiệm vụ (tab Liên kết). App tự gửi sau mỗi thao tác trên ca và gửi lại toàn bộ mỗi giờ từ 6h đến 22h; chỉ cần bấm nút khi muốn cập nhật ngay.", "tong": "{{ca}} ca đang chờ · {{nguoi}} người có việc", "theoBuoc": "Tiếp nhận {{TN}} · Xử lý / giải trình {{XL}} · Đóng ca {{DC}} · Chốt {{CC}}", "khongNguoiNhan": "{{n}} ca chưa có ai nhận việc", "chuaCoKhoa": "Chưa đặt khoá kết nối, app chưa gửi việc.", "dayNgay": "Đẩy ngay", "dangDay": "Đang đẩy…", "toastOk": "Đã đẩy {{ca}} ca cho {{nguoi}} người.", "toastLoi": "Không đẩy được sang App Nhiệm vụ ({{code}}). App sẽ tự gửi lại vào giờ kế tiếp."},
     "gdriveTitle": "Kết nối Google Drive",
     "gdriveDesc": "Dùng để lưu ảnh/video đính kèm khi báo ca (tối đa 5 ảnh + 3 video/1 phản ánh). Chọn 1 tài khoản Google bất kỳ (không nhất thiết trùng tài khoản đăng nhập app) — hệ thống tạo 1 thư mục riêng trên Drive của tài khoản đó.",
     "gdriveConnected": "Đã kết nối: {{email}}",

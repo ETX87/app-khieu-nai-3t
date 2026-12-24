@@ -13,6 +13,7 @@ import etxNhanSuSyncRoutes from "./routes/etxNhanSuSync";
 import { runEtxNhanSuSyncWithState } from "./lib/etxNhanSuSync";
 import { writeDailySnapshot } from "./lib/baoCaoSnapshot";
 import { chayDongBoTuDong } from "./lib/dongBoTuDong";
+import { dayAnhChupNen } from "./lib/congNhiemVu";
 import { layCuaSoThongTin } from "./lib/cuaSoThongTin";
 
 // Phai KHOP CHINH XAC chuoi cron trong wrangler.jsonc ("triggers.crons") - phut 15 moi gio tu 6h den 22h
@@ -44,7 +45,8 @@ export default {
   scheduled: async (event: ScheduledEvent, env: Env, ctx: ExecutionContext) => {
     // Cron moi gio (them 28/10/2026): dong bo tu dong CRM + Lada phat sinh cho ca ton (lib/dongBoTuDong.ts).
     if (event.cron === CRON_DONG_BO) {
-      ctx.waitUntil(chayDongBoTuDong(env));
+      // Xong dong bo thi day anh chup du viec dang cho len App Nhiem vu eOffice (lib/congNhiemVu.ts).
+      ctx.waitUntil(chayDongBoTuDong(env).then(() => dayAnhChupNen(env)));
       return;
     }
     // 0h VN (17 UTC, them 2026-12-06 vao CUNG trigger "0 17,20 * * *"): chi chot so cho cong App Muc tieu (lib/mucTieuPhanAnh.ts).

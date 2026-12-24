@@ -104,6 +104,48 @@ function GoogleDriveCard() {
   );
 }
 
+// App Nhiem vu eOffice (3TNV-2601315): xem so viec dang cho + day ngay (binh thuong tu day sau moi thao tac va moi gio).
+interface AppNhiemVuKq {
+  ok: boolean; loi?: string; soNguoi: number; soCa: number; khongNguoiNhan: number; theoBuoc: { TN: number; XL: number; DC: number; CC: number };
+}
+
+function AppNhiemVuCard() {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["app-nhiem-vu"], queryFn: () => api.get<AppNhiemVuKq>("/settings/app-nhiem-vu") });
+  const day = useMutation({
+    mutationFn: () => api.post<AppNhiemVuKq>("/settings/app-nhiem-vu/day", {}),
+    onSuccess: (d) => {
+      if (d.ok) showToast(t("settings.appNhiemVu.toastOk", { ca: d.soCa, nguoi: d.soNguoi }), "success");
+      else showToast(t("settings.appNhiemVu.toastLoi", { code: d.loi ?? "?" }), "error");
+      void qc.invalidateQueries({ queryKey: ["app-nhiem-vu"] });
+    },
+    onError: (err) => showToast(t("settings.appNhiemVu.toastLoi", { code: err instanceof ApiError ? err.code : "?" }), "error"),
+  });
+  const s = q.data;
+  return (
+    <Card title={t("settings.appNhiemVu.title")}>
+      <p className="mb-2 text-xs text-ink-soft">{t("settings.appNhiemVu.desc")}</p>
+      {q.isLoading && <p className="text-sm text-ink-soft">{t("common.loading")}</p>}
+      {s && (
+        <div className={`bn justify-between ${s.ok ? "xanh" : ""}`}>
+          <div>
+            <p className="font-medium">
+              {s.ok ? t("settings.appNhiemVu.tong", { ca: s.soCa, nguoi: s.soNguoi }) : t("settings.appNhiemVu.chuaCoKhoa")}
+            </p>
+            <p className="text-xs text-ink-soft">{t("settings.appNhiemVu.theoBuoc", s.theoBuoc)}</p>
+            {s.khongNguoiNhan > 0 && <p className="text-xs text-red-700">{t("settings.appNhiemVu.khongNguoiNhan", { n: s.khongNguoiNhan })}</p>}
+          </div>
+          <Btn size="sm" variant="secondary" disabled={!s.ok || day.isPending} onClick={() => day.mutate()}>
+            {day.isPending ? t("settings.appNhiemVu.dangDay") : t("settings.appNhiemVu.dayNgay")}
+          </Btn>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function SettingsModule() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SettingsNhom>("nhom_van_de");
@@ -128,6 +170,7 @@ export function SettingsModule() {
         <OptionsPanel nhom={tab} />
       </div>
       <GoogleDriveCard />
+      <AppNhiemVuCard />
       <NgayNghiCard />
     </div>
   );

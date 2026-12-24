@@ -60,6 +60,9 @@ export interface Env {
   // Doi ma phieu ban hang (P...) -> ID Lada qua API traIdEcodeal app Goi phieu (2026-12-03) - secret
   // (wrangler secret put TRA_ID_ECODEAL_KEY), xem lib/maPhieuClient.ts. Chua dat -> khong doi.
   TRA_ID_ECODEAL_KEY?: string;
+  // 2026-12-24: khoa cong App Nhiem vu eOffice (secret, wrangler secret put TASK_FEED_KEY) - lib/congNhiemVu.ts. Chua dat -> khong day.
+  TASK_FEED_KEY?: string;
+  TASK_FEED_URL?: string; // chi dung khi thu o may (cong gia lap), ban that KHONG dat
 }
 
 // Registers the keys set via c.set()/read via c.get() across middleware so that
