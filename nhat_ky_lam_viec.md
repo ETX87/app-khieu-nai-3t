@@ -16,6 +16,8 @@ trang và PDF không đổi thì không tải lại (304). Từ nay commit khôn
 
 **Kiểm thử (local):** khách lạ, tài khoản khoá, chờ duyệt → không xem được trang / PDF / ảnh; nhân viên xem bình thường trên máy tính + điện thoại; mở lại trả 304.
 
+**Đã lên bản thật** 25/12/2026 · v1.112 · commit `edb3ab7` (Version ID ceba6d07). Mở khi chưa đăng nhập trên bản thật → về trang đăng nhập.
+
 ## 25/12/2026 — v1.111: Nút Hướng dẫn trong app
 
 **Yêu cầu (nguyên văn):** "Có, gắn nút" (trả lời câu hỏi có gắn nút Hướng dẫn vào trong app không) · "không thay đổi luồng và quy trình, không cần mã, chỉ cần commit."
