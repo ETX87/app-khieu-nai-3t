@@ -20,6 +20,8 @@
     "resetColumnWidths": "Reset column widths"
   },
   "sidebar": {
+    "huongDan": "Guide",
+    "huongDanMoTa": "Open the guide for your role (Vietnamese)",
     "appTitle": "Complaint Intake",
     "appSubtitle": "Receive · Handle · Support",
     "closeMenu": "Close menu",

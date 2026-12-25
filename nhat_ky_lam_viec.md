@@ -3,6 +3,19 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 — v1.111 (chưa lên bản thật): Nút Hướng dẫn trong app
+
+**Yêu cầu (nguyên văn):** "Có, gắn nút" (trả lời câu hỏi có gắn nút Hướng dẫn vào trong app không) · "không thay đổi luồng và quy trình, không cần mã, chỉ cần commit."
+
+**Đã làm:** nút **Hướng dẫn** ở cột trái (máy tính), trong ⊞ Chuyển mục (điện thoại) và trong tấm Tài khoản; mở tài liệu đúng vai ở thẻ mới. `npm run build` chép `huong-dan/` (trang, PDF, ảnh) vào
+`dist/huong-dan` (`frontend/scripts/chep-huong-dan.mjs`) nên app phục vụ tại `/huong-dan/`. Trang hướng dẫn thêm liên kết "Vai trò khác" và "Bản PDF". Không đổi máy chủ, dữ liệu, phân quyền.
+
+**5W1H:** *Who* — mọi vai. *When* — khi quên cách làm. *Where* — như trên. *What* — mở hướng dẫn của vai mình. *Why* — không phải tìm lại tệp đã gửi. *How* — bấm Hướng dẫn → đọc, hoặc tải PDF.
+
+**Kiểm thử (local):** 7 vai × máy tính + điện thoại mở đúng tài liệu, ảnh đủ; mục lục 6 vai; PDF tải được. Typecheck + build.
+
+**Lưu ý:** trang `/huong-dan/` mở được không cần đăng nhập (chỉ có ảnh dữ liệu bịa, đã đặt noindex).
+
 ## 25/12/2026 — (tài liệu, không đổi mã) Hướng dẫn sử dụng theo vai trò
 
 **Yêu cầu (nguyên văn):** "tài liệu hướng dẫn này chia ra làm các vai trò riêng để tạo, chi tiết mô tả theo luồng công việc thực tế của họ. rồi lần lượt chia mốc thời gian định kỳ commit và push
