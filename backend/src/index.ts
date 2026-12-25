@@ -1,5 +1,5 @@
 import tuDongHoaRoutes from "./routes/tuDongHoa";
-import { chiaCa } from "./lib/tuDongHoa";
+import { chiaCa, tuChot } from "./lib/tuDongHoa";
 import { Hono } from "hono";
 import type { Env } from "./types";
 import authRoutes from "./routes/auth";
@@ -50,7 +50,7 @@ export default {
     if (event.cron === CRON_DONG_BO) {
       // Xong dong bo thi day anh chup du viec dang cho len App Nhiem vu eOffice (lib/congNhiemVu.ts).
       // TDH-048: chia ca tao ngoai gio lam viec TRUOC khi day anh chup viec sang App Nhiem vu (lib/tuDongHoa.ts).
-      ctx.waitUntil(chayDongBoTuDong(env).then(() => chiaCa(env).catch((e) => console.error("[tdh-chia-ca]", e))).then(() => dayAnhChupNen(env)));
+      ctx.waitUntil(chayDongBoTuDong(env).then(() => chiaCa(env).catch((e) => console.error("[tdh-chia-ca]", e))).then(() => tuChot(env).catch((e) => console.error("[tdh-tu-chot]", e))).then(() => dayAnhChupNen(env)));
       return;
     }
     // 0h VN (17 UTC, them 2026-12-06 vao CUNG trigger "0 17,20 * * *"): chi chot so cho cong App Muc tieu (lib/mucTieuPhanAnh.ts).

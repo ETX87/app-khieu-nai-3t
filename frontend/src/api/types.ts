@@ -107,6 +107,7 @@ export interface KhieuNai {
   ql_chon_ly_do: string | null;
   ql_nguoi_danh_gia: string | null;
   ngay_ql_danh_gia: string | null;
+  cho_may_chot?: string | null; // TDH-048: moc may se tu chot ca khong loi
   ql_gio_xu_ly_he_thong: number | null;
   nguoi_phu_trach: string | null;
   ly_do_huy: string | null;

@@ -50,3 +50,4 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 
 - Admin đổi chế độ Tắt / Chạy thử / Bật từng quy tắc (bắt buộc lý do), chọn CSKH đang nhận ca. Admin và QL xem nhật ký 7 ngày.
 - CSKH có nút "Xử lý xong" khi quy tắc đang Bật; hộp xác nhận liệt kê 5 mục đánh giá sẽ ghi.
+- Ca không lỗi chờ chốt hiện giờ máy sẽ tự chốt (2 ngày làm việc). QL có nút "Mở lại ca" với ca máy chốt trong 7 ngày làm việc.

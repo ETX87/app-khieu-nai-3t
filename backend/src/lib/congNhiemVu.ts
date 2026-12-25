@@ -57,7 +57,7 @@ async function docCaTon(db: D1Database, ids?: string[]): Promise<DongCa[]> {
        (k.loi_nha_san_xuat != 'Chua danh gia' AND k.loi_lap_dat != 'Chua danh gia' AND k.loi_thai_do_ktv != 'Chua danh gia'
          AND k.loi_quy_trinh_nskx != 'Chua danh gia' AND COALESCE(k.ket_luan_khieu_nai, 'Chua danh gia') != 'Chua danh gia') AS du_danh_gia,
        (SELECT MAX(t.ngay_tao) FROM khieu_nai_tien_trinh t WHERE t.khieu_nai_id = k.id AND t.ly_do_xu_ly_cham IS NOT NULL) AS giai_trinh_cuoi
-     FROM khieu_nai k WHERE k.trang_thai NOT IN ('Da ket thuc', 'Huy')${loc} ORDER BY k.ngay_tiep_nhan`,
+     FROM khieu_nai k WHERE k.trang_thai NOT IN ('Da ket thuc', 'Huy') AND k.cho_may_chot IS NULL${loc} ORDER BY k.ngay_tiep_nhan`,
   ).bind(...(ids ?? [])).all<DongCa>();
   return results;
 }

@@ -19,5 +19,7 @@ CREATE TABLE IF NOT EXISTS tu_dong_hoa_log (
   mau       INTEGER NOT NULL DEFAULT 0,  -- 1 = mau 5% de QL xem lai
   luc       TEXT NOT NULL
 );
+-- Quy tac ket_thuc: ca khong loi dang cho may chot -> moc may se tu chot (2 ngay lam viec sau khi CSKH xong). NULL = khong cho may.
+ALTER TABLE khieu_nai ADD COLUMN cho_may_chot TEXT;
 CREATE INDEX IF NOT EXISTS idx_tdh_log_luc ON tu_dong_hoa_log (quy_tac, luc);
 CREATE INDEX IF NOT EXISTS idx_tdh_log_dt ON tu_dong_hoa_log (doi_tuong, quy_tac);

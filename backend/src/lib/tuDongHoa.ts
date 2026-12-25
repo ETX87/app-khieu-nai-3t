@@ -2,10 +2,14 @@
  * TDH-048 - may lam viec chuan cua app Khieu nai. Moi quy tac co cong tac: tat (mac dinh) | thu (chi ghi nhat ky se lam gi) | bat.
  *  - chia_ca: ca "Cho tiep nhan" -> giao CSKH dang co it ca mo nhat, trong gio lam viec. Nhat ky 'tu_dong_giao' (KHONG phai 'tiep_nhan'): chi so
  *    "giao viec 30 phut" va moi bao cao tiep nhan tinh tu luc CSKH bat tay lam (ghiNhanBatDau) - chot 25/12/2026.
- *  - ket_thuc: CSKH bam "Xu ly xong" -> ca khong loi, khong VIP, khong phai khieu nai cap cao ket thuc luon; con lai chuyen QL chot.
+ *  - ket_thuc: CSKH bam "Xu ly xong" (hoac TN CSKH dong ca) -> cho QL chot; ca khong loi, khong VIP, khong phai khieu nai cap cao ma sau
+ *    2 ngay lam viec QL chua chot -> may tu chot (tuChot). QL mo lai duoc trong 7 ngay lam viec - chu he thong chot 25/12/2026.
+ *    Trong luc cho may (cho_may_chot co gia tri) khong tinh "qua han giai trinh 24h".
  */
 import type { Env } from "../types";
+import { dayKhieuNaiSangDvbh } from "./dvbhKhieuNai";
 import { phutLamViecGiua } from "./gioLamViec";
+import { congGioTinh, loadNgayNghi } from "./gioTinh";
 import { nowVN } from "./vnTime";
 import { sendPushToUser } from "./webPush";
 
@@ -113,4 +117,72 @@ export function canQuaQl(k: CaXetKetThuc): string | null {
   if (/VIP/i.test(k.phan_loai_kh ?? "")) return "Khách VIP";
   if (/cấp cao/i.test((k.nhom_yeu_cau ?? "").normalize("NFC").toLowerCase())) return "Khiếu nại cấp cao";
   return null;
+}
+
+// Ngay lam viec = bo Chu nhat + ngay le (bang ngay_nghi), cung cach dem voi SLA loi vi pham (lib/gioTinh.ts).
+export const GIO_CHO_CHOT = 2 * 24;
+export const GIO_MO_LAI = 7 * 24;
+
+const SQL_CHO_CHOT = `SELECT id, ngay_tiep_nhan, ngay_ket_thuc, danh_gia_ql, cho_may_chot, ${O_DANH_GIA.join(", ")}, phan_loai_kh, nhom_yeu_cau
+  FROM khieu_nai k WHERE k.trang_thai = 'Cho chot ket thuc' AND k.ngay_ket_thuc IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM khieu_nai_lich_su l WHERE l.khieu_nai_id = k.id AND l.hanh_dong = 'mo_lai')`;
+type CaCho = CaXetKetThuc & { id: string; ngay_tiep_nhan: string; ngay_ket_thuc: string; danh_gia_ql: string | null; cho_may_chot: string | null };
+
+/** Ca vua chuyen "Cho chot": dat moc may se tu chot. Tra ve moc, null = ca can QL (hoac quy tac khong BAT). */
+export async function henMayChot(db: D1Database, id: string): Promise<string | null> {
+  if ((await docCongTac(db, "ket_thuc")).che_do !== "bat") return null;
+  const k = await db.prepare(`${SQL_CHO_CHOT} AND k.id = ?`).bind(id).first<CaCho>();
+  if (!k || canQuaQl(k)) return null;
+  const moc = congGioTinh(k.ngay_ket_thuc, GIO_CHO_CHOT, await loadNgayNghi(db));
+  await db.prepare("UPDATE khieu_nai SET cho_may_chot = ? WHERE id = ? AND trang_thai = 'Cho chot ket thuc'").bind(moc, id).run();
+  return moc;
+}
+
+/** Moi gio: chot ca khong loi da cho du 2 ngay lam viec. Ca QL da mo lai khong bao gio bi may chot lan nua. */
+export async function tuChot(env: Env): Promise<{ chot: number }> {
+  const db = env.DB;
+  const { che_do } = await docCongTac(db, "ket_thuc");
+  if (che_do === "tat") return { chot: 0 };
+  const luc = nowVN();
+  const nghi = await loadNgayNghi(db);
+  const { results } = await db.prepare(
+    `${SQL_CHO_CHOT} ${che_do === "thu" ? "AND NOT EXISTS (SELECT 1 FROM tu_dong_hoa_log t WHERE t.doi_tuong = k.id AND t.quy_tac = 'ket_thuc')" : ""} ORDER BY k.ngay_ket_thuc LIMIT 500`,
+  ).all<CaCho>();
+  const xong: string[] = [];
+  for (const k of results) {
+    const moc = canQuaQl(k) ? null : congGioTinh(k.ngay_ket_thuc, GIO_CHO_CHOT, nghi);
+    if (!moc || moc > luc) {
+      // QL vua sua danh gia thanh co loi -> bo hen; ca cho tu truoc khi bat quy tac -> dat hen.
+      if (che_do === "bat" && k.cho_may_chot !== moc)
+        await db.prepare("UPDATE khieu_nai SET cho_may_chot = ? WHERE id = ? AND trang_thai = 'Cho chot ket thuc'").bind(moc, k.id).run();
+      continue;
+    }
+    if (che_do === "thu") {
+      await stmtLog(db, "ket_thuc", k.id, "thu", "lam", "Không lỗi, quá 2 ngày làm việc QL chưa chốt — máy sẽ chốt").run();
+      continue;
+    }
+    const gio = Math.max(0, Math.round(((Date.parse(`${k.ngay_ket_thuc.replace(" ", "T")}Z`) - Date.parse(`${k.ngay_tiep_nhan.replace(" ", "T")}Z`)) / 3_600_000) * 10) / 10);
+    // CAS theo trang_thai: QL vua chot / mo thi may thoi.
+    const r = await db.prepare(
+      `UPDATE khieu_nai SET trang_thai = 'Da ket thuc', danh_gia_ql = COALESCE(NULLIF(TRIM(danh_gia_ql), ''), 'Đã hoàn thành'),
+         ql_nguoi_danh_gia = ?, ngay_ql_danh_gia = ?, ql_gio_xu_ly_he_thong = ?, ngay_thay_doi = ?, cho_may_chot = NULL
+       WHERE id = ? AND trang_thai = 'Cho chot ket thuc'`,
+    ).bind(NGUOI_MAY, luc, gio, luc, k.id).run();
+    if (!r.meta.changes) continue;
+    await db.batch([
+      db.prepare("INSERT INTO khieu_nai_lich_su (id, khieu_nai_id, nguoi, hanh_dong, truong, gia_tri_cu, gia_tri_moi) VALUES (?, ?, ?, 'chuyen_trang_thai', 'trang_thai', 'Cho chot ket thuc', 'Da ket thuc')")
+        .bind(crypto.randomUUID(), k.id, NGUOI_MAY),
+      stmtLog(db, "ket_thuc", k.id, "bat", "lam", "Không lỗi, quá 2 ngày làm việc QL chưa chốt — hệ thống chốt"),
+    ]);
+    xong.push(k.id);
+  }
+  // DVBH luon phai co ket qua moi nhat (thao tac tay thi middleware routes/khieuNai.ts tu gui). Moi lan 50 ca: gioi han tham so D1.
+  for (let i = 0; i < xong.length; i += 50) await dayKhieuNaiSangDvbh(env, xong.slice(i, i + 50));
+  return { chot: xong.length };
+}
+
+/** QL mo lai duoc ca do MAY chot trong 7 ngay lam viec. Admin khong gioi han (kiem o route). */
+export async function qlMoLaiDuoc(db: D1Database, k: { ql_nguoi_danh_gia: string | null; ngay_ql_danh_gia: string | null }): Promise<boolean> {
+  if (k.ql_nguoi_danh_gia !== NGUOI_MAY || !k.ngay_ql_danh_gia) return false;
+  return nowVN() <= congGioTinh(k.ngay_ql_danh_gia, GIO_MO_LAI, await loadNgayNghi(db));
 }

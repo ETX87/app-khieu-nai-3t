@@ -16,7 +16,7 @@
 | CSKH | Tạo, tiếp nhận, cập nhật tiến trình / giải trình, đánh giá lỗi, hủy ca |
 | TN CSKH | Như CSKH + **Đóng ca** (gửi QL chốt) |
 | QL | Như TN CSKH + **Chốt kết thúc** (cả chốt thẳng, chốt hàng loạt ≤ 100 ca) |
-| Admin | Toàn quyền, mở lại ca đã kết thúc |
+| Admin | Toàn quyền, mở lại ca đã kết thúc (QL chỉ mở lại ca do máy chốt — mục 3b) |
 | Viewer | Chỉ xem + báo cáo |
 
 Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặc định khi tạo và lọc.
@@ -38,8 +38,12 @@ Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặ
 - 3 nấc Tắt · Chạy thử (chỉ ghi `tu_dong_hoa_log`) · Bật. Người ghi `may-tu-lam@khieunai.internal`.
 - **Tự chia ca**: ca "Chờ tiếp nhận" trong giờ làm việc → CSKH đang có ít ca mở nhất (Admin bỏ tick người nghỉ); ca ngoài giờ chia khi cron đầu giờ làm việc. Lịch sử ghi `tu_dong_giao`;
   mốc `tiep_nhan` (báo cáo, App Mục tiêu) chỉ ghi khi CSKH thao tác lần đầu.
-- **Xử lý xong** (CSKH / TN CSKH / QL / Admin): mục chưa đánh giá = Không. Không lỗi, không VIP, không phải Khiếu nại cấp cao → kết thúc luôn (`danh_gia_ql` = Đã hoàn thành); còn lại → Chờ QL chốt.
-  Vẫn chặn khi quá hạn giải trình 24 giờ hoặc chưa phân loại vấn đề. 5% ca máy chốt đánh dấu mẫu để QL xem lại.
+- **Xử lý xong** (CSKH / TN CSKH / QL / Admin): mục chưa đánh giá = Không. Ca sang "Chờ chốt". Vẫn chặn khi quá hạn giải trình 24 giờ hoặc chưa phân loại vấn đề.
+- **Tự chốt ca không lỗi** (chủ hệ thống chốt 25/12/2026): ca "Chờ chốt" không lỗi, không VIP, không phải Khiếu nại cấp cao, quá **2 ngày làm việc** kể từ lúc CSKH xong mà QL chưa chốt → máy chốt
+  (`danh_gia_ql` = Đã hoàn thành, `ql_nguoi_danh_gia` = máy), gửi kết quả sang DVBH. Áp dụng cả ca TN CSKH bấm Đóng ca và ca đang chờ từ trước khi bật. QL chốt sớm lúc nào cũng được.
+  Ngày làm việc = bỏ Chủ nhật + ngày nghỉ khai ở Cài đặt, thứ Bảy tính đủ ngày. Mốc hẹn ở `khieu_nai.cho_may_chot`; trong lúc chờ không tính quá hạn giải trình 24 giờ, không đẩy việc "Chốt" sang App Nhiệm vụ. Tắt quy tắc → xoá hẹn.
+- **Mở lại**: QL mở lại ca do máy chốt trong **7 ngày làm việc** (bắt buộc lý do, lý do ghi thành 1 dòng giải trình nên có 24 giờ để sửa và chốt lại). Ca đã mở lại thì máy không chốt nữa. Admin mở mọi ca như cũ.
+  5% ca máy chốt đánh dấu mẫu để QL xem lại.
 
 ## 4. Tra cứu & nhận diện ca
 

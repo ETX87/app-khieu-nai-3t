@@ -1,4 +1,4 @@
-import { canQuaQl, chiaCa, docCongTac, ghiNhanBatDau, NGUOI_MAY, O_DANH_GIA, stmtLog, type CaXetKetThuc } from "../lib/tuDongHoa";
+import { canQuaQl, chiaCa, docCongTac, ghiNhanBatDau, henMayChot, O_DANH_GIA, qlMoLaiDuoc, stmtLog, type CaXetKetThuc } from "../lib/tuDongHoa";
 import { Hono } from "hono";
 import type { AppUser, Env } from "../types";
 import { verifySessionMiddleware } from "../middleware/session";
@@ -131,10 +131,11 @@ interface GiaiTrinhStatus {
 // Bat buoc giai trinh ly do cham moi 24h (tinh tu luc tao ca hoac lan giai trinh gan nhat) truoc khi
 // duoc tiep tuc xu ly ca. Khong ap dung cho ca da ket thuc/huy (khong con "xu ly" tren do nua).
 async function getGiaiTrinhStatus(db: D1Database, id: string): Promise<GiaiTrinhStatus | null> {
-  const kn = await db.prepare("SELECT trang_thai, ngay_tiep_nhan FROM khieu_nai WHERE id = ?")
-    .bind(id).first<{ trang_thai: string; ngay_tiep_nhan: string }>();
+  const kn = await db.prepare("SELECT trang_thai, ngay_tiep_nhan, cho_may_chot FROM khieu_nai WHERE id = ?")
+    .bind(id).first<{ trang_thai: string; ngay_tiep_nhan: string; cho_may_chot: string | null }>();
   if (!kn) return null;
   if (kn.trang_thai === "Da ket thuc" || kn.trang_thai === "Huy") return null;
+  if (kn.cho_may_chot) return null; // TDH-048: ca khong loi dang cho may chot, khong phai xu ly cham
 
   const lastMoc = await db.prepare(
     "SELECT ngay_tao FROM khieu_nai_tien_trinh WHERE khieu_nai_id = ? AND ly_do_xu_ly_cham IS NOT NULL ORDER BY ngay_tao DESC LIMIT 1",
@@ -499,7 +500,7 @@ app.get("/", async (c) => {
   const quaHanGiaiTrinh = c.req.query("qua_han_giai_trinh");
   if (quaHanGiaiTrinh === "1") {
     conditions.push(
-      `trang_thai NOT IN ('Da ket thuc', 'Huy') AND datetime('now', '+7 hours') > datetime(
+      `trang_thai NOT IN ('Da ket thuc', 'Huy') AND cho_may_chot IS NULL AND datetime('now', '+7 hours') > datetime(
          COALESCE(
            (SELECT MAX(t.ngay_tao) FROM khieu_nai_tien_trinh t
             WHERE t.khieu_nai_id = khieu_nai.id AND t.ly_do_xu_ly_cham IS NOT NULL),
@@ -546,7 +547,7 @@ app.get("/", async (c) => {
   // trong moc, cung bo loc voi danh sach (frontend goi rieng, KHONG kem moc_ton). Quet toi da 50000 dong.
   if (c.req.query("dem_moc") === "1") {
     const mocCase = `CASE ${Object.entries(MOC_TON).map(([k, [lo, hi]]) => (hi == null ? `WHEN d >= ${lo} THEN '${k}'` : `WHEN d >= ${lo} AND d < ${hi} THEN '${k}'`)).join(" ")} ELSE '0-1' END`;
-    const qhSql = `(trang_thai NOT IN ('Da ket thuc', 'Huy') AND datetime('now', '+7 hours') > datetime(
+    const qhSql = `(trang_thai NOT IN ('Da ket thuc', 'Huy') AND cho_may_chot IS NULL AND datetime('now', '+7 hours') > datetime(
          COALESCE((SELECT MAX(t.ngay_tao) FROM khieu_nai_tien_trinh t
                    WHERE t.khieu_nai_id = khieu_nai.id AND t.ly_do_xu_ly_cham IS NOT NULL), ngay_tiep_nhan), '+24 hours'))`;
     const rs = await c.env.DB.prepare(
@@ -661,7 +662,7 @@ app.get("/stats", async (c) => {
              THEN 1 ELSE 0 END) as cho_tn_cskh,
        -- Qua han 24h giai trinh ly do cham (tinh tu lan giai trinh gan nhat hoac luc tiep nhan neu
        -- chua giai trinh lan nao) - cung dieu kien voi getGiaiTrinhStatus() dung khi khoa sua ca.
-       SUM(CASE WHEN trang_thai NOT IN ('Da ket thuc', 'Huy')
+       SUM(CASE WHEN trang_thai NOT IN ('Da ket thuc', 'Huy') AND cho_may_chot IS NULL
                   AND datetime('now', '+7 hours') > datetime(
                     COALESCE(
                       (SELECT MAX(t.ngay_tao) FROM khieu_nai_tien_trinh t
@@ -1346,7 +1347,7 @@ app.get("/bao-cao/theo-nhan-vien", requireRole("CSKH", "TN CSKH", "QL", "Admin",
               SUM(CASE WHEN xong = 1 AND d <= 2 THEN 1 ELSE 0 END) AS trong_48h, SUM(qua_han) AS qua_han
        FROM (SELECT COALESCE(nguoi_phu_trach, '') AS nv, trang_thai = 'Da ket thuc' AS xong,
                     MAX(0, julianday(COALESCE(ngay_ket_thuc, datetime('now','+7 hours'))) - julianday(ngay_tiep_nhan)) AS d,
-                    CASE WHEN trang_thai != 'Da ket thuc' AND datetime('now', '+7 hours') > datetime(COALESCE(
+                    CASE WHEN trang_thai != 'Da ket thuc' AND cho_may_chot IS NULL AND datetime('now', '+7 hours') > datetime(COALESCE(
                       (SELECT MAX(t.ngay_tao) FROM khieu_nai_tien_trinh t WHERE t.khieu_nai_id = khieu_nai.id AND t.ly_do_xu_ly_cham IS NOT NULL),
                       ngay_tiep_nhan), '+24 hours') THEN 1 ELSE 0 END AS qua_han
              FROM khieu_nai WHERE trang_thai != 'Huy' AND ${tc.sql}${them})
@@ -1801,7 +1802,7 @@ app.get("/:id", async (c) => {
   const id = c.req.param("id");
   const [khieuNai, tienTrinh, lichSu, dinhKem] = await Promise.all([
     c.env.DB.prepare("SELECT * FROM khieu_nai WHERE id = ?").bind(id).first<
-      { nguoi_tao: string | null } & RelatedSeed
+      { nguoi_tao: string | null; trang_thai: string; ql_nguoi_danh_gia: string | null; ngay_ql_danh_gia: string | null } & RelatedSeed
     >(),
     c.env.DB.prepare("SELECT * FROM khieu_nai_tien_trinh WHERE khieu_nai_id = ? ORDER BY ngay_tao DESC").bind(id).all(),
     c.env.DB.prepare("SELECT * FROM khieu_nai_lich_su WHERE khieu_nai_id = ? ORDER BY thoi_diem DESC").bind(id).all(),
@@ -1814,6 +1815,7 @@ app.get("/:id", async (c) => {
   const related = await getRelatedComplaints(c.env.DB, id, khieuNai, chiThayCaCuaMinh(user) ? user.email : null);
   return c.json({
     khieuNai, tienTrinh: tienTrinh.results, lichSu: lichSu.results, dinhKem: dinhKem.results, giaiTrinhDeadline, related,
+    qlMoLai: user.vai_tro === "QL" && khieuNai.trang_thai === "Da ket thuc" && (await qlMoLaiDuoc(c.env.DB, khieuNai)),
   });
 });
 
@@ -2320,23 +2322,25 @@ app.post("/:id/dong-ca", requireRole("TN CSKH", "QL", "Admin"), async (c) => {
   ).bind(ts, user.email, ts, id).run();
   await logLichSu(c.env.DB, id!, user.email, "chuyen_trang_thai", "trang_thai", "Dang xu ly", "Cho chot ket thuc");
 
-  c.executionCtx.waitUntil(
-    notifyRoles(c.env, "cho_chot", `${id} — ${row.ten_khach ?? "Khách hàng"} chờ chốt kết thúc`, id!, ["QL"]),
-  );
+  // TDH-048: ca khong loi -> hen may chot, khong bao chuong QL (QL van thay o danh sach cho chot).
+  if (!(await henMayChot(c.env.DB, id!)))
+    c.executionCtx.waitUntil(
+      notifyRoles(c.env, "cho_chot", `${id} — ${row.ten_khach ?? "Khách hàng"} chờ chốt kết thúc`, id!, ["QL"]),
+    );
 
   return c.json({ ok: true });
 });
 
-// TDH-048: CSKH bam "Xu ly xong" (thay dong ca + danh gia tung muc + QL chot voi ca chuan). O chua danh gia = "Khong". Khong loi, khong VIP,
-// khong phai khieu nai cap cao -> ket thuc luon; con lai -> cho QL chot nhu "Dong ca".
+// TDH-048: CSKH bam "Xu ly xong" (thay dong ca + danh gia tung muc). O chua danh gia = "Khong". Moi ca sang cho QL chot nhu "Dong ca";
+// khong loi, khong VIP, khong phai khieu nai cap cao -> hen may tu chot sau 2 ngay lam viec (lib/tuDongHoa.ts tuChot).
 app.post("/:id/xu-ly-xong", requireRole("CSKH", "TN CSKH", "QL", "Admin"), async (c) => {
   const id = c.req.param("id")!;
   const db = c.env.DB;
   const ct = await docCongTac(db, "ket_thuc");
   if (ct.che_do !== "bat") return c.json({ error: "QUY_TAC_DANG_TAT" }, 409);
   const row = await db.prepare(
-    `SELECT trang_thai, ten_khach, ngay_tiep_nhan, danh_gia_ql, nhom_van_de, van_de_dau_vao, ${O_DANH_GIA.join(", ")}, phan_loai_kh, nhom_yeu_cau FROM khieu_nai WHERE id = ?`,
-  ).bind(id).first<CaXetKetThuc & { trang_thai: string; ten_khach: string | null; ngay_tiep_nhan: string; danh_gia_ql: string | null; nhom_van_de: string | null; van_de_dau_vao: string | null }>();
+    `SELECT trang_thai, ten_khach, nhom_van_de, van_de_dau_vao, ${O_DANH_GIA.join(", ")}, phan_loai_kh, nhom_yeu_cau FROM khieu_nai WHERE id = ?`,
+  ).bind(id).first<CaXetKetThuc & { trang_thai: string; ten_khach: string | null; nhom_van_de: string | null; van_de_dau_vao: string | null }>();
   if (!row) return c.json({ error: "NOT_FOUND" }, 404);
   if (row.trang_thai !== "Dang xu ly") return c.json({ error: "INVALID_STATE" }, 400);
   if (choPhanLoai(row)) return c.json({ error: "CAN_PHAN_LOAI_VAN_DE" }, 400);
@@ -2347,24 +2351,21 @@ app.post("/:id/xu-ly-xong", requireRole("CSKH", "TN CSKH", "QL", "Admin"), async
   const ts = nowVN();
   const lyDoQl = canQuaQl(row);
   const trong = O_DANH_GIA.filter((f) => !row[f] || row[f] === "Chua danh gia");
-  const danhGiaQl = row.danh_gia_ql?.trim() || DANH_GIA_QL_MAC_DINH;
-  const moi = lyDoQl ? "Cho chot ket thuc" : "Da ket thuc";
-  const sets = [...trong.map((f) => `${f} = 'Khong'`), "trang_thai = ?", "ngay_ket_thuc = ?", "nguoi_ket_thuc = ?", "ngay_thay_doi = ?"];
-  const binds: unknown[] = [moi, ts, user.email, ts];
-  if (!lyDoQl) {
-    sets.push("danh_gia_ql = ?", "ql_nguoi_danh_gia = ?", "ngay_ql_danh_gia = ?", "ql_gio_xu_ly_he_thong = ?");
-    binds.push(danhGiaQl, NGUOI_MAY, ts, gioXuLyHeThong(row.ngay_tiep_nhan, ts));
-  }
+  const sets = [...trong.map((f) => `${f} = 'Khong'`), "trang_thai = 'Cho chot ket thuc'", "ngay_ket_thuc = ?", "nguoi_ket_thuc = ?", "ngay_thay_doi = ?"];
+  const binds: unknown[] = [ts, user.email, ts];
   // CAS theo trang_thai: bam 2 lan / nguoi khac vua doi thi khong ghi chong.
   const r = await db.prepare(`UPDATE khieu_nai SET ${sets.join(", ")} WHERE id = ? AND trang_thai = 'Dang xu ly'`).bind(...binds, id).run();
   if (!r.meta.changes) return c.json({ error: "INVALID_STATE" }, 409);
   await ghiNhanBatDau(db, id, user.email);
   if (trong.length) await logLichSu(db, id, user.email, "danh_gia_loi", trong.join(","), "Chua danh gia", "Khong");
-  await logLichSu(db, id, lyDoQl ? user.email : NGUOI_MAY, "chuyen_trang_thai", "trang_thai", "Dang xu ly", moi);
-  const cau = lyDoQl ? `${lyDoQl} — chuyển QL chốt` : `Không lỗi, không VIP, ${user.ten ?? user.email} xác nhận xong — hệ thống chốt`;
-  await stmtLog(db, "ket_thuc", id, "bat", lyDoQl ? "de_nguoi" : "lam", cau).run();
-  if (lyDoQl) c.executionCtx.waitUntil(notifyRoles(c.env, "cho_chot", `${id} — ${row.ten_khach ?? "Khách hàng"} chờ chốt kết thúc (${lyDoQl})`, id, ["QL"]));
-  return c.json({ ok: true, ket_thuc: !lyDoQl, ly_do: lyDoQl });
+  await logLichSu(db, id, user.email, "chuyen_trang_thai", "trang_thai", "Dang xu ly", "Cho chot ket thuc");
+  const mayChot = lyDoQl ? null : await henMayChot(db, id);
+  if (!mayChot) {
+    const vi = lyDoQl ?? "Ca đã từng mở lại";
+    await stmtLog(db, "ket_thuc", id, "bat", "de_nguoi", `${vi} — chuyển QL chốt`).run();
+    c.executionCtx.waitUntil(notifyRoles(c.env, "cho_chot", `${id} — ${row.ten_khach ?? "Khách hàng"} chờ chốt kết thúc (${vi})`, id, ["QL"]));
+  }
+  return c.json({ ok: true, may_chot: mayChot, ly_do: lyDoQl });
 });
 
 // QL/Admin duoc chot thang tu "Dang xu ly" (bo qua buoc "Dong ca" cua TN CSKH - yeu cau ra soat
@@ -2417,7 +2418,7 @@ app.post("/:id/chot", requireRole("QL", "Admin"), async (c) => {
   if ((await docCongTac(c.env.DB, "ket_thuc")).che_do === "thu") {
     const k = await c.env.DB.prepare(`SELECT ${O_DANH_GIA.join(", ")}, phan_loai_kh, nhom_yeu_cau FROM khieu_nai WHERE id = ?`).bind(id).first<CaXetKetThuc>();
     const lyDoQl = k ? canQuaQl(k) : "Không đọc được ca";
-    await stmtLog(c.env.DB, "ket_thuc", id!, "thu", lyDoQl ? "de_nguoi" : "lam", lyDoQl ? `${lyDoQl} — vẫn qua QL` : "Không lỗi, không VIP — sẽ kết thúc luôn khi CSKH bấm Xử lý xong").run();
+    await stmtLog(c.env.DB, "ket_thuc", id!, "thu", lyDoQl ? "de_nguoi" : "lam", lyDoQl ? `${lyDoQl} — vẫn qua QL` : "Không lỗi, không VIP — máy sẽ chốt nếu quá 2 ngày làm việc QL chưa chốt").run();
   }
 
   return c.json({ ok: true });
@@ -2445,12 +2446,12 @@ app.post("/dong-ca-hang-loat", requireRole("QL", "Admin"), async (c) => {
     c.env.DB.prepare(
       `SELECT id, trang_thai, danh_gia_ql, ngay_tiep_nhan, ngay_ket_thuc,
               loi_nha_san_xuat, loi_lap_dat, loi_thai_do_ktv, loi_quy_trinh_nskx, ket_luan_khieu_nai,
-              nhom_van_de, van_de_dau_vao
+              nhom_van_de, van_de_dau_vao, cho_may_chot
        FROM khieu_nai WHERE id IN (${ph})`,
     ).bind(...ids).all<{
       id: string; trang_thai: string; danh_gia_ql: string | null; ngay_tiep_nhan: string; ngay_ket_thuc: string | null;
       loi_nha_san_xuat: string; loi_lap_dat: string; loi_thai_do_ktv: string; loi_quy_trinh_nskx: string;
-      ket_luan_khieu_nai: string | null; nhom_van_de: string | null; van_de_dau_vao: string | null;
+      ket_luan_khieu_nai: string | null; nhom_van_de: string | null; van_de_dau_vao: string | null; cho_may_chot: string | null;
     }>(),
     c.env.DB.prepare(
       `SELECT khieu_nai_id, MAX(ngay_tao) AS moc FROM khieu_nai_tien_trinh
@@ -2479,7 +2480,7 @@ app.post("/dong-ca-hang-loat", requireRole("QL", "Admin"), async (c) => {
     const direct = row.trang_thai === "Dang xu ly";
     if (!direct && row.trang_thai !== "Cho chot ket thuc") { results.push({ id, ok: false, error: "INVALID_STATE" }); continue; }
     if (choPhanLoai(row)) { results.push({ id, ok: false, error: "CAN_PHAN_LOAI_VAN_DE" }); continue; }
-    if (giaiTrinhStatusFrom(mocById.get(id) ?? row.ngay_tiep_nhan).overdue) {
+    if (!row.cho_may_chot && giaiTrinhStatusFrom(mocById.get(id) ?? row.ngay_tiep_nhan).overdue) {
       results.push({ id, ok: false, error: "QUA_HAN_GIAI_TRINH" });
       continue;
     }
@@ -2524,21 +2525,29 @@ app.post("/dong-ca-hang-loat", requireRole("QL", "Admin"), async (c) => {
   return c.json({ results });
 });
 
-app.post("/:id/mo-lai", requireRole("Admin"), async (c) => {
+// Admin: moi ca. QL: chi ca do MAY chot, trong 7 ngay lam viec (TDH-048, chu he thong chot 25/12/2026).
+app.post("/:id/mo-lai", requireRole("QL", "Admin"), async (c) => {
   const id = c.req.param("id");
   const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
   const lyDo = typeof body.ly_do === "string" ? body.ly_do.trim() : "";
   if (!lyDo) return c.json({ error: "CAN_LY_DO" }, 400);
-  const row = await c.env.DB.prepare("SELECT trang_thai FROM khieu_nai WHERE id = ?").bind(id).first<{ trang_thai: string }>();
+  const row = await c.env.DB.prepare("SELECT trang_thai, ql_nguoi_danh_gia, ngay_ql_danh_gia FROM khieu_nai WHERE id = ?")
+    .bind(id).first<{ trang_thai: string; ql_nguoi_danh_gia: string | null; ngay_ql_danh_gia: string | null }>();
   if (!row) return c.json({ error: "NOT_FOUND" }, 404);
   if (row.trang_thai !== "Da ket thuc") return c.json({ error: "INVALID_STATE" }, 400);
 
   const user = c.get("user");
+  if (user.vai_tro !== "Admin" && !(await qlMoLaiDuoc(c.env.DB, row))) return c.json({ error: "HET_HAN_MO_LAI" }, 403);
   const ts = nowVN();
   await c.env.DB.prepare(
-    "UPDATE khieu_nai SET trang_thai = 'Cho chot ket thuc', ngay_thay_doi = ? WHERE id = ?",
+    "UPDATE khieu_nai SET trang_thai = 'Cho chot ket thuc', cho_may_chot = NULL, ngay_thay_doi = ? WHERE id = ?",
   ).bind(ts, id).run();
   await logLichSu(c.env.DB, id!, user.email, "mo_lai", "trang_thai", "Da ket thuc", `Cho chot ket thuc — ${lyDo}`);
+
+  // QL mo lai ca may chot: ly do mo lai = lan giai trinh moi, de QL co 24h sua danh gia va chot lai (khong bi khoa qua han ngay).
+  if (user.vai_tro !== "Admin")
+    await c.env.DB.prepare("INSERT INTO khieu_nai_tien_trinh (id, khieu_nai_id, nguoi_tao, noi_dung_ghi_chep, ly_do_xu_ly_cham, ngay_tao) VALUES (?, ?, ?, ?, 'QL mở lại ca', ?)")
+      .bind(crypto.randomUUID(), id, user.email, lyDo, ts).run();
 
   return c.json({ ok: true });
 });

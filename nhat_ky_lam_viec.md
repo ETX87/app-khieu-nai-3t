@@ -3,6 +3,14 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 (lần 2) — TDH-048 · 3TNV-2601274: Máy chốt ca không lỗi sau 2 ngày làm việc, QL mở lại trong 7 ngày (nhánh `tdh-048`, CHƯA lên bản thật)
+
+**Yêu cầu nguyên văn:** "Auto chốt các trường hợp không lỗi sau 2 ngày làm việc. QL vẫn có thể mở ra chốt lại trong 7 ngày làm việc."
+**Đã làm:** bỏ cách "CSKH bấm Xử lý xong là kết thúc luôn"; thêm `tuChot` (cron mỗi giờ), cột `cho_may_chot` (migration 0028), quyền QL mở lại ca máy chốt, dòng báo giờ máy chốt ở chi tiết ca.
+**Phát hiện:** ca chờ chốt vẫn bị tính quá hạn giải trình 24 giờ → chờ 2 ngày sẽ quá hạn oan (sai cả bảng hiệu suất nhân viên) → ca đang chờ máy không tính quá hạn.
+**Kiểm thử:** `node scripts/kiem-tra-tdh048.mjs` đạt 39/39; typecheck, build. Chưa xem lại trên trình duyệt sau lần sửa này.
+**Khi lên bản thật:** như mục trước; khi bật, ca không lỗi đang chờ quá 2 ngày làm việc sẽ được chốt ngay lượt đầu → xem danh sách ở Chạy thử trước.
+
 ## 25/12/2026 — TDH-048 · 3TNV-2601274: Máy chia ca, CSKH "Xử lý xong" kết thúc ca không lỗi (nhánh `tdh-048`, CHƯA lên bản thật)
 
 **Yêu cầu:** BRD "Giảm 50% bước" (kế hoạch tự động hoá), chủ hệ thống xác nhận dự án đã duyệt, dừng trước khi đưa lên bản thật.
