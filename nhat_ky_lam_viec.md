@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 — (tài liệu, không đổi mã) Hướng dẫn sử dụng theo vai trò
+
+**Yêu cầu (nguyên văn):** "tài liệu hướng dẫn này chia ra làm các vai trò riêng để tạo, chi tiết mô tả theo luồng công việc thực tế của họ. rồi lần lượt chia mốc thời gian định kỳ commit và push
+theo nguyên tắc đã lưu" · "chia ra để commit và push theo kỳ, không push liên tục (kiểm tra nguyên tắc)" · "hướng dẫn cần làm chi tiết có ảnh minh họa và tham khảo thêm (BRD)".
+
+**Cách làm:** mỗi vai 1 trang `huong-dan/<vai>.html` + `.pdf`; trình bày theo mẫu BRD (ai · khi nào · ở đâu · kết quả → bấm gì theo thứ tự, ảnh từng bước → app ghi lại gì → app báo lỗi thì làm gì).
+Ảnh chụp tự động từ app chạy local với dữ liệu bịa (`huong-dan/cong-cu/`: `du_lieu_mau.py` → `chup.py` → `dung.py`); app đổi giao diện thì chạy lại là có ảnh mới. Commit gộp theo 3 mốc.
+
+- Mốc 1: NV Sale / Tổng đài viên, CSKH.
+
 ## 25/12/2026 — v1.110 · MAY-00996: Báo cáo lọc theo nhân viên xử lý + bảng hiệu suất từng nhân viên
 
 **Yêu cầu (nguyên văn):** "MAY-00996 đã duyệt, làm theo đề xuất" (BRD `thiet-ke/MAY-00996-loc-nhan-vien-xu-ly.html`).
