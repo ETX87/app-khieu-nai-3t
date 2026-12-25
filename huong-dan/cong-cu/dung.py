@@ -14,7 +14,7 @@ main{max-width:1080px;margin:0 auto;padding:22px 16px 70px}h1{font-size:28px;let
 kbd{font:inherit;font-weight:600;background:#efe8ff;color:var(--c);border-radius:7px;padding:1px 8px;white-space:nowrap}.ghi{background:#eefaf1;border-radius:14px;padding:10px 16px;margin:12px 0;font-size:15px;break-inside:avoid}.canh{background:#fff5e6;border-radius:14px;padding:10px 16px;margin:12px 0;font-size:15px;break-inside:avoid}
 .bang{overflow-x:auto;border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06);margin:10px 0}table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{padding:9px 13px;text-align:left;vertical-align:top;border-bottom:1px solid #f0f0f2}th{background:#fafafa;font-weight:600}tr:last-child td{border:0}tr{break-inside:avoid}.bang a,.phu a{color:var(--c)}
 @media(max-width:700px){.dau{grid-template-columns:1fr 1fr}h1{font-size:24px}.the{padding:14px 15px}.buoc{grid-template-columns:1fr}.buoc .anh{grid-column:1}figure.dt{width:100%;max-width:300px}}
-@media print{body{background:#fff;font-size:12.5px}main{max-width:none;padding:0}.the{box-shadow:none;border:1px solid var(--v)}h2{margin-top:26px}h2,h3,.phu,.dau{break-after:avoid}.dau{break-inside:avoid}figure.dt{width:200px}figure.mt{width:88%}.luong{overflow:visible}.luong a{min-width:0}}"""
+@media print{.web{display:none}body{background:#fff;font-size:12.5px}main{max-width:none;padding:0}.the{box-shadow:none;border:1px solid var(--v)}h2{margin-top:26px}h2,h3,.phu,.dau{break-after:avoid}.dau{break-inside:avoid}figure.dt{width:200px}figure.mt{width:88%}.luong{overflow:visible}.luong a{min-width:0}}"""
 ANH = set()
 def anh(ds):
     o = ""
@@ -28,8 +28,8 @@ def anh(ds):
 def bang(cot, dong): return '<div class="bang"><table><tr>' + "".join(f"<th>{c}</th>" for c in cot) + "</tr>" + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in d) + "</tr>" for d in dong) + "</table></div>"
 def ul(x, t="ul"): return f"<{t}>" + "".join(f"<li>{i}</li>" for i in x) + f"</{t}>"
 def dung(H):
-    o = [f'<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hướng dẫn {H["vai"]} — Tiếp nhận phản ánh 3T</title><style>{CSS}</style></head><body><main>',
-         f'<span class="nhan">{H["vai"]}</span><span class="nhan xam">App v{H["ban"]} · {H["ngay"]}</span>', f'<h1>{H["tieu_de"]}</h1><p class="phu">{H["phu"]}</p>',
+    o = [f'<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Hướng dẫn {H["vai"]} — Tiếp nhận phản ánh 3T</title><style>{CSS}</style></head><body><main>',
+         f'<span class="nhan">{H["vai"]}</span><span class="nhan xam">App v{H["ban"]} · {H["ngay"]}</span><p class="phu web"><a href="index.html">Vai trò khác</a> · <a href="{H["f"]}.pdf">Bản PDF để in, gửi</a></p>', f'<h1>{H["tieu_de"]}</h1><p class="phu">{H["phu"]}</p>',
          '<div class="the"><h3>Luồng việc của bạn</h3><div class="luong">' + "".join(f'<a href="#v{i}"><i>{i}</i><b>{v["ten"]}</b><small>{v["nhanh"]}</small></a>' for i, v in enumerate(H["viec"], 1)) + "</div></div>",
          f'<div class="the"><h3>Cần nhớ</h3>{ul(H["nho"])}</div>']
     if H.get("lich"): o.append('<h2 class="lien">Một ngày làm việc</h2>' + bang(["Khi nào", "Làm gì", "Xem mục"], H["lich"]))
@@ -48,12 +48,12 @@ if __name__ == "__main__":
     vai = [a for a in sys.argv[1:] if not a.startswith("--")] or [os.path.basename(f)[:-3] for f in sorted(glob.glob(G + "/noi_dung/[0-9]*.py"))]
     sys.path.insert(0, G + "/noi_dung"); sys.dont_write_bytecode = True
     for t in vai:
-        H = runpy.run_path(f"{G}/noi_dung/{t}.py", init_globals=dict(bang=bang, ul=ul, anh=anh))["H"]
+        H = runpy.run_path(f"{G}/noi_dung/{t}.py", init_globals=dict(bang=bang, ul=ul, anh=anh))["H"] | {"f": t}
         open(f"{G}/{t}.html", "w", encoding="utf-8", newline="\n").write(dung(H)); print(t, "xong")
     muc = [runpy.run_path(f, init_globals=dict(bang=bang, ul=ul, anh=anh))["H"] | {"f": os.path.basename(f)[:-3]} for f in sorted(glob.glob(G + "/noi_dung/[0-9]*.py"))]
     the = "".join(f'<a class="the vai" href="{m["f"]}.html"><span class="nhan">{m["vai"]}</span><h3>{m["tieu_de"]}</h3><p class="phu">{len(m["viec"])} mục · {" · ".join(v["ten"] for v in m["viec"][1:5])}{"…" if len(m["viec"]) > 5 else ""}</p></a>' for m in muc)
     BUOC = [("Tạo phản ánh", "NV Sale, Tổng đài"), ("Tiếp nhận", "CSKH"), ("Xử lý, giải trình 24h", "CSKH phụ trách"), ("Đánh giá 4 lỗi + kết luận", "CSKH phụ trách"), ("Đóng ca", "TN CSKH"), ("Chốt kết thúc", "QL")]
-    open(f"{G}/index.html", "w", encoding="utf-8", newline="\n").write(f'''<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hướng dẫn sử dụng — Tiếp nhận phản ánh 3T</title><style>{CSS}.luoi{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}}.vai{{display:block;color:inherit;text-decoration:none;margin:0}}.vai:hover{{box-shadow:0 0 0 2px var(--c)}}.vai h3{{font-size:18px;margin:8px 0 4px}}</style></head><body><main>
+    open(f"{G}/index.html", "w", encoding="utf-8", newline="\n").write(f'''<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Hướng dẫn sử dụng — Tiếp nhận phản ánh 3T</title><style>{CSS}.luoi{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}}.vai{{display:block;color:inherit;text-decoration:none;margin:0}}.vai:hover{{box-shadow:0 0 0 2px var(--c)}}.vai h3{{font-size:18px;margin:8px 0 4px}}</style></head><body><main>
 <span class="nhan xam">App v{muc[0]["ban"]} · {muc[0]["ngay"]}</span><h1>Hướng dẫn sử dụng app Tiếp nhận phản ánh</h1><p class="phu">Chọn đúng vai trò của bạn. Không chắc mình giữ vai gì thì bấm ảnh đại diện trong app, vai trò ghi ngay dưới tên.</p>
 <div class="the"><h3>Một ca đi qua 6 mốc</h3><div class="luong">{"".join(f"<a><i>{i}</i><b>{a}</b><small>{b}</small></a>" for i, (a, b) in enumerate(BUOC, 1))}</div><p class="phu">QL chốt thẳng được từ mốc 4 mà không cần chờ mốc 5. Mã mốc trong app là C1 đến C6.</p></div>
 <div class="luoi">{the}</div><p class="phu">Mỗi hướng dẫn có bản PDF cùng tên trong thư mục này để gửi hoặc in.</p></main></body></html>''')

@@ -20,6 +20,8 @@
     "resetColumnWidths": "Atur ulang lebar kolom"
   },
   "sidebar": {
+    "huongDan": "Panduan",
+    "huongDanMoTa": "Buka panduan untuk peran Anda (bahasa Vietnam)",
     "appTitle": "Penerimaan Keluhan",
     "appSubtitle": "Terima · Tangani · Dukung",
     "closeMenu": "Tutup menu",

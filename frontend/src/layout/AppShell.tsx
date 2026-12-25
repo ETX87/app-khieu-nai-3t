@@ -53,6 +53,14 @@ const ROLE_LABEL: Record<string, string> = {
 const chuDau = (n: string) => n.split(/\s+/).filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase() || "?";
 const so = (v: number) => (v > 99 ? "99+" : String(v));
 const C2_KEY = "khieunai_c2_an";
+// Huong dan su dung theo vai (thu muc huong-dan/ o goc repo, chep vao dist luc build - scripts/chep-huong-dan.mjs). Vai la -> trang muc luc.
+const HUONG_DAN: Record<string, string> = {
+  "NV Sale": "1-nv-sale-tong-dai-vien", "Tổng đài viên": "1-nv-sale-tong-dai-vien", CSKH: "2-cskh", "TN CSKH": "3-tn-cskh", QL: "4-ql", Admin: "5-admin", Viewer: "6-viewer",
+};
+const linkHuongDan = (vai: string | null) => `/huong-dan/${(vai && HUONG_DAN[vai]) || "index"}.html`;
+const HuongDanIcon = () => (
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.8" /><path d="M12 17.2v.1" /></svg>
+);
 
 const BellIcon = () => (
   <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 20a2 2 0 0 0 3.4 0" /></svg>
@@ -144,6 +152,7 @@ export function AppShell({
               <img className="logo" src="/icon-192.png" alt="3T" title={t("sidebar.appTitle")} onClick={() => onSelect(modules[0] ?? "trang-chu")} style={{ cursor: "pointer" }} />
               {modules.map(muc)}
               <div className="sp" />
+              <a href={linkHuongDan(user.vai_tro)} target="_blank" rel="noopener" title={t("sidebar.huongDanMoTa")}><HuongDanIcon />{t("sidebar.huongDan")}</a>
               <NotificationBell onOpenDetail={onOpenDetail} trigger={(mo, n) => (
                 <a role="button" title="Thông báo" onClick={mo}><BellIcon />Thông báo{n > 0 && <span className="bd">{so(n)}</span>}</a>
               )} />
@@ -204,6 +213,7 @@ export function AppShell({
                     <span className="ic">{NAV_ICONS[m]}</span>{nhanModule(m)}
                   </a>
                 ))}
+                <a href={linkHuongDan(user.vai_tro)} target="_blank" rel="noopener" onClick={() => setTam(null)}><span className="ic"><HuongDanIcon /></span>{t("sidebar.huongDan")}</a>
               </div>
             </div>
           </>}
@@ -232,6 +242,7 @@ export function AppShell({
                     <option value="id">{t("ngonNguPicker.id")}</option>
                   </select>
                 </label>
+                <a className="btn" style={{ marginTop: 16, display: "block", textAlign: "center" }} href={linkHuongDan(user.vai_tro)} target="_blank" rel="noopener">{t("sidebar.huongDanMoTa")}</a>
                 <div className="muted" style={{ marginTop: 16, fontSize: 12.5 }}>{t("sidebar.version")} {APP_VERSION} — {t("sidebar.appTitle")}</div>
               </div>
             </TamTruot>

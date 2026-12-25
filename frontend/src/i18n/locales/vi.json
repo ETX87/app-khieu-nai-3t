@@ -20,6 +20,8 @@
     "resetColumnWidths": "Đặt lại độ rộng cột"
   },
   "sidebar": {
+    "huongDan": "Hướng dẫn",
+    "huongDanMoTa": "Xem hướng dẫn cho vai trò của bạn",
     "appTitle": "Tiếp nhận phản ánh",
     "appSubtitle": "Tiếp nhận · Xử lý · Đồng hành",
     "closeMenu": "Đóng menu",

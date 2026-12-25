@@ -3,6 +3,12 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 (lần 4) — TDH-048 · 3TNV-2601274: Gộp nhánh chính v1.112 vào nhánh `tdh-048` (CHƯA lên bản thật)
+
+**Yêu cầu nguyên văn:** "Làm việc 1 và 2 — Gộp nhánh chính Khiếu nại, thêm nút Báo lệch SL cho Kho; không deploy"
+**Đã làm:** gộp 4 commit (v1.111 nút Hướng dẫn, v1.112 hướng dẫn chỉ cho người đăng nhập). Chỉ xung đột ở nhật ký, giữ cả hai bên. Migration 0028 không trùng số.
+**Kiểm thử:** `scripts/kiem-tra-tdh048.mjs` 39/39; typecheck, build.
+
 ## 25/12/2026 (lần 3) — TDH-048 · 3TNV-2601274: Xem cỡ điện thoại, sửa lỗi hiển thị (nhánh `tdh-048`, CHƯA lên bản thật)
 
 **Yêu cầu nguyên văn:** "Xem cỡ điện thoại — Xem cả 4 app và màn chốt ca Khiếu nại, sửa lỗi hiển thị, không deploy"
@@ -25,6 +31,36 @@
 **Quyết định:** chỉ số "giao việc 30 phút" tính từ lúc CSKH thao tác lần đầu trên ca máy giao, không tính lúc máy chia. Khiếu nại cấp cao luôn qua QL (bổ sung ngoài BRD vì có thể liên quan vi phạm nội bộ).
 **Kiểm thử:** `node scripts/kiem-tra-tdh048.mjs` đạt 20/20 (SQLite trong bộ nhớ); typecheck, build. Đã chạy app trên máy với dữ liệu giả: bấm "Xử lý xong" → ca kết thúc, thẻ Tự động hoá hiện đúng; chưa xem ở cỡ điện thoại.
 **Khi lên bản thật:** tăng `APP_VERSION`, chạy migration 0028, để Chạy thử trước.
+
+## 25/12/2026 — v1.112 (không cần mã Mây: không đổi luồng, quy trình): Hướng dẫn chỉ nhân viên đăng nhập mới xem được
+
+**Yêu cầu (nguyên văn):** "chỉ cho nhân viên đăng nhập xem được, tránh hao phí tài nguyên. khi commit luôn gửi note rõ trông tiêu đề commit (không cần mã mây vì không thay đổi luồng quy trình hay
+cách làm việc) không để trống nếu dự án được xác định là không thay đổi luồng công việc".
+
+**Đã làm:** `/huong-dan/*` đi qua Worker (`routes/huongDan.ts`): trang + PDF kiểm phiên và tài khoản, chưa đăng nhập / chờ duyệt / bị khoá → về trang đăng nhập; ảnh chỉ kiểm phiên, trình duyệt giữ 1 ngày;
+trang và PDF không đổi thì không tải lại (304). Từ nay commit không có mã Mây phải ghi lý do ngay ở tiêu đề.
+
+**5W1H:** *Who* — nhân viên có tài khoản đang hoạt động. *When* — mở hướng dẫn. *Where* — nút Hướng dẫn, `/huong-dan/`. *What* — người ngoài không xem được. *Why* — giữ quy trình nội bộ, đỡ tốn lượt gọi.
+*How* — đăng nhập app rồi bấm Hướng dẫn như cũ.
+
+**Kiểm thử (local):** khách lạ, tài khoản khoá, chờ duyệt → không xem được trang / PDF / ảnh; nhân viên xem bình thường trên máy tính + điện thoại; mở lại trả 304.
+
+**Đã lên bản thật** 25/12/2026 · v1.112 · commit `edb3ab7` (Version ID ceba6d07). Mở khi chưa đăng nhập trên bản thật → về trang đăng nhập.
+
+## 25/12/2026 — v1.111: Nút Hướng dẫn trong app
+
+**Yêu cầu (nguyên văn):** "Có, gắn nút" (trả lời câu hỏi có gắn nút Hướng dẫn vào trong app không) · "không thay đổi luồng và quy trình, không cần mã, chỉ cần commit."
+
+**Đã làm:** nút **Hướng dẫn** ở cột trái (máy tính), trong ⊞ Chuyển mục (điện thoại) và trong tấm Tài khoản; mở tài liệu đúng vai ở thẻ mới. `npm run build` chép `huong-dan/` (trang, PDF, ảnh) vào
+`dist/huong-dan` (`frontend/scripts/chep-huong-dan.mjs`) nên app phục vụ tại `/huong-dan/`. Trang hướng dẫn thêm liên kết "Vai trò khác" và "Bản PDF". Không đổi máy chủ, dữ liệu, phân quyền.
+
+**5W1H:** *Who* — mọi vai. *When* — khi quên cách làm. *Where* — như trên. *What* — mở hướng dẫn của vai mình. *Why* — không phải tìm lại tệp đã gửi. *How* — bấm Hướng dẫn → đọc, hoặc tải PDF.
+
+**Kiểm thử (local):** 7 vai × máy tính + điện thoại mở đúng tài liệu, ảnh đủ; mục lục 6 vai; PDF tải được. Typecheck + build.
+
+**Lưu ý:** trang `/huong-dan/` mở được không cần đăng nhập (chỉ có ảnh dữ liệu bịa, đã đặt noindex).
+
+**Đã lên bản thật** 25/12/2026 · v1.111 · commit `0ad13c5` (Version ID a5b469b8), theo yêu cầu "Đưa lên luôn". Mở trang hướng dẫn trên bản thật: hiện đúng.
 
 ## 25/12/2026 — (tài liệu, không đổi mã) Hướng dẫn sử dụng theo vai trò
 
