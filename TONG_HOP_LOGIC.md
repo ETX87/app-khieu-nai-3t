@@ -123,7 +123,7 @@ DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · Ap
 
 ## 9. Tài liệu liên quan
 
-`SRS_tong_hop.md`, `nhat_ky_lam_viec.md`, `DESIGN_SYSTEM.md`, `KE-HOACH-SUA-UX.md`, `BAO-CAO-KE-HOACH-TON-VI-PHAM-DOI-MAY.md`.
+`huong-dan/index.html` (hướng dẫn sử dụng theo vai trò; đổi màn hình / quy tắc thì sửa `huong-dan/noi_dung/`, chụp lại bằng `huong-dan/cong-cu/`), `SRS_tong_hop.md`, `nhat_ky_lam_viec.md`, `DESIGN_SYSTEM.md`, `KE-HOACH-SUA-UX.md`, `BAO-CAO-KE-HOACH-TON-VI-PHAM-DOI-MAY.md`.
 
 ## Cửa sổ thông tin eOffice (popup Giám đốc)
 

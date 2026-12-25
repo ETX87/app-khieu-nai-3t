@@ -13,6 +13,12 @@ theo nguyên tắc đã lưu" · "chia ra để commit và push theo kỳ, khôn
 
 - Mốc 1: NV Sale / Tổng đài viên, CSKH.
 - Mốc 2: TN CSKH, QL.
+- Mốc 3: Admin, Viewer, trang mục lục `huong-dan/index.html`.
+
+**Kiểm:** kịch bản chụp bấm thật từng bước trên app local (tạo, tiếp nhận, giải trình, đánh giá, đóng, chốt, đóng hàng loạt) nên các bước đã chạy được; liên kết và ảnh không hỏng; trang không tràn ngang ở 1100 / 390px.
+Mọi tên, SĐT, mã trong ảnh là dữ liệu bịa. Thay cho PDF / video tạo phản ánh cũ trong `demo/` (03/12, chưa đưa lên Git).
+
+**Còn dở:** chưa gắn nút Hướng dẫn trong app; người dùng thật chưa đọc thử.
 
 ## 25/12/2026 — v1.110 · MAY-00996: Báo cáo lọc theo nhân viên xử lý + bảng hiệu suất từng nhân viên
 

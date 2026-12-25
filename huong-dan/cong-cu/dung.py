@@ -50,12 +50,19 @@ if __name__ == "__main__":
     for t in vai:
         H = runpy.run_path(f"{G}/noi_dung/{t}.py", init_globals=dict(bang=bang, ul=ul, anh=anh))["H"]
         open(f"{G}/{t}.html", "w", encoding="utf-8", newline="\n").write(dung(H)); print(t, "xong")
+    muc = [runpy.run_path(f, init_globals=dict(bang=bang, ul=ul, anh=anh))["H"] | {"f": os.path.basename(f)[:-3]} for f in sorted(glob.glob(G + "/noi_dung/[0-9]*.py"))]
+    the = "".join(f'<a class="the vai" href="{m["f"]}.html"><span class="nhan">{m["vai"]}</span><h3>{m["tieu_de"]}</h3><p class="phu">{len(m["viec"])} mục · {" · ".join(v["ten"] for v in m["viec"][1:5])}{"…" if len(m["viec"]) > 5 else ""}</p></a>' for m in muc)
+    BUOC = [("Tạo phản ánh", "NV Sale, Tổng đài"), ("Tiếp nhận", "CSKH"), ("Xử lý, giải trình 24h", "CSKH phụ trách"), ("Đánh giá 4 lỗi + kết luận", "CSKH phụ trách"), ("Đóng ca", "TN CSKH"), ("Chốt kết thúc", "QL")]
+    open(f"{G}/index.html", "w", encoding="utf-8", newline="\n").write(f'''<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hướng dẫn sử dụng — Tiếp nhận phản ánh 3T</title><style>{CSS}.luoi{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}}.vai{{display:block;color:inherit;text-decoration:none;margin:0}}.vai:hover{{box-shadow:0 0 0 2px var(--c)}}.vai h3{{font-size:18px;margin:8px 0 4px}}</style></head><body><main>
+<span class="nhan xam">App v{muc[0]["ban"]} · {muc[0]["ngay"]}</span><h1>Hướng dẫn sử dụng app Tiếp nhận phản ánh</h1><p class="phu">Chọn đúng vai trò của bạn. Không chắc mình giữ vai gì thì bấm ảnh đại diện trong app, vai trò ghi ngay dưới tên.</p>
+<div class="the"><h3>Một ca đi qua 6 mốc</h3><div class="luong">{"".join(f"<a><i>{i}</i><b>{a}</b><small>{b}</small></a>" for i, (a, b) in enumerate(BUOC, 1))}</div><p class="phu">QL chốt thẳng được từ mốc 4 mà không cần chờ mốc 5. Mã mốc trong app là C1 đến C6.</p></div>
+<div class="luoi">{the}</div><p class="phu">Mỗi hướng dẫn có bản PDF cùng tên trong thư mục này để gửi hoặc in.</p></main></body></html>''')
     if "--pdf" in sys.argv:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             b = p.chromium.launch(channel="msedge")
             for t in vai:
                 g = b.new_page(); g.goto("file:///" + G.replace("\\", "/") + f"/{t}.html"); g.wait_for_load_state("networkidle")
-                g.evaluate("document.querySelectorAll('a[href*=\".html\"]').forEach(a=>a.setAttribute('href',a.getAttribute('href').replace(/\\.html.*/,'.pdf')))")
+                g.evaluate("""document.querySelectorAll('a[href*=".html"]').forEach(a=>a.replaceWith(...a.childNodes))""")  # PDF gửi rời: bỏ link sang tệp khác
                 g.pdf(path=f"{G}/{t}.pdf", format="A4", print_background=True, margin=dict(top="12mm", bottom="14mm", left="11mm", right="11mm"), display_header_footer=True, header_template="<span></span>", footer_template='<div style="font-size:8px;width:100%;text-align:center;color:#888"><span class="pageNumber"></span> / <span class="totalPages"></span></div>'); g.close()
             b.close()
