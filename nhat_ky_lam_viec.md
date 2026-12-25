@@ -8,7 +8,7 @@
 **Yêu cầu:** BRD "Giảm 50% bước" (kế hoạch tự động hoá), chủ hệ thống xác nhận dự án đã duyệt, dừng trước khi đưa lên bản thật.
 **Đã làm:** migration 0028; `lib/tuDongHoa.ts`, `routes/tuDongHoa.ts`; `POST /khieu-nai/:id/xu-ly-xong`; nút "Xử lý xong"; thẻ Tự động hoá ở Cài đặt. Hai quy tắc mặc định TẮT.
 **Quyết định:** chỉ số "giao việc 30 phút" tính từ lúc CSKH thao tác lần đầu trên ca máy giao, không tính lúc máy chia. Khiếu nại cấp cao luôn qua QL (bổ sung ngoài BRD vì có thể liên quan vi phạm nội bộ).
-**Kiểm thử:** `node scripts/kiem-tra-tdh048.mjs` đạt 20/20 (SQLite trong bộ nhớ); typecheck, build. Chưa thử trên trình duyệt.
+**Kiểm thử:** `node scripts/kiem-tra-tdh048.mjs` đạt 20/20 (SQLite trong bộ nhớ); typecheck, build. Đã chạy app trên máy với dữ liệu giả: bấm "Xử lý xong" → ca kết thúc, thẻ Tự động hoá hiện đúng; chưa xem ở cỡ điện thoại.
 **Khi lên bản thật:** tăng `APP_VERSION`, chạy migration 0028, để Chạy thử trước.
 
 ## 25/12/2026 — (tài liệu, không đổi mã) Hướng dẫn sử dụng theo vai trò
