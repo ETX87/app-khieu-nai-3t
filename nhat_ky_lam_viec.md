@@ -3,6 +3,19 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 — v1.112 (không cần mã Mây: không đổi luồng, quy trình): Hướng dẫn chỉ nhân viên đăng nhập mới xem được
+
+**Yêu cầu (nguyên văn):** "chỉ cho nhân viên đăng nhập xem được, tránh hao phí tài nguyên. khi commit luôn gửi note rõ trông tiêu đề commit (không cần mã mây vì không thay đổi luồng quy trình hay
+cách làm việc) không để trống nếu dự án được xác định là không thay đổi luồng công việc".
+
+**Đã làm:** `/huong-dan/*` đi qua Worker (`routes/huongDan.ts`): trang + PDF kiểm phiên và tài khoản, chưa đăng nhập / chờ duyệt / bị khoá → về trang đăng nhập; ảnh chỉ kiểm phiên, trình duyệt giữ 1 ngày;
+trang và PDF không đổi thì không tải lại (304). Từ nay commit không có mã Mây phải ghi lý do ngay ở tiêu đề.
+
+**5W1H:** *Who* — nhân viên có tài khoản đang hoạt động. *When* — mở hướng dẫn. *Where* — nút Hướng dẫn, `/huong-dan/`. *What* — người ngoài không xem được. *Why* — giữ quy trình nội bộ, đỡ tốn lượt gọi.
+*How* — đăng nhập app rồi bấm Hướng dẫn như cũ.
+
+**Kiểm thử (local):** khách lạ, tài khoản khoá, chờ duyệt → không xem được trang / PDF / ảnh; nhân viên xem bình thường trên máy tính + điện thoại; mở lại trả 304.
+
 ## 25/12/2026 — v1.111: Nút Hướng dẫn trong app
 
 **Yêu cầu (nguyên văn):** "Có, gắn nút" (trả lời câu hỏi có gắn nút Hướng dẫn vào trong app không) · "không thay đổi luồng và quy trình, không cần mã, chỉ cần commit."

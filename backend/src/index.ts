@@ -5,6 +5,7 @@ import khieuNaiRoutes from "./routes/khieuNai";
 import ngoaiRoutes from "./routes/ngoai";
 import mucTieuRoutes from "./routes/mucTieu";
 import { chotPhanAnhDem } from "./lib/mucTieuPhanAnh";
+import huongDanRoutes from "./routes/huongDan";
 import settingsRoutes from "./routes/settings";
 import usersRoutes from "./routes/users";
 import thongBaoRoutes from "./routes/thongBao";
@@ -36,6 +37,7 @@ app.route("/api/thong-bao", thongBaoRoutes);
 app.route("/api/push", pushRoutes);
 app.route("/api/etx-nhan-su", etxNhanSuSyncRoutes);
 app.onError((err, c) => { console.error(err); return c.json({ error: "INTERNAL_ERROR" }, 500); });
+app.route("/huong-dan", huongDanRoutes); // v1.112: chi nhan vien da dang nhap
 app.get("*", (c) => c.env.ASSETS.fetch(c.req.raw));
 export default {
   fetch: app.fetch,
