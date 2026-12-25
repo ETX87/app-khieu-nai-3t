@@ -99,7 +99,7 @@ DVBH (tra ca CRM, Service Binding `DVBH_SERVICE`) · Ecolada (tra ID Lada) · Ap
   Chốt 0h VN (giờ 17 UTC thêm vào trigger "0 17,20 * * *") vào `mt_phan_anh_ngay` (migration 0026), tính lại cả tháng.
 
 - **App Nhiệm vụ eOffice (v1.109, 24/12/2026, mã 3TNV-2601315 / TDH-061):** ca đang chờ ai xử lý thì hiện thành việc của người đó (tab Liên kết).
-  `lib/congNhiemVu.ts` → cổng `taskFeedNhan`, mã app `cskh-khieu-nai`, secret `TASK_FEED_KEY` (chưa đặt → không gửi). Mỗi ca chỉ có 1 việc, id = `<mã ca>:<bước>`:
+  `lib/congNhiemVu.ts` → cổng `taskFeedNhan`, mã app `cskh-khieu-nai`, secret `TASK_FEED_KEY` (đặt bằng `dat-khoa tiepnhan TASK_FEED_KEY`, bản gốc kho `etx87-khoa`; chưa đặt → không gửi). Mỗi ca chỉ có 1 việc, id = `<mã ca>:<bước>`:
 
   | Bước | Khi nào | Ai nhận | Gấp (đỏ) |
   |---|---|---|---|

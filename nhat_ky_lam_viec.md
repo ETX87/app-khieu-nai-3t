@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 — 3TNV-2601315 (TDH-061, không đổi mã): cất bản gốc khoá TASK_FEED_KEY vào kho etx87-khoa
+
+**Yêu cầu:** Trợ lý Mây báo 03:30 25/12: khoá `TASK_FEED_KEY` của `tiepnhan` và `ccdc` trên Cloudflare chưa có bản gốc trong kho `etx87-khoa`.
+
+**Nguyên nhân:** hôm 24/12 cài thẳng bằng `wrangler secret put`, bỏ qua `dat-khoa`.
+
+**Đã làm:** `dat-khoa … --chi-kho` cho cả hai app (`tiepnhan__TASK_FEED_KEY`, `ccdc__TASK_FEED_KEY`); không đổi khoá trên Cloudflare. Sửa hướng dẫn dùng chung trên máy (ngoài repo) sang `dat-khoa`.
+
+**Kiểm:** cổng nhận cả hai khoá trước khi cất; đọc lại từ kho, mã băm khớp.
+
 ## 24/12/2026 — 3TNV-2601315 (TDH-061): v1.109 lên bản thật, bật kết nối App Nhiệm vụ eOffice
 
 **Yêu cầu (nguyên văn):** "nhiệm vụ này không cần mã MAY vì đã có sẵn cổng API theo yêu cầu từ giám đốc" (đã sửa lỗi gõ). → ngoại lệ RIÊNG cho việc này, thay phần "chờ mã MAY" ở mục ngay dưới.
