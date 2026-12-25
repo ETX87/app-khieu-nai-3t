@@ -12,6 +12,7 @@ theo nguyên tắc đã lưu" · "chia ra để commit và push theo kỳ, khôn
 Ảnh chụp tự động từ app chạy local với dữ liệu bịa (`huong-dan/cong-cu/`: `du_lieu_mau.py` → `chup.py` → `dung.py`); app đổi giao diện thì chạy lại là có ảnh mới. Commit gộp theo 3 mốc.
 
 - Mốc 1: NV Sale / Tổng đài viên, CSKH.
+- Mốc 2: TN CSKH, QL.
 
 ## 25/12/2026 — v1.110 · MAY-00996: Báo cáo lọc theo nhân viên xử lý + bảng hiệu suất từng nhân viên
 

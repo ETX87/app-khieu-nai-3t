@@ -56,5 +56,6 @@ if __name__ == "__main__":
             b = p.chromium.launch(channel="msedge")
             for t in vai:
                 g = b.new_page(); g.goto("file:///" + G.replace("\\", "/") + f"/{t}.html"); g.wait_for_load_state("networkidle")
+                g.evaluate("document.querySelectorAll('a[href*=\".html\"]').forEach(a=>a.setAttribute('href',a.getAttribute('href').replace(/\\.html.*/,'.pdf')))")
                 g.pdf(path=f"{G}/{t}.pdf", format="A4", print_background=True, margin=dict(top="12mm", bottom="14mm", left="11mm", right="11mm"), display_header_footer=True, header_template="<span></span>", footer_template='<div style="font-size:8px;width:100%;text-align:center;color:#888"><span class="pageNumber"></span> / <span class="totalPages"></span></div>'); g.close()
             b.close()
