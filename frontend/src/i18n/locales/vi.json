@@ -474,7 +474,9 @@
       "recurrence7d": "Tái phát < 7 ngày",
       "recurrence7dSub": "{{n}} nhóm trùng lặp"
     },
+    "nv": {"cot": "Nhân viên", "nhan": "Nhân viên xử lý", "tatCa": "Mọi nhân viên", "chuaCo": "(Chưa có người xử lý)", "thang": "Tháng", "thangNay": "Tháng này", "dangLoc": "Đang lọc {{n}} nhân viên · {{ca}} / {{tong}} ca phát sinh trong tháng", "moTa": "Tính theo người phụ trách hiện tại của ca; ca giao lại tính hết cho người đang phụ trách. Bấm vào số để xem đúng các ca đó. Dòng cuối khớp thẻ số của tháng.", "moTaLoi": "Riêng tỷ lệ ca có lỗi tính 12 tháng gần nhất như thẻ số; chọn một tháng cụ thể để xem lỗi của tháng đó.", "caPhatSinh": "Ca phát sinh", "daKetThuc": "Đã kết thúc", "dangTon": "Đang tồn", "tbNgay": "TB (ngày)", "ht48h": "HT 48h", "tyLeLoi": "Tỷ lệ lỗi", "quaHan": "Quá hạn giải trình"},
     "cardTitle": {
+      "byStaff": "Hiệu suất theo nhân viên xử lý",
       "sla": "SLA theo thời gian xử lý",
       "errorBreakdown": "Cơ cấu lỗi đã chốt",
       "errorByGroup": "Tỷ lệ lỗi theo nhóm",

@@ -12,7 +12,7 @@ import { BaoCaoModule } from "./modules/BaoCaoModule";
 import { SettingsModule } from "./modules/SettingsModule";
 import { UsersModule } from "./modules/UsersModule";
 import type { AppUser } from "./api/types";
-import { caCanMo, xoaCaCanMo } from "./lib/linkCa";
+import { baoCaoCanMo, caCanMo, xoaCaCanMo } from "./lib/linkCa";
 
 const ACTIVE_MODULE_KEY = "khieunai_active_module";
 
@@ -23,6 +23,7 @@ function MainApp({ user }: { user: AppUser }) {
 
   const [active, setActive] = useState<ModuleKey>(() => {
     if (caCanMo() && modules.includes("khieu-nai")) return "khieu-nai"; // mo tu link ?ca= (App Nhiem vu)
+    if (baoCaoCanMo() && modules.includes("bao-cao")) return "bao-cao"; // link bao cao dang xem
     const saved = localStorage.getItem(ACTIVE_MODULE_KEY) as ModuleKey | null;
     if (saved && modules.includes(saved)) return saved;
     return modules[0] ?? "trang-chu";

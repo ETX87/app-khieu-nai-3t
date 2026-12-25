@@ -308,17 +308,28 @@ const SO_NGAY_TON_SQL = `(julianday(COALESCE(CASE WHEN trang_thai = 'Da ket thuc
 const dsThamSo = (v: string | undefined | null): string[] => (v ? v.split("|").map((x) => x.trim()).filter(Boolean) : []);
 const hoac = (ds: string[]) => (ds.length === 1 ? ds[0] : `(${ds.join(" OR ")})`);
 
+// Dieu kien loc 1 cot theo nhieu gia tri ("a|b", GIA_TRI_RONG = bo trong). Khong co gia tri nao -> null (khong loc).
+function dkNhieu(col: string, v: string | undefined): { sql: string; binds: unknown[] } | null {
+  const ds = dsThamSo(v);
+  if (!ds.length) return null;
+  const phan: string[] = [];
+  if (ds.includes(GIA_TRI_RONG)) phan.push(`COALESCE(${col}, '') = ''`);
+  const con = ds.filter((x) => x !== GIA_TRI_RONG);
+  if (con.length) phan.push(`${col} IN (${con.map(() => "?").join(", ")})`);
+  return { sql: hoac(phan), binds: con };
+}
+// MAY-00996: loc bao cao theo nhan vien xu ly = nguoi phu trach HIEN TAI cua ca (chon nhieu).
+function locNhanVien(v: string | undefined, conditions: string[], binds: unknown[]) {
+  const dk = dkNhieu("nguoi_phu_trach", v);
+  if (dk) { conditions.push(dk.sql); binds.push(...dk.binds); }
+}
+
 function addDrillConditions(q: (k: string) => string | undefined, conditions: string[], binds: unknown[]) {
   const dateOk = (v: string | undefined): v is string => !!v && DATE_RE.test(v);
   const thangOk = (v: string | undefined): v is string => !!v && THANG_PARAM_RE.test(v);
   const eq = (col: string, v: string | undefined) => {
-    const ds = dsThamSo(v);
-    if (!ds.length) return;
-    const phan: string[] = [];
-    if (ds.includes(GIA_TRI_RONG)) phan.push(`COALESCE(${col}, '') = ''`);
-    const con = ds.filter((x) => x !== GIA_TRI_RONG);
-    if (con.length) { phan.push(`${col} IN (${con.map(() => "?").join(", ")})`); binds.push(...con); }
-    conditions.push(hoac(phan));
+    const dk = dkNhieu(col, v);
+    if (dk) { conditions.push(dk.sql); binds.push(...dk.binds); }
   };
 
   // GIA_TRI_RONG = ca bo trong cot do (nhom "Không rõ" cua bao cao bam sang).
@@ -437,7 +448,6 @@ app.get("/", async (c) => {
   const denNgay = c.req.query("den_ngay");
   const chuaDongBo = c.req.query("chua_dong_bo");
   const chuaDong = c.req.query("chua_dong"); // "Tat ca ton" (item): chua Da ket thuc, chua Huy.
-  const nguoiPhuTrach = c.req.query("nguoi_phu_trach");
   const loaiKh = c.req.query("loai_kh"); // "thuong" | "vip" | "vip6h" - khop isVipKh() frontend (/vip/i)
   const sort = SORT_COLUMNS[c.req.query("sort") ?? ""] ?? "ngay_tiep_nhan";
   const dir = c.req.query("dir") === "asc" ? "ASC" : "DESC";
@@ -455,7 +465,7 @@ app.get("/", async (c) => {
   if (idCrmKarofi) { conditions.push("id_crm_karofi = ?"); binds.push(idCrmKarofi); }
   const mdDs = dsThamSo(mucDo);
   if (mdDs.length) { conditions.push(`muc_do IN (${mdDs.map(() => "?").join(", ")})`); binds.push(...mdDs); }
-  if (nguoiPhuTrach) { conditions.push("nguoi_phu_trach = ?"); binds.push(nguoiPhuTrach); }
+  locNhanVien(c.req.query("nguoi_phu_trach"), conditions, binds);
   addDrillConditions((k) => c.req.query(k), conditions, binds);
   // VIP xu ly qua 6 gio: ngay_tiep_nhan -> ket thuc/huy (ca chua xong tinh den bay gio, gio VN), ke ca
   // ca da dong - cung cach tinh voi gioXuLyHeThong().
@@ -995,6 +1005,7 @@ app.get("/bao-cao/sla", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Viewer"),
   if (nguon) { conditions.push("nguon = ?"); binds.push(nguon); }
   const nhomYeuCau = c.req.query("nhom_yeu_cau");
   if (nhomYeuCau) { conditions.push("nhom_yeu_cau = ?"); binds.push(nhomYeuCau); }
+  locNhanVien(c.req.query("nguoi_phu_trach"), conditions, binds);
 
   // LIMIT phong ho: du lieu du kien tang 10-20k/thang, khong de 1 lan tra cuu khong loc ngay keo
   // toan bo bang vao Worker (CPU/rows_read) khi so lieu lon dan theo thoi gian.
@@ -1010,6 +1021,7 @@ app.get("/bao-cao/sla", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Viewer"),
   const phatSinhBinds: unknown[] = [`${thang}-01 00:00:00`, `${thang}-01 00:00:00`];
   if (nguon) { phatSinhConditions.push("nguon = ?"); phatSinhBinds.push(nguon); }
   if (nhomYeuCau) { phatSinhConditions.push("nhom_yeu_cau = ?"); phatSinhBinds.push(nhomYeuCau); }
+  locNhanVien(c.req.query("nguoi_phu_trach"), phatSinhConditions, phatSinhBinds);
   const phatSinhRow = await c.env.DB.prepare(
     `SELECT COUNT(*) as n FROM khieu_nai WHERE ${phatSinhConditions.join(" AND ")}`,
   ).bind(...phatSinhBinds).first<{ n: number }>();
@@ -1065,6 +1077,7 @@ interface TrungLapRow {
   ten_khach: string | null;
   van_de_dau_vao: string | null;
   trang_thai: string;
+  nguoi_phu_trach: string | null;
 }
 
 // Ca trung lap/tai phat sinh: gop nhom theo "hanh trinh" 1 may - coi id_lada (goc), id_lada_phat_sinh
@@ -1099,7 +1112,7 @@ app.get("/bao-cao/trung-lap", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Vie
   if (nhomYeuCau) { conditions.push("nhom_yeu_cau = ?"); binds.push(nhomYeuCau); }
 
   const { results } = await c.env.DB.prepare(
-    `SELECT id, id_lada, id_lada_phat_sinh, id_truy_van, ngay_tiep_nhan, ten_khach, van_de_dau_vao, trang_thai
+    `SELECT id, id_lada, id_lada_phat_sinh, id_truy_van, ngay_tiep_nhan, ten_khach, van_de_dau_vao, trang_thai, nguoi_phu_trach
      FROM khieu_nai WHERE ${conditions.join(" AND ")} ORDER BY ngay_tiep_nhan DESC LIMIT 20000`,
   ).bind(...binds).all<TrungLapRow>();
 
@@ -1129,6 +1142,7 @@ app.get("/bao-cao/trung-lap", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Vie
     for (let i = 1; i < keys.length; i++) union(keys[0], keys[i]);
   }
 
+  const nhanVien = dsThamSo(c.req.query("nguoi_phu_trach"));
   const groups = new Map<string, TrungLapRow[]>();
   for (const r of results) {
     const keys = identityKeysOf(r);
@@ -1140,7 +1154,8 @@ app.get("/bao-cao/trung-lap", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Vie
   }
 
   const report = [...groups.values()]
-    .filter((arr) => arr.length >= 2)
+    // MAY-00996: loc theo nhan vien -> giu nhom co it nhat 1 ca cua nguoi do (van gop nhom tren MOI ca, khong mat lan tai phat cua nguoi khac).
+    .filter((arr) => arr.length >= 2 && (!nhanVien.length || arr.some((x) => nhanVien.includes(x.nguoi_phu_trach || GIA_TRI_RONG))))
     .map((arr) => {
       const sorted = [...arr].sort((a, b) => a.ngay_tiep_nhan.localeCompare(b.ngay_tiep_nhan));
       let minGapDays = Infinity;
@@ -1226,13 +1241,10 @@ function finalizeChotLoi(g: ChotLoiAgg) {
   return { ...g, ty_le_loi: g.so_ca > 0 ? Math.round((g.ca_co_loi / g.so_ca) * 1000) / 10 : 0 };
 }
 
-// Bao cao "chot loi": tren tap ca DA CO KET LUAN (ket_luan_khieu_nai != 'Chua danh gia') trong
-// khoang tu_ngay/den_ngay (loc theo ngay_ket_thuc - ngay dong ca). "So ca" khac "so loi" vi 1 ca
-// co the dinh dong thoi nhieu trong 4 loai loi. "Ty le loi" = ca co it nhat 1 trong 4 co = "Co" /
-// tong so ca da chot (theo xac nhan cua nguoi dung, khong tinh ca "Chua danh gia").
-app.get("/bao-cao/chot-loi", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Viewer"), async (c) => {
+// Pham vi ca cua bao cao chot loi - dung chung cho /bao-cao/chot-loi va cot "Ty le loi" cua /bao-cao/theo-nhan-vien.
+function phamViChotLoi(q: (k: string) => string | undefined) {
   const currentMonth = currentMonthVN();
-  const thangParam = c.req.query("thang");
+  const thangParam = q("thang");
   const conditions: string[] = ["ket_luan_khieu_nai IS NOT NULL", "ket_luan_khieu_nai != 'Chua danh gia'"];
   const binds: unknown[] = [];
   let thang: string | null = null;
@@ -1249,10 +1261,20 @@ app.get("/bao-cao/chot-loi", requireRole("CSKH", "TN CSKH", "QL", "Admin", "View
     conditions.push("(ngay_ket_thuc IS NULL OR ngay_ket_thuc >= datetime(?, '-11 months'))");
     binds.push(`${currentMonth}-01 00:00:00`);
   }
-  const nguon = c.req.query("nguon");
+  const nguon = q("nguon");
   if (nguon) { conditions.push("nguon = ?"); binds.push(nguon); }
-  const nhomYeuCau = c.req.query("nhom_yeu_cau");
+  const nhomYeuCau = q("nhom_yeu_cau");
   if (nhomYeuCau) { conditions.push("nhom_yeu_cau = ?"); binds.push(nhomYeuCau); }
+  return { conditions, binds, thang };
+}
+
+// Bao cao "chot loi": tren tap ca DA CO KET LUAN (ket_luan_khieu_nai != 'Chua danh gia') trong
+// khoang tu_ngay/den_ngay (loc theo ngay_ket_thuc - ngay dong ca). "So ca" khac "so loi" vi 1 ca
+// co the dinh dong thoi nhieu trong 4 loai loi. "Ty le loi" = ca co it nhat 1 trong 4 co = "Co" /
+// tong so ca da chot (theo xac nhan cua nguoi dung, khong tinh ca "Chua danh gia").
+app.get("/bao-cao/chot-loi", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Viewer"), async (c) => {
+  const { conditions, binds, thang } = phamViChotLoi((k) => c.req.query(k));
+  locNhanVien(c.req.query("nguoi_phu_trach"), conditions, binds);
 
   // LIMIT phong ho giong cac bao cao khac (xem giai thich o /bao-cao/sla).
   const [{ results }, { results: userRows }] = await Promise.all([
@@ -1298,14 +1320,87 @@ app.get("/bao-cao/chot-loi", requireRole("CSKH", "TN CSKH", "QL", "Admin", "View
   });
 });
 
+// MAY-00996: hieu suat theo NHAN VIEN XU LY (= nguoi phu trach hien tai). Moi cot giu DUNG pham vi + cong thuc cua the so tuong
+// ung (/bao-cao/sla, /bao-cao/chot-loi) nen dong Tong = the so. "nguoi" = moi nhan vien co ca trong pham vi (danh sach cho o loc).
+app.get("/bao-cao/theo-nhan-vien", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Viewer"), async (c) => {
+  const currentMonth = currentMonthVN();
+  const thangParam = c.req.query("thang");
+  const thang = isValidThang(thangParam) ? thangParam : currentMonth;
+  const chung: string[] = [], chungBinds: unknown[] = [];
+  const nguon = c.req.query("nguon");
+  if (nguon) { chung.push("nguon = ?"); chungBinds.push(nguon); }
+  const nhomYeuCau = c.req.query("nhom_yeu_cau");
+  if (nhomYeuCau) { chung.push("nhom_yeu_cau = ?"); chungBinds.push(nhomYeuCau); }
+  const them = chung.length ? ` AND ${chung.join(" AND ")}` : "";
+  const tc = buildThangCondition(thang, currentMonth);
+  const chot = phamViChotLoi((k) => c.req.query(k)); // da gom nguon + nhom yeu cau
+
+  const [ps, sl, cl, us] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT COALESCE(nguoi_phu_trach, '') AS nv, COUNT(*) AS n FROM khieu_nai
+       WHERE ngay_tiep_nhan >= ? AND ngay_tiep_nhan < datetime(?, '+1 month')${them} GROUP BY 1`,
+    ).bind(`${thang}-01 00:00:00`, `${thang}-01 00:00:00`, ...chungBinds).all<{ nv: string; n: number }>(),
+    c.env.DB.prepare(
+      `SELECT nv, SUM(xong) AS xong, SUM(1 - xong) AS ton, SUM(CASE WHEN xong = 1 THEN d ELSE 0 END) AS tong_ngay,
+              SUM(CASE WHEN xong = 1 AND d <= 2 THEN 1 ELSE 0 END) AS trong_48h, SUM(qua_han) AS qua_han
+       FROM (SELECT COALESCE(nguoi_phu_trach, '') AS nv, trang_thai = 'Da ket thuc' AS xong,
+                    MAX(0, julianday(COALESCE(ngay_ket_thuc, datetime('now','+7 hours'))) - julianday(ngay_tiep_nhan)) AS d,
+                    CASE WHEN trang_thai != 'Da ket thuc' AND datetime('now', '+7 hours') > datetime(COALESCE(
+                      (SELECT MAX(t.ngay_tao) FROM khieu_nai_tien_trinh t WHERE t.khieu_nai_id = khieu_nai.id AND t.ly_do_xu_ly_cham IS NOT NULL),
+                      ngay_tiep_nhan), '+24 hours') THEN 1 ELSE 0 END AS qua_han
+             FROM khieu_nai WHERE trang_thai != 'Huy' AND ${tc.sql}${them})
+       GROUP BY nv`,
+    ).bind(...tc.binds, ...chungBinds).all<{ nv: string; xong: number; ton: number; tong_ngay: number; trong_48h: number; qua_han: number }>(),
+    c.env.DB.prepare(
+      `SELECT COALESCE(nguoi_phu_trach, '') AS nv, COUNT(*) AS chot, SUM(CASE WHEN ${CO_LOI_SQL} THEN 1 ELSE 0 END) AS co_loi
+       FROM khieu_nai WHERE ${chot.conditions.join(" AND ")} GROUP BY 1`,
+    ).bind(...chot.binds).all<{ nv: string; chot: number; co_loi: number }>(),
+    c.env.DB.prepare("SELECT email, ten FROM users").all<{ email: string; ten: string | null }>(),
+  ]);
+
+  const tenMap = new Map(us.results.map((u) => [u.email, u.ten]));
+  const moi = () => ({ phat_sinh: 0, xong: 0, ton: 0, tong_ngay: 0, trong_48h: 0, qua_han: 0, chot: 0, co_loi: 0 });
+  type So = ReturnType<typeof moi>;
+  const theo = new Map<string, So>();
+  const lay = (nv: string) => { let x = theo.get(nv); if (!x) { x = moi(); theo.set(nv, x); } return x; };
+  for (const x of ps.results) lay(x.nv).phat_sinh = x.n;
+  for (const { nv, ...x } of sl.results) Object.assign(lay(nv), x);
+  for (const { nv, ...x } of cl.results) Object.assign(lay(nv), x);
+  const ra = (x: So) => ({
+    ca_phat_sinh: x.phat_sinh, da_ket_thuc: x.xong, dang_ton: x.ton, qua_han_giai_trinh: x.qua_han,
+    tb_ngay: x.xong > 0 ? Math.round((x.tong_ngay / x.xong) * 10) / 10 : null,
+    ty_le_48h: tyLe1(x.trong_48h, x.xong), ca_da_chot: x.chot, ca_co_loi: x.co_loi, ty_le_loi: tyLe1(x.co_loi, x.chot),
+  });
+
+  const chon = dsThamSo(c.req.query("nguoi_phu_trach"));
+  const tatCa = [...theo.entries()].map(([nv, so]) => ({ email: nv || GIA_TRI_RONG, ten: nv ? tenMap.get(nv) || nv : null, so }))
+    .sort((a, b) => b.so.phat_sinh - a.so.phat_sinh || b.so.xong - a.so.xong || a.email.localeCompare(b.email));
+  const hien = chon.length ? tatCa.filter((x) => chon.includes(x.email)) : tatCa;
+  const tong = moi();
+  for (const x of hien) for (const k of Object.keys(tong) as (keyof So)[]) tong[k] += x.so[k];
+  return c.json({
+    thang,
+    nguoi: tatCa.map((x) => ({ email: x.email, ten: x.ten, n: x.so.phat_sinh })),
+    rows: hien.map((x) => ({ email: x.email, ten: x.ten, ...ra(x.so) })),
+    tong: ra(tong),
+  });
+});
+
 // Danh sach nguoi dung gon (chi email+ten, khong du lieu quan tri) de dung cho bo loc "Nguoi tiep
 // nhan"/"Nguoi tao" o Bao cao - KHONG dung /api/users (chi Admin duoc goi) vi Bao cao mo cho ca
 // CSKH/TN CSKH/QL/Viewer. Bang users nho (~100-120 dong, khong phu thuoc quy mo khieu_nai).
 app.get("/bao-cao/nguoi-dung", requireRole("CSKH", "TN CSKH", "QL", "Admin", "Viewer"), async (c) => {
-  const { results } = await c.env.DB.prepare(
-    "SELECT email, ten FROM users WHERE trang_thai_duyet = 'Da duyet' AND bi_khoa = 0 ORDER BY ten",
-  ).all<{ email: string; ten: string | null }>();
-  return c.json({ items: results });
+  // nhan_vien = nguoi tung phu trach ca trong 12 thang gan nhat (ke ca tai khoan da khoa) - danh sach cho o loc Nhan vien xu ly.
+  const [ds, nv] = await Promise.all([
+    c.env.DB.prepare(
+      "SELECT email, ten FROM users WHERE trang_thai_duyet = 'Da duyet' AND bi_khoa = 0 ORDER BY ten",
+    ).all<{ email: string; ten: string | null }>(),
+    c.env.DB.prepare(
+      `SELECT k.nguoi_phu_trach AS email, u.ten AS ten FROM khieu_nai k LEFT JOIN users u ON u.email = k.nguoi_phu_trach
+       WHERE k.nguoi_phu_trach IS NOT NULL AND k.ngay_tiep_nhan >= datetime(?, '-11 months') GROUP BY k.nguoi_phu_trach ORDER BY u.ten`,
+    ).bind(`${currentMonthVN()}-01 00:00:00`).all<{ email: string; ten: string | null }>(),
+  ]);
+  return c.json({ items: ds.results, nhan_vien: nv.results });
 });
 
 const BAO_CAO_NGAY_MAX_DAYS = 92; // ~3 thang, tranh yeu cau 1 khoang qua rong.
@@ -1343,7 +1438,8 @@ function parseNgayVaLoc(q: (k: string) => string | undefined) {
   const buildFilterConds = (prefix: string) => {
     const conds: string[] = [];
     const binds: unknown[] = [];
-    if (nguoiTiepNhan) { conds.push(`${prefix}cskh_tiep_nhan = ?`); binds.push(nguoiTiepNhan); }
+    const tn = dkNhieu(`${prefix}cskh_tiep_nhan`, nguoiTiepNhan); // MAY-00996: chon nhieu
+    if (tn) { conds.push(tn.sql); binds.push(...tn.binds); }
     if (nguoiTao) { conds.push(`${prefix}nguoi_tao = ?`); binds.push(nguoiTao); }
     if (nguon) { conds.push(`${prefix}nguon = ?`); binds.push(nguon); }
     if (nhomYeuCau) { conds.push(`${prefix}nhom_yeu_cau = ?`); binds.push(nhomYeuCau); }
@@ -1594,6 +1690,7 @@ app.get("/bao-cao/toc-do-xu-ly", requireRole("CSKH", "TN CSKH", "QL", "Admin", "
     `SELECT '${moc}' as moc, ${kyExpr(col)} as ky, grp, COUNT(*) as sl, AVG(julianday(${col}) - julianday(t0)) as tb_ngay
      FROM m WHERE ${trongKhoang(col)} GROUP BY 2, 3`;
 
+  const nv = dkNhieu("k.nguoi_phu_trach", c.req.query("nguoi_phu_trach")); // MAY-00996 (tham so ? sau ?1, ?2 -> ?3...)
   const sql = `
     WITH m AS (
       SELECT k.ngay_tiep_nhan as t0, ${grpExpr} as grp,
@@ -1608,7 +1705,7 @@ app.get("/bao-cao/toc-do-xu-ly", requireRole("CSKH", "TN CSKH", "QL", "Admin", "
         CASE WHEN k.trang_thai = 'Da ket thuc' THEN k.ngay_ket_thuc END as t_kt
       FROM khieu_nai k
       WHERE k.trang_thai != 'Huy' AND k.ngay_tiep_nhan < datetime(?2, '+1 day')
-        AND (k.trang_thai != 'Da ket thuc' OR k.ngay_ket_thuc >= ?1)
+        AND (k.trang_thai != 'Da ket thuc' OR k.ngay_ket_thuc >= ?1)${nv ? ` AND ${nv.sql}` : ""}
     )
     ${mocSql("tn", "t_tn")}
     UNION ALL ${mocSql("vp", "t_vp")}
@@ -1616,7 +1713,7 @@ app.get("/bao-cao/toc-do-xu-ly", requireRole("CSKH", "TN CSKH", "QL", "Admin", "
     UNION ALL ${mocSql("kt", "t_kt")}`;
 
   const [aggQ, usersQ] = await Promise.all([
-    c.env.DB.prepare(sql).bind(rangeStart, rangeEndBind)
+    c.env.DB.prepare(sql).bind(rangeStart, rangeEndBind, ...(nv?.binds ?? []))
       .all<{ moc: TocDoMoc; ky: string; grp: string; sl: number; tb_ngay: number | null }>(),
     phanLoai === "nguoi_tiep_nhan"
       ? c.env.DB.prepare("SELECT email, ten FROM users").all<{ email: string; ten: string | null }>()

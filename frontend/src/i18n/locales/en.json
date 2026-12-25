@@ -474,7 +474,9 @@
       "recurrence7d": "Recurrence < 7 days",
       "recurrence7dSub": "{{n}} duplicate groups"
     },
+    "nv": {"cot": "Handler", "nhan": "Handler", "tatCa": "All handlers", "chuaCo": "(No handler yet)", "thang": "Month", "thangNay": "This month", "dangLoc": "Filtering {{n}} handlers · {{ca}} / {{tong}} new cases this month", "moTa": "Based on the person currently in charge; reassigned cases count fully for the current person. Click a number to see exactly those cases. The last row matches the monthly cards.", "moTaLoi": "The error rate alone covers the last 12 months, like its card; pick a specific month to see that month's errors.", "caPhatSinh": "New cases", "daKetThuc": "Closed", "dangTon": "Pending", "tbNgay": "Avg. days", "ht48h": "48h done", "tyLeLoi": "Error rate", "quaHan": "Overdue explanation"},
     "cardTitle": {
+      "byStaff": "Performance by handler",
       "sla": "SLA by processing time",
       "errorBreakdown": "Finalized error breakdown",
       "errorByGroup": "Error rate by group",

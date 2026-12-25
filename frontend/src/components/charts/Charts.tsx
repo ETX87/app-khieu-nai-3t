@@ -135,7 +135,7 @@ export function LineChart({
           showLabel(i) ? <text key={i} x={x(i)} y={height - 6} textAnchor="middle" fontSize={11} fill={AXIS_TEXT}>{l}</text> : null,
         )}
         {series.map((s) =>
-          s.area ? (
+          s.area && s.values.some((v) => v != null) ? (
             <path
               key={`${s.key}-a`}
               d={`${path(s.values)}L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`}

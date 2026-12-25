@@ -11,9 +11,10 @@ import "./gd/bo-sung.css";
 import "./gd/app.css";
 import "./i18n";
 import { CuaSoThongTin } from "./components/CuaSoThongTin";
-import { docLinkCa } from "./lib/linkCa";
+import { docLinkBaoCao, docLinkCa } from "./lib/linkCa";
 
 docLinkCa();
+docLinkBaoCao();
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -474,7 +474,9 @@
       "recurrence7d": "Berulang < 7 hari",
       "recurrence7dSub": "{{n}} kelompok duplikat"
     },
+    "nv": {"cot": "Petugas", "nhan": "Petugas penanganan", "tatCa": "Semua petugas", "chuaCo": "(Belum ada petugas)", "thang": "Bulan", "thangNay": "Bulan ini", "dangLoc": "Memfilter {{n}} petugas · {{ca}} / {{tong}} kasus baru bulan ini", "moTa": "Dihitung menurut penanggung jawab saat ini; kasus yang dialihkan dihitung penuh untuk penanggung jawab sekarang. Klik angka untuk melihat kasusnya. Baris terakhir sama dengan kartu bulanan.", "moTaLoi": "Khusus rasio kesalahan mencakup 12 bulan terakhir seperti kartunya; pilih bulan tertentu untuk melihat kesalahan bulan itu.", "caPhatSinh": "Kasus baru", "daKetThuc": "Selesai", "dangTon": "Tertunda", "tbNgay": "Rata2 hari", "ht48h": "48 jam", "tyLeLoi": "Rasio salah", "quaHan": "Penjelasan terlambat"},
     "cardTitle": {
+      "byStaff": "Kinerja per petugas",
       "sla": "SLA berdasarkan waktu proses",
       "errorBreakdown": "Rincian kesalahan difinalisasi",
       "errorByGroup": "Tingkat kesalahan per kelompok",

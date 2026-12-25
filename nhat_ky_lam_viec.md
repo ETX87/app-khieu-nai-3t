@@ -3,6 +3,24 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 — v1.110 · MAY-00996: Báo cáo lọc theo nhân viên xử lý + bảng hiệu suất từng nhân viên
+
+**Yêu cầu (nguyên văn):** "MAY-00996 đã duyệt, làm theo đề xuất" (BRD `thiet-ke/MAY-00996-loc-nhan-vien-xu-ly.html`).
+
+**Đã chốt:** nhân viên xử lý = người phụ trách hiện tại; ca giao lại tính hết cho người đang phụ trách; CSKH xem được số của đồng nghiệp như hiện nay; làm cả bộ lọc và bảng.
+
+**Đã làm:**
+- `routes/khieuNai.ts`: tham số `nguoi_phu_trach` (nhiều giá trị) cho SLA / chốt lỗi / trùng lặp / tốc độ / danh sách ca; `nguoi_tiep_nhan` nhiều giá trị; API mới `/bao-cao/theo-nhan-vien`. Không migration.
+- `BaoCaoModule.tsx`: ô lọc cùng dòng thanh trên (điện thoại: đầu trang), bảng hiệu suất, link giữ bộ lọc. `ChonNhieu` thêm chế độ khung xổ nổi. Ô chọn tháng đổi sang danh sách 24 tháng cho gọn.
+- Sửa kèm: biểu đồ nhỏ báo lỗi vẽ khi một mốc không có số liệu.
+
+**5W1H:** *Who* — QL, TN CSKH, CSKH, Admin, Viewer (ai vào được Báo cáo). *When* — họp giao ban, đánh giá tháng, theo dõi tốc độ. *Where* — Báo cáo › Tổng quan tháng / Tốc độ xử lý › ô 👤;
+bảng "Hiệu suất theo nhân viên xử lý" dưới thẻ số; Vận hành hằng ngày › ô Người tiếp nhận. *What* — mọi thẻ số, biểu đồ, danh sách ca tính theo người đã chọn; bảng so sánh từng người.
+*Why* — trước chỉ có số chung, không biết ai chậm, ai tồn nhiều. *How* — bấm 👤 → tick 1 hoặc nhiều người (đổi ngay khi tick) → × để bỏ lọc; bấm tiêu đề cột để sắp xếp, bấm số để xem ca, ↓ Excel để tải.
+
+**Kiểm thử (local, 1.500 ca giả lập):** không chọn ai → 45 báo cáo giống hệt bản v1.109 chạy song song; từng người / nhiều người / ca chưa có người × 2 tháng × 2 bộ lọc: bảng = thẻ số = số ca trong danh sách;
+tổng các dòng = dòng Cộng; tốc độ cộng từng người = toàn hệ thống. Giao diện 1440 / 1280 / 375px: thanh trên 1 dòng, không tràn ngang. Typecheck + build.
+
 ## 25/12/2026 — 3TNV-2601315 (TDH-061, không đổi mã): cất bản gốc khoá TASK_FEED_KEY vào kho etx87-khoa
 
 **Yêu cầu:** Trợ lý Mây báo 03:30 25/12: khoá `TASK_FEED_KEY` của `tiepnhan` và `ccdc` trên Cloudflare chưa có bản gốc trong kho `etx87-khoa`.

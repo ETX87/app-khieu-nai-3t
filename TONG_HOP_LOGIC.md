@@ -74,6 +74,14 @@ Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặ
 3 tab: Tổng quan tháng · Vận hành hằng ngày · Tốc độ xử lý; thêm báo cáo SLA, chốt lỗi, theo người dùng, theo người tiếp nhận, theo
 ngày (dùng ảnh chụp tồn đọng hằng ngày). Bấm số liệu → xem danh sách ca tương ứng. Lọc theo tỉnh / huyện / nhóm yêu cầu / loại lỗi đã chốt.
 
+**Lọc theo nhân viên xử lý (v1.110, MAY-00996):** nhân viên xử lý = **người phụ trách hiện tại** của ca (`nguoi_phu_trach`); ca giao lại tính hết cho người đang phụ trách.
+- Ô 👤 *Nhân viên xử lý* (chọn nhiều, nối `|`, `__rong__` = ca chưa có người xử lý) trên thanh trên, dùng chung cho tab Tổng quan tháng và Tốc độ xử lý; tham số `nguoi_phu_trach`
+  áp cho `/bao-cao/sla`, `/chot-loi`, `/trung-lap`, `/toc-do-xu-ly` và danh sách ca khi bấm số. Tái phát: vẫn gộp nhóm trên mọi ca, chỉ giữ nhóm có ≥ 1 ca của người được chọn.
+- Bảng **Hiệu suất theo nhân viên xử lý** (`/bao-cao/theo-nhan-vien`): ca phát sinh, đã kết thúc, đang tồn, TB ngày, HT 48h, tỷ lệ lỗi, quá hạn giải trình. Mỗi cột cùng phạm vi + công thức
+  với thẻ số nên dòng Cộng = thẻ số (tỷ lệ lỗi khi không chọn tháng = 12 tháng gần nhất, như thẻ số).
+- Vận hành hằng ngày: ô Người tiếp nhận (`cskh_tiep_nhan`) chọn nhiều. Quyền xem như Báo cáo hiện có (CSKH xem được số của mọi người).
+- Bộ lọc ghi lên địa chỉ trang (`/?bao-cao=tong-quan&thang=&nguon=&nhom=&nv=` · `toc-do&nv=` · `van-hanh&tn=`) để gửi link; giữ được qua đăng nhập (`lib/linkCa.ts`).
+
 ## 7. Lịch chạy tự động
 
 | Lịch (UTC) | Việc |

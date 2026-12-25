@@ -44,7 +44,7 @@ MB_THANG = ('<div class="mb"><div class="top"><span>Báo cáo · 11/2026</span><
 BRD = {
     "ten": "Báo cáo hiệu suất — lọc & tách theo nhân viên xử lý",
     "ban": 2, "ngay": "23/12/2026", "lan": "đầy đủ", "ma_may": "MAY-00996",
-    "thay": "Thay bản 1 (chữ)", "trang_thai": "Chờ Giám đốc duyệt",
+    "thay": "Thay bản 1 (chữ)", "trang_thai": "Đã duyệt 25/12/2026 · làm ở v1.110",
     "phu": "App Khiếu nại 3T (Tiếp nhận phản ánh) › Báo cáo. Mỗi bước: thẻ đầu (ai · ở đâu · khi nào · kết quả · app ghi), thao tác theo thứ tự, "
            "màn hình máy tính và điện thoại. Số minh hoạ tháng 11/2026 (thẻ tổng là số thật, tên nhân viên minh hoạ).",
     "hien_trang": [
@@ -68,7 +68,7 @@ BRD = {
                       "Bấm <kbd>👤 Nhân viên xử lý</kbd> ⇒ popup (điện thoại: tấm trượt) ⇒ tìm tên, tick 1 hoặc nhiều người ⇒ <kbd>Áp dụng</kbd>.",
                       "Mọi thẻ số (tổng ca, đã kết thúc, đang tồn, TB xử lý, 48h, tỷ lệ lỗi, tái phát), SLA, cơ cấu lỗi tính lại cho người đã chọn.",
                       "Bấm vào số bất kỳ ⇒ danh sách đúng các ca của người đó. Bấm <kbd>×</kbd> trên ô ⇒ bỏ lọc, về số cả nhóm."],
-         "ghi_lai": ["Không thêm dữ liệu. Nhân viên xử lý = <b>người phụ trách hiện tại</b> của ca (chờ Giám đốc chốt, câu 1 — đề xuất B).",
+         "ghi_lai": ["Không thêm dữ liệu. Nhân viên xử lý = <b>người phụ trách hiện tại</b> của ca (đã chốt).",
                      "“Tái phát” khi lọc theo người chỉ tính nhóm tái phát có ít nhất 1 ca của người đó (ghi chú dưới thẻ số)."],
          "man_hinh": [
              {"tieu_de": "Màn hình bước 1 — máy tính",
@@ -115,7 +115,7 @@ BRD = {
     ],
     "phan_quyen": {"tieu_de": "Phân quyền (giữ như hiện nay)", "cot": ["Vai", "Làm gì", "Thấy số của người khác", "Cài thế nào"],
                    "dong": [["<b>QL · Admin</b>", "Lọc, xem bảng, xuất Excel", "✓", "Không đổi"],
-                            ["<b>TN CSKH · CSKH</b>", "Lọc, xem bảng", "✓ (chờ chốt câu 3)", "Không đổi"],
+                            ["<b>TN CSKH · CSKH</b>", "Lọc, xem bảng", "✓", "Không đổi"],
                             ["<b>Viewer · Giám đốc</b>", "Xem", "✓", "Không đổi"],
                             ["NV Sale · Tổng đài viên", "Không vào Báo cáo", "—", "Không đổi"]]},
     "anh_huong": [
@@ -126,15 +126,11 @@ BRD = {
         ("Cách kiểm", "Không chọn ⇒ số giống hệt trước · chọn 1 người ⇒ thẻ số = dòng người đó trong bảng, bấm số ra đúng ca · chọn nhiều ⇒ cộng đúng, "
                       "tỷ lệ tính lại · tổng các dòng = số tháng · thanh trên vẫn 1 dòng, điện thoại 375px không tràn ngang."),
     ],
-    "xin_chot": [
-        "<b>“Nhân viên xử lý” là ai?</b>" + ab("A · Người bấm Tiếp nhận ban đầu", "Ca giao lại từ Lê C sang Nguyễn A ⇒ vẫn tính cho <b>Lê C</b>.",
-                                                "Người đã giao ca đi vẫn bị tính chậm / lỗi của ca.",
-                                                "B · Người phụ trách hiện tại", "Ca giao lại ⇒ tính cho <b>Nguyễn A</b>.",
-                                                "Đúng người đang chịu trách nhiệm ca tới lúc đóng.")
-        + "Hai cách chỉ lệch 11 / 2.511 ca. Em đề xuất <b>B</b>. Chị chọn A hay B?",
-        "<b>Ca đã giao lại</b> tính hết cho người hiện tại hay chia đôi? Em đề xuất tính hết cho người phụ trách hiện tại (đơn giản, không ra số lẻ).",
-        "<b>CSKH có xem được số của đồng nghiệp?</b> Em đề xuất giữ như hiện nay (ai vào được Báo cáo thì xem tất cả) — minh bạch để tự so sánh.",
-        "<b>Làm cả bộ lọc và bảng hiệu suất</b>, hay chỉ bộ lọc? Em đề xuất làm cả hai: bộ lọc để soi 1 người, bảng để so sánh nhiều người.",
-    ],
+    "da_chot": {"ngay": "25/12/2026", "y": [
+        "<b>Nhân viên xử lý</b> = người phụ trách hiện tại của ca.",
+        "<b>Ca đã giao lại</b> tính hết cho người phụ trách hiện tại, không chia đôi.",
+        "<b>CSKH xem được số của đồng nghiệp</b>, giữ như hiện nay.",
+        "<b>Làm cả bộ lọc và bảng hiệu suất.</b>",
+    ]},
     "ban_cu": ['bản 1 (dạng chữ, 23/12/2026 — file BRD_MAY-00996_loc_nhan_vien_xu_ly.md, xem lịch sử Git commit d3d2917)'],
 }

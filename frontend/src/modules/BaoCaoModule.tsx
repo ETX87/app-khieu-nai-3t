@@ -1,5 +1,5 @@
 import { BangDemo } from "../gd/Bang";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
@@ -8,14 +8,15 @@ import { fmtVN } from "../lib/formatVN";
 import { Card } from "../components/ui/Card";
 import { Badge, StatusBadge } from "../components/ui/Badge";
 import { Modal } from "../components/ui/Modal";
-import { ThangFilter } from "../components/ui/ThangFilter";
 import { KhieuNaiDetail } from "./KhieuNaiDetail";
 import { useSettingsOptions } from "../api/useSettingsOptions";
 import { sortMucDoOptions } from "../lib/severity";
 import { NGUON_OPTIONS } from "./KhieuNaiForm";
 import { FilterSelect } from "../components/ui/FilterSelect";
 import { KpiCard } from "../components/ui/KpiCard";
-import { useThanhTren } from "../gd/ThanhTren";
+import { useMayTinh, useThanhTren } from "../gd/ThanhTren";
+import { ChonNhieu, noiDs, tachDs } from "../components/ChonNhieu";
+import { baoCaoCanMo, ghiLinkBaoCao, xoaBaoCaoCanMo } from "../lib/linkCa";
 import { useMenuPhu, MucMenu, NhomMenu } from "../layout/AppShell";
 import { BaoCaoDrillModal, DrillNum, type DrillSpec, type DrillState } from "./BaoCaoDrill";
 import { Donut, InlineStackedBar, Legend, LineChart, SERIES, STATUS_GOOD, STATUS_WARN, StackedColumns } from "../components/charts/Charts";
@@ -111,6 +112,28 @@ interface NguoiDungGon {
   ten: string | null;
 }
 
+// MAY-00996: hieu suat theo nhan vien xu ly (nguoi phu trach hien tai). email "__rong__" = ca chua co nguoi xu ly.
+interface NhanVienSo {
+  ca_phat_sinh: number;
+  da_ket_thuc: number;
+  dang_ton: number;
+  tb_ngay: number | null;
+  ty_le_48h: number | null;
+  ca_da_chot: number;
+  ca_co_loi: number;
+  ty_le_loi: number | null;
+  qua_han_giai_trinh: number;
+}
+interface NhanVienRow extends NhanVienSo {
+  email: string;
+  ten: string | null;
+}
+interface NhanVienReport {
+  nguoi: { email: string; ten: string | null; n: number }[];
+  rows: NhanVienRow[];
+  tong: NhanVienSo;
+}
+
 interface TheoNguoiTnSo {
   tu_mo: number;
   tu_nguon_khac: number;
@@ -176,6 +199,7 @@ function fmtGio(h: number | null | undefined, t: TFn): string {
   return `${f1(h / 24)} ${t("report.unit.day")}`;
 }
 
+const pctVN = (n: number | null) => (n == null ? "—" : `${fmtSoVN(n)}%`);
 const fmtSoVN = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
 
 function isoAddDays(iso: string, days: number): string {
@@ -466,24 +490,35 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
   // tai phat truoc day quet xuyen suot (chi cham LIMIT dong) nhung "cua so" do se ngam seo lai khi
   // luong ca/ngay tang -> doi sang loc theo thang (2026-09-21): tai phat cach nhau qua 1 thang se
   // khong con duoc gop nhom, doi lay chi phi doc D1 chac chan theo khoi luong 1 thang.
-  const [thang, setThang] = useState("");
-  const [locNguonThang, setLocNguonThang] = useState(user.cong_ty ?? "");
-  const [locNhomYeuCauThang, setLocNhomYeuCauThang] = useState("");
+  const [link] = useState(baoCaoCanMo); // mo tu link bao cao nguoi khac gui
+  useEffect(() => { xoaBaoCaoCanMo(); return () => ghiLinkBaoCao(null); }, []);
+  const [thang, setThang] = useState(link?.get("thang") ?? "");
+  const [locNguonThang, setLocNguonThang] = useState(link ? (link.get("nguon") ?? "") : (user.cong_ty ?? ""));
+  const [locNhomYeuCauThang, setLocNhomYeuCauThang] = useState(link?.get("nhom") ?? "");
+  // MAY-00996: nhan vien xu ly dang loc - dung chung cho tab Tong quan thang va Toc do xu ly.
+  const [locNV, setLocNV] = useState<string[]>(() => tachDs(link?.get("nv")));
+  const mayTinh = useMayTinh();
   const [detailId, setDetailId] = useState<string | null>(null);
   // Tach noi dung thanh tab de man hinh bao cao khong qua dai (item): cac truy van van chay ngam
   // dinh cho ca 3 tab (khong lazy) de chuyen tab khong phai cho tai lai, chi an/hien phan JSX.
-  const [tab, setTab] = useState<"tong-quan" | "van-hanh" | "toc-do">("tong-quan");
+  const [tab, setTab] = useState<"tong-quan" | "van-hanh" | "toc-do">(() => {
+    const x = link?.get("bao-cao");
+    return x === "van-hanh" || x === "toc-do" ? x : "tong-quan";
+  });
 
   const thangQsParams = new URLSearchParams();
   if (thang) thangQsParams.set("thang", thang);
   if (locNguonThang) thangQsParams.set("nguon", locNguonThang);
   if (locNhomYeuCauThang) thangQsParams.set("nhom_yeu_cau", locNhomYeuCauThang);
+  const nvQs = noiDs(locNV);
+  if (nvQs) thangQsParams.set("nguoi_phu_trach", nvQs);
   const thangQs = thangQsParams.toString() ? `?${thangQsParams.toString()}` : "";
 
   const todayISO = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const [ngayTu, setNgayTu] = useState(todayISO);
   const [ngayDen, setNgayDen] = useState(todayISO);
-  const [locNguoiTiepNhan, setLocNguoiTiepNhan] = useState("");
+  const [locNguoiTiepNhanDs, setLocNguoiTiepNhanDs] = useState<string[]>(() => tachDs(link?.get("tn")));
+  const locNguoiTiepNhan = noiDs(locNguoiTiepNhanDs); // MAY-00996: chon nhieu, noi "|"
   const [locNguoiTao, setLocNguoiTao] = useState("");
   const [locNguon, setLocNguon] = useState(user.cong_ty ?? "");
   const [locNhomYeuCau, setLocNhomYeuCau] = useState("");
@@ -495,8 +530,13 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
   const phanLoaiKhOpts = useSettingsOptions("phan_loai_kh");
   const nguoiDungQuery = useQuery({
     queryKey: ["bao-cao-nguoi-dung"],
-    queryFn: () => api.get<{ items: NguoiDungGon[] }>("/khieu-nai/bao-cao/nguoi-dung"),
+    queryFn: () => api.get<{ items: NguoiDungGon[]; nhan_vien: NguoiDungGon[] }>("/khieu-nai/bao-cao/nguoi-dung"),
   });
+  useEffect(() => {
+    if (tab === "tong-quan") ghiLinkBaoCao({ "bao-cao": tab, thang, nguon: locNguonThang, nhom: locNhomYeuCauThang, nv: nvQs });
+    else if (tab === "toc-do") ghiLinkBaoCao({ "bao-cao": tab, nv: nvQs });
+    else ghiLinkBaoCao({ "bao-cao": tab, tn: locNguoiTiepNhan });
+  }, [tab, thang, locNguonThang, locNhomYeuCauThang, nvQs, locNguoiTiepNhan]);
 
   const theoNgayQs = new URLSearchParams();
   theoNgayQs.set("tu_ngay", ngayTu);
@@ -527,10 +567,11 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
   });
   const [tdDen, setTdDen] = useState(todayISO);
   const tocDoQuery = useQuery({
-    queryKey: ["bao-cao-toc-do", tdKy, tdPhanLoai, tdTu, tdDen],
+    queryKey: ["bao-cao-toc-do", tdKy, tdPhanLoai, tdTu, tdDen, nvQs],
     queryFn: () => {
       const q = new URLSearchParams({ ky: tdKy, tu_ngay: tdTu, den_ngay: tdDen });
       if (tdPhanLoai) q.set("phan_loai", tdPhanLoai);
+      if (nvQs) q.set("nguoi_phu_trach", nvQs);
       return api.get<TocDoReport>(`/khieu-nai/bao-cao/toc-do-xu-ly?${q.toString()}`);
     },
   });
@@ -540,17 +581,24 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
     setMoNhom((p) => { const n = new Set(p); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   const slaQuery = useQuery({
-    queryKey: ["bao-cao-sla", thang, locNguonThang, locNhomYeuCauThang],
+    queryKey: ["bao-cao-sla", thangQs],
     queryFn: () => api.get<SlaReport>(`/khieu-nai/bao-cao/sla${thangQs}`),
   });
   const trungLapQuery = useQuery({
-    queryKey: ["bao-cao-trung-lap", thang, locNguonThang, locNhomYeuCauThang],
+    queryKey: ["bao-cao-trung-lap", thangQs],
     queryFn: () => api.get<TrungLapReport>(`/khieu-nai/bao-cao/trung-lap${thangQs}`),
   });
   const chotLoiQuery = useQuery({
-    queryKey: ["bao-cao-chot-loi", thang, locNguonThang, locNhomYeuCauThang],
+    queryKey: ["bao-cao-chot-loi", thangQs],
     queryFn: () => api.get<ChotLoiReport>(`/khieu-nai/bao-cao/chot-loi${thangQs}`),
   });
+
+  const nhanVienQuery = useQuery({
+    queryKey: ["bao-cao-nhan-vien", thangQs],
+    queryFn: () => api.get<NhanVienReport>(`/khieu-nai/bao-cao/theo-nhan-vien${thangQs}`),
+    placeholderData: (truoc) => truoc, // giu danh sach ten + so ca trong o loc khi dang tinh lai
+  });
+  const nhanVien = nhanVienQuery.data;
 
   const sla = slaQuery.data;
   const maxNhom = Math.max(1, ...(sla?.theo_nhom_van_de.map((n) => n.so_ca) ?? [1]));
@@ -561,7 +609,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
   const [xemHetNgay, setXemHetNgay] = useState(false);
   const [moBangTocDo, setMoBangTocDo] = useState(false);
   const [moLocNgay, setMoLocNgay] = useState(false);
-  const soLocNgay = [locNguoiTiepNhan, locNguoiTao, locNguon, locNhomYeuCau, locMucDo, locPhanLoaiKh].filter(Boolean).length;
+  const soLocNgay = [locNguoiTao, locNguon, locNhomYeuCau, locMucDo, locPhanLoaiKh].filter(Boolean).length;
 
   // Nut chon nhanh khoang ngay cho bao cao theo ngay (bieu do chi co y nghia khi >= 2 ngay).
   const KHOANG_NHANH = [
@@ -615,6 +663,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
   const locThang: Record<string, string> = {};
   if (locNguonThang) locThang.nguon = locNguonThang;
   if (locNhomYeuCauThang) locThang.nhom_yeu_cau = locNhomYeuCauThang;
+  if (nvQs) locThang.nguoi_phu_trach = nvQs;
   const chotScope: Record<string, string> = { ...locThang, ...(thang ? { thang_bao_cao: thang } : { chot_12_thang: "1" }) };
   const sauThang = ` · ${thangNhan}`;
   const drillSla = (title: string, extra: Record<string, string>) =>
@@ -641,6 +690,23 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
     return () => moDrill({ title: `${title}: ${g.key}${sauThang}`, params: chotScope, variants: chotVariants(extra) }, g.ca_co_loi > 0 ? 0 : 1);
   };
   const rongHoac = (key: string) => (key === KHONG_RO ? RONG : key);
+
+  // Bang hieu suat theo nhan vien: bam so -> dung cac ca tao ra so do (dong Tong khong co email -> theo bo loc dang chon).
+  const drillNV = (k: "ca_phat_sinh" | "da_ket_thuc" | "dang_ton" | "ty_le_48h" | "ty_le_loi" | "qua_han_giai_trinh", r: NhanVienSo & { email?: string; ten?: string | null }) => {
+    const so = k === "ty_le_48h" ? r.da_ket_thuc : k === "ty_le_loi" ? r.ca_da_chot : r[k];
+    if (!so || !thangHieuLuc) return undefined;
+    const ai: Record<string, string> = r.email ? { nguoi_phu_trach: r.email } : {};
+    const ten = r.email ? ` · ${tenNV(r.email, r.ten ?? null)}` : "";
+    if (k === "ty_le_loi") return () => moDrill({ title: t("report.drill.errCases") + ten + sauThang, params: { ...chotScope, ...ai }, variants: chotVariants({}) }, r.ca_co_loi > 0 ? 0 : 1);
+    const cfg: Record<string, [string, Record<string, string>]> = {
+      ca_phat_sinh: [t("report.drill.newCases"), { thang_tiep_nhan: thangHieuLuc }],
+      da_ket_thuc: [t("report.drill.done"), { thang_bao_cao: thangHieuLuc, trang_thai: "Da ket thuc" }],
+      dang_ton: [t("report.drill.processing"), { thang_bao_cao: thangHieuLuc, chua_dong: "1" }],
+      ty_le_48h: [t("report.drill.within48h"), { thang_bao_cao: thangHieuLuc, trang_thai: "Da ket thuc", sla_max: "2" }],
+      qua_han_giai_trinh: [t("report.nv.quaHan"), { thang_bao_cao: thangHieuLuc, chua_dong: "1", qua_han_giai_trinh: "1" }],
+    };
+    return () => moDrill({ title: cfg[k][0] + ten + sauThang, params: { ...locThang, ...ai, ...cfg[k][1] } });
+  };
 
   // Van hanh hang ngay: cung bo loc voi bang theo ngay (nguoi tiep nhan -> cskh_tiep_nhan).
   const locNgay: Record<string, string> = {};
@@ -695,7 +761,7 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
     const mocLabel = TOC_DO_MOC_COLS.find((c) => c.key === moc)?.label ?? moc;
     moDrill({
       title: `${t("report.drill.moc", { moc: mocLabel })} · ${nhan}`,
-      params: { moc, moc_tu: tu, moc_den: den, ...(nhomKey !== undefined && td ? { phan_loai: td.phan_loai, nhom_key: nhomKey } : {}) },
+      params: { moc, moc_tu: tu, moc_den: den, ...(nvQs ? { nguoi_phu_trach: nvQs } : {}), ...(nhomKey !== undefined && td ? { phan_loai: td.phan_loai, nhom_key: nhomKey } : {}) },
     });
   };
 
@@ -705,14 +771,48 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
     { k: "van-hanh", l: t("report.tabDaily") },
     { k: "toc-do", l: t("report.tabSpeed") },
   ];
-  useThanhTren({ tieuDe: t("report.pageTitle"), tabs: TABS_BC, tab, onTab: (k) => setTab(k as typeof tab) }, [tab, t], !detailId);
+  // MAY-00996: o loc nam CUNG 1 dong thanh tren (may tinh); dien thoai / may tinh bang: dau noi dung trang.
+  const tenNV = (email: string, ten: string | null) => (email === RONG ? t("report.nv.chuaCo") : ten || email);
+  const nvOpts = tab === "tong-quan"
+    ? (nhanVien?.nguoi ?? []).map((x) => ({ v: x.email, l: tenNV(x.email, x.ten), n: x.n }))
+    : [...(nguoiDungQuery.data?.nhan_vien ?? []).map((x) => ({ v: x.email, l: x.ten || x.email })), { v: RONG, l: t("report.nv.chuaCo") }];
+  // Nguoi dang chon khong co ca trong thang / bo loc nay -> van hien ten de bo chon duoc.
+  for (const v of locNV) if (!nvOpts.some((o) => o.v === v)) nvOpts.push({ v, l: tenNV(v, nguoiDungQuery.data?.nhan_vien.find((x) => x.email === v)?.ten ?? null) });
+  const oNhanVien = <div className="bc-o rong"><ChonNhieu noi value={locNV} onChange={setLocNV} options={nvOpts} placeholder={`👤 ${t("report.nv.tatCa")}`} title={t("report.nv.nhan")} /></div>;
+  const oTiepNhan = (
+    <div className="bc-o rong"><ChonNhieu noi value={locNguoiTiepNhanDs} onChange={setLocNguoiTiepNhanDs} placeholder={`👤 ${t("report.allReceiver")}`} title={t("report.byReceiverCol.receiver")}
+      options={(nguoiDungQuery.data?.items ?? []).map((u) => ({ v: u.email, l: u.ten || u.email }))} /></div>
+  );
+  const thangDs = Array.from({ length: 24 }, (_, i) => {
+    const d = new Date(`${todayISO.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - i); return d.toISOString().slice(0, 7);
+  });
+  if (thang && !thangDs.includes(thang)) thangDs.push(thang);
+  const congCuLoc = tab === "tong-quan" ? (
+    <>
+      <select className="inp inp-sm bc-o" title={t("report.allSources")} value={locNguonThang} onChange={(e) => setLocNguonThang(e.target.value)}>
+        <option value="">{t("report.allSources")}</option>
+        {NGUON_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <select className="inp inp-sm bc-o" title={t("report.allRequestGroup")} value={locNhomYeuCauThang} onChange={(e) => setLocNhomYeuCauThang(e.target.value)}>
+        <option value="">{t("report.allRequestGroup")}</option>
+        {(nhomYeuCauOpts.data ?? []).map((o) => <option key={o.gia_tri} value={o.gia_tri}>{o.gia_tri}</option>)}
+      </select>
+      {oNhanVien}
+      <select className="inp inp-sm bc-o" title={t("report.nv.thang")} value={thang} onChange={(e) => setThang(e.target.value)}>
+        <option value="">{t("report.nv.thangNay")}</option>
+        {thangDs.map((m) => <option key={m} value={m}>{t("report.month", { m: m.slice(5), y: m.slice(0, 4) })}</option>)}
+      </select>
+    </>
+  ) : tab === "toc-do" ? oNhanVien : oTiepNhan;
+  useThanhTren({ tieuDe: t("report.pageTitle"), tabs: TABS_BC, tab, onTab: (k) => setTab(k as typeof tab), sau: mayTinh ? <div className="bc-loc">{congCuLoc}</div> : undefined },
+    [tab, t, mayTinh, thang, locNguonThang, locNhomYeuCauThang, nvQs, locNguoiTiepNhan, nhanVien, nguoiDungQuery.data, nhomYeuCauOpts.data], !detailId);
   useMenuPhu(() => (
     <>
       <NhomMenu>{t("report.pageTitle")}</NhomMenu>
       {TABS_BC.map((x) => <MucMenu key={x.k} label={x.l} on={tab === x.k} onClick={() => setTab(x.k)} />)}
       {/* v1.096 theo demo: nhom "Chuyen de" -> chuyen tab + cuon toi the tuong ung */}
       <NhomMenu>{t("gd.bc.chuyenDe")}</NhomMenu>
-      {([["cd-sla", "tong-quan", t("report.cardTitle.sla")], ["cd-loi", "tong-quan", t("report.cardTitle.errorBreakdown")],
+      {([["cd-nv", "tong-quan", t("report.cardTitle.byStaff")], ["cd-sla", "tong-quan", t("report.cardTitle.sla")], ["cd-loi", "tong-quan", t("report.cardTitle.errorBreakdown")],
         ["cd-lap", "tong-quan", t("report.cardTitle.duplicate")], ["cd-nguoi", "van-hanh", t("report.cardTitle.byReceiver")]] as const).map(([id, tb, l]) => (
         <MucMenu key={id} label={l} onClick={() => { setTab(tb); setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }} />
       ))}
@@ -721,9 +821,11 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
 
   return (
     <>
-      {detailId && <KhieuNaiDetail id={detailId} user={user} onClose={() => setDetailId(null)} onNavigate={setDetailId} onChanged={() => { slaQuery.refetch(); trungLapQuery.refetch(); chotLoiQuery.refetch(); queryClient.invalidateQueries({ queryKey: ["bao-cao-drill"] }); }} />}
+      {detailId && <KhieuNaiDetail id={detailId} user={user} onClose={() => setDetailId(null)} onNavigate={setDetailId} onChanged={() => { slaQuery.refetch(); trungLapQuery.refetch(); chotLoiQuery.refetch(); nhanVienQuery.refetch(); queryClient.invalidateQueries({ queryKey: ["bao-cao-drill"] }); }} />}
       <div className="gd-p trang" style={detailId ? { display: "none" } : undefined}>
       <div className="bn tim"><span>{t("report.pageSub")}</span><span className="sp" /><span style={{ fontSize: 12.5 }}>{t("report.drill.hint")}</span></div>
+
+      {!mayTinh && <div className="bc-loc dt">{congCuLoc}</div>}
 
       {/* ============ TAB: TONG QUAN THEO THANG ============ */}
       {tab === "tong-quan" && (
@@ -731,14 +833,9 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
       <SectionHeader
         title={t("report.tabOverview")}
         sub={<>{t("report.overviewSubPre")}<b className="text-ink">{thangNhan}</b>{t("report.overviewSubPost")}</>}
-        right={
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterSelect className={selCls} value={locNguonThang} onChange={setLocNguonThang} allLabel={t("report.allSources")} options={NGUON_OPTIONS} />
-            <FilterSelect className={selCls} value={locNhomYeuCauThang} onChange={setLocNhomYeuCauThang} allLabel={t("report.allRequestGroup")}
-              options={(nhomYeuCauOpts.data ?? []).map((o) => ({ value: o.gia_tri, label: o.gia_tri }))} />
-            <ThangFilter value={thang} onChange={setThang} />
-          </div>
-        }
+        right={locNV.length > 0 && nhanVien && sla && (
+          <span className="text-xs text-ink-soft">{t("report.nv.dangLoc", { n: locNV.length, ca: sla.tong_phat_sinh_trong_thang, tong: nhanVien.nguoi.reduce((a, x) => a + x.n, 0) })}</span>
+        )}
       />
 
       <div className="kpis">
@@ -754,6 +851,47 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
         <KpiCard label={t("report.kpi.recurrence7d")} value={tl?.tong_tai_phat_7_ngay ?? "…"} tone="red" icon="lap" sub={tl ? t("report.kpi.recurrence7dSub", { n: tl.tong_nhom }) : undefined}
           onClick={tl ? () => trungLapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }) : undefined} />
       </div>
+
+      <Card id="cd-nv" title={<CardTitle icon="nguoi">{t("report.cardTitle.byStaff")}</CardTitle>}>
+        <p className="mb-3 text-xs text-ink-soft">{t("report.nv.moTa")}{!thang && ` ${t("report.nv.moTaLoi")}`}</p>
+        {nhanVienQuery.isLoading && <p className="py-4 text-center text-sm text-ink-soft">{t("common.loading")}</p>}
+        {nhanVienQuery.isError && <p className="py-4 text-center text-sm text-red-600">{t("list.loadError")}</p>}
+        {nhanVien && (
+          <BangDemo<NhanVienRow>
+            id="bao-cao-nhan-vien"
+            tieuDe={t("report.cardTitle.byStaff")}
+            dong={nhanVien.rows}
+            khoa={(r) => r.email}
+            noq
+            lenTren={false}
+            tenFile="bao-cao-hieu-suat-nhan-vien"
+            trong={t("common.noData")}
+            cot={[
+              { k: "ten", l: t("report.nv.cot"), t: "text", m: "title", v: (r) => tenNV(r.email, r.ten), r: (r) => <b>{tenNV(r.email, r.ten)}</b> },
+              { k: "ca_phat_sinh", l: t("report.nv.caPhatSinh"), t: "num", al: "r", m: "amt", r: (r) => <DrillNum onClick={drillNV("ca_phat_sinh", r)}><So v={r.ca_phat_sinh} /></DrillNum> },
+              { k: "da_ket_thuc", l: t("report.nv.daKetThuc"), t: "num", al: "r", r: (r) => <DrillNum onClick={drillNV("da_ket_thuc", r)}><So v={r.da_ket_thuc} /></DrillNum> },
+              { k: "dang_ton", l: t("report.nv.dangTon"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={drillNV("dang_ton", r)}><So v={r.dang_ton} /></DrillNum> },
+              { k: "tb_ngay", l: t("report.nv.tbNgay"), t: "num", al: "r", r: (r) => (r.tb_ngay == null ? "—" : fmtSoVN(r.tb_ngay)) },
+              { k: "ty_le_48h", l: t("report.nv.ht48h"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={drillNV("ty_le_48h", r)}>{pctVN(r.ty_le_48h)}</DrillNum> },
+              { k: "ty_le_loi", l: t("report.nv.tyLeLoi"), t: "num", al: "r", m: "meta", r: (r) => <DrillNum onClick={drillNV("ty_le_loi", r)}>{pctVN(r.ty_le_loi)}</DrillNum> },
+              { k: "qua_han_giai_trinh", l: t("report.nv.quaHan"), t: "num", al: "r", r: (r) => (r.qua_han_giai_trinh ? <b style={{ color: "var(--coral-600)" }}><DrillNum onClick={drillNV("qua_han_giai_trinh", r)}>{r.qua_han_giai_trinh}</DrillNum></b> : <So v={0} />) },
+            ]}
+            chanCot={(rs) => {
+              if (rs.length !== nhanVien.rows.length) return {}; // dang loc cot tren bang: khong hien tong cua ca thang de tranh hieu nham
+              const v = nhanVien.tong;
+              return {
+                ca_phat_sinh: <b><DrillNum onClick={drillNV("ca_phat_sinh", v)}>{v.ca_phat_sinh}</DrillNum></b>,
+                da_ket_thuc: <b><DrillNum onClick={drillNV("da_ket_thuc", v)}>{v.da_ket_thuc}</DrillNum></b>,
+                dang_ton: <b><DrillNum onClick={drillNV("dang_ton", v)}>{v.dang_ton}</DrillNum></b>,
+                tb_ngay: <b>{v.tb_ngay == null ? "—" : fmtSoVN(v.tb_ngay)}</b>,
+                ty_le_48h: <b>{pctVN(v.ty_le_48h)}</b>,
+                ty_le_loi: <b>{pctVN(v.ty_le_loi)}</b>,
+                qua_han_giai_trinh: <b><DrillNum onClick={drillNV("qua_han_giai_trinh", v)}>{v.qua_han_giai_trinh}</DrillNum></b>,
+              };
+            }}
+          />
+        )}
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card id="cd-sla" className="lg:col-span-3" title={<CardTitle icon="sla">{t("report.cardTitle.sla")}</CardTitle>}>
@@ -941,8 +1079,6 @@ export function BaoCaoModule({ user }: { user: AppUser }) {
           </button>
         </div>
         <div className={`${moLocNgay ? "flex" : "hidden"} mb-3 flex-col gap-2 md:flex md:flex-row md:flex-wrap md:items-end`}>
-          <FilterSelect className={selCls} value={locNguoiTiepNhan} onChange={setLocNguoiTiepNhan} allLabel={t("report.allReceiver")}
-            options={(nguoiDungQuery.data?.items ?? []).map((u) => ({ value: u.email, label: u.ten || u.email }))} />
           <FilterSelect className={selCls} value={locNguoiTao} onChange={setLocNguoiTao} allLabel={t("report.allCreator")}
             options={(nguoiDungQuery.data?.items ?? []).map((u) => ({ value: u.email, label: u.ten || u.email }))} />
           <FilterSelect className={selCls} value={locNguon} onChange={setLocNguon} allLabel={t("report.allSources")}
