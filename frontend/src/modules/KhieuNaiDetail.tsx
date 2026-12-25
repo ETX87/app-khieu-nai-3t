@@ -224,6 +224,9 @@ function mocCuaLichSu(l: LichSu): number {
  * trai "Thong tin dau vao" (.box nhan trai - gia tri phai), phai 4 tab .seg · ThanhViec ghim day theo BUOC hien tai.
  * Moi quyen / API / dieu kien giu nguyen nhu ban popup cu.
  */
+// "HH:MM dd/mm" - thanh viec day tren dien thoai chi du cho vai chu.
+const gioNgan = (s: string) => `${s.slice(11, 16)} ${s.slice(8, 10)}/${s.slice(5, 7)}`;
+
 export function KhieuNaiDetail({
   id,
   user,
@@ -448,8 +451,8 @@ export function KhieuNaiDetail({
     buoc = hd.canChot
       ? kn.danh_gia_ql
         ? { b: t("gd.ct.buoc.chot"), vai: "QL", msg: t("gd.ct.msg.sanSangChot", { v: kn.danh_gia_ql }), k: "chot", label: t("gd.ct.nut.chotKetThuc"), onClick: hd.moChot }
-        : { b: t("gd.ct.buoc.chot"), vai: "QL", msg: kn.cho_may_chot ? t("tuDongHoa.mayChot", { d: fmtVN.dateTime(kn.cho_may_chot) }) : t("gd.ct.msg.canDgQl"), k: "ql", label: t("detail.actions.danhGiaQl"), onClick: () => setEditing("ql") }
-      : { b: t("gd.ct.buoc.choQl"), vai: "QL", msg: kn.cho_may_chot ? t("tuDongHoa.mayChot", { d: fmtVN.dateTime(kn.cho_may_chot) }) : t("gd.ct.msg.choQl"), k: "xem", label: t("gd.ct.nut.xemKetLuan"), onClick: xemTab("ket-luan") };
+        : { b: t("gd.ct.buoc.chot"), vai: "QL", msg: kn.cho_may_chot ? t("tuDongHoa.mayChot", { d: gioNgan(kn.cho_may_chot) }) : t("gd.ct.msg.canDgQl"), k: "ql", label: t("detail.actions.danhGiaQl"), onClick: () => setEditing("ql") }
+      : { b: t("gd.ct.buoc.choQl"), vai: "QL", msg: kn.cho_may_chot ? t("tuDongHoa.mayChot", { d: gioNgan(kn.cho_may_chot) }) : t("gd.ct.msg.choQl"), k: "xem", label: t("gd.ct.nut.xemKetLuan"), onClick: xemTab("ket-luan") };
   else if (isClosed)
     buoc = vai === "Admin" || detail.data.qlMoLai
       ? { b: t("gd.ct.buoc.daKetThuc"), vai: vai === "Admin" ? "Admin" : "QL", msg: detail.data.qlMoLai ? t("tuDongHoa.qlMoLai") : t("gd.ct.msg.daChot", { d: fmtVN.dateTime(kn.ngay_ket_thuc), ai: nameOf(kn.nguoi_ket_thuc) }), k: "molai", label: t("detail.moLai.button"), onClick: () => setTam("molai") }

@@ -8,6 +8,7 @@ import { Card } from "./ui/Card";
 import { Btn } from "./ui/Btn";
 import { Input } from "./ui/Input";
 import { useToast } from "./ui/Toast";
+import { fmtVN } from "../lib/formatVN";
 
 type CheDo = "tat" | "thu" | "bat";
 interface QuyTac { quy_tac: "chia_ca" | "ket_thuc"; che_do: CheDo; cau_hinh: { nghi?: string[] }; ly_do: string | null; nguoi: string | null; luc: string | null; dem: { che_do: CheDo; ket_qua: string; n: number }[] }
@@ -38,11 +39,11 @@ export function TuDongHoaCard({ suaDuoc }: { suaDuoc: boolean }) {
             <div className="min-w-0">
               <p className="font-medium">{t(`tuDongHoa.${r.quy_tac}.ten`)}</p>
               <p className="text-xs text-ink-soft">{t(`tuDongHoa.${r.quy_tac}.moTa`)}</p>
-              <p className="text-xs text-ink-soft">{t("tuDongHoa.dem", { lam: dem(r, "lam"), nguoi: dem(r, "de_nguoi") })}{r.luc ? ` · ${r.nguoi ?? ""} · ${r.luc.slice(0, 16)} · ${r.ly_do ?? ""}` : ""}</p>
+              <p className="text-xs text-ink-soft">{t("tuDongHoa.dem", { lam: dem(r, "lam"), nguoi: dem(r, "de_nguoi") })}{r.luc ? ` · ${r.nguoi ?? ""} · ${fmtVN.dateTime(r.luc)} · ${r.ly_do ?? ""}` : ""}</p>
             </div>
             <div className="flex gap-1">
               {(["tat", "thu", "bat"] as CheDo[]).map((c) => (
-                <Btn key={c} size="sm" variant={r.che_do === c ? "primary" : "secondary"} disabled={!suaDuoc || (r.che_do === c && r.quy_tac !== "chia_ca")} onClick={() => mo(r, c)}>{t(`tuDongHoa.cheDo.${c}`)}</Btn>
+                <Btn key={c} size="sm" variant={r.che_do === c ? "primary" : "secondary"} disabled={!suaDuoc} onClick={() => { if (r.che_do !== c || r.quy_tac === "chia_ca") mo(r, c); }}>{t(`tuDongHoa.cheDo.${c}`)}</Btn>
               ))}
             </div>
           </div>

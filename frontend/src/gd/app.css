@@ -204,3 +204,7 @@
 .gd .bc-loc.dt{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
 .gd .bc-loc.dt .bc-o,.gd .bc-loc.dt .bc-o.rong{flex:1 1 150px;width:auto}
 .gd .bc-loc.dt .inp{height:40px;font-size:15px}
+/* TDH-048: dien thoai - mo ta viec tren thanh day duoc xuong 2 dong (truoc cat 1 dong, mat gio may chot) */
+@media (max-width:979px){.gd .dock .dinfo .msg{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}}
+/* the dien thoai chi co 1 o phu -> dung het be ngang (truoc bi ep 1/3 the) */
+.gd-p .mcard .r4>div:only-child{grid-column:1/-1}

@@ -3,6 +3,13 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 (lần 3) — TDH-048 · 3TNV-2601274: Xem cỡ điện thoại, sửa lỗi hiển thị (nhánh `tdh-048`, CHƯA lên bản thật)
+
+**Yêu cầu nguyên văn:** "Xem cỡ điện thoại — Xem cả 4 app và màn chốt ca Khiếu nại, sửa lỗi hiển thị, không deploy"
+**Đã xem (375px và 1280px, dữ liệu giả):** Xử lý xong, chờ chốt, máy đã chốt, QL mở lại, Cài đặt › Tự động hoá.
+**Đã sửa:** giờ máy chốt trên thanh đáy bị cắt mất → câu ngắn hơn, được xuống 2 dòng; nút chế độ đang chọn bị mờ như đang khoá; ngày giờ kiểu Việt Nam; ô "Căn cứ" dùng hết bề ngang thẻ.
+**Kiểm thử:** `scripts/kiem-tra-tdh048.mjs` 39/39; typecheck, build.
+
 ## 25/12/2026 (lần 2) — TDH-048 · 3TNV-2601274: Máy chốt ca không lỗi sau 2 ngày làm việc, QL mở lại trong 7 ngày (nhánh `tdh-048`, CHƯA lên bản thật)
 
 **Yêu cầu nguyên văn:** "Auto chốt các trường hợp không lỗi sau 2 ngày làm việc. QL vẫn có thể mở ra chốt lại trong 7 ngày làm việc."
