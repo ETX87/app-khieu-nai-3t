@@ -3,6 +3,14 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 25/12/2026 — TDH-048 · 3TNV-2601274: Máy chia ca, CSKH "Xử lý xong" kết thúc ca không lỗi (nhánh `tdh-048`, CHƯA lên bản thật)
+
+**Yêu cầu:** BRD "Giảm 50% bước" (kế hoạch tự động hoá), chủ hệ thống xác nhận dự án đã duyệt, dừng trước khi đưa lên bản thật.
+**Đã làm:** migration 0028; `lib/tuDongHoa.ts`, `routes/tuDongHoa.ts`; `POST /khieu-nai/:id/xu-ly-xong`; nút "Xử lý xong"; thẻ Tự động hoá ở Cài đặt. Hai quy tắc mặc định TẮT.
+**Quyết định:** chỉ số "giao việc 30 phút" tính từ lúc CSKH thao tác lần đầu trên ca máy giao, không tính lúc máy chia. Khiếu nại cấp cao luôn qua QL (bổ sung ngoài BRD vì có thể liên quan vi phạm nội bộ).
+**Kiểm thử:** `node scripts/kiem-tra-tdh048.mjs` đạt 20/20 (SQLite trong bộ nhớ); typecheck, build. Chưa thử trên trình duyệt.
+**Khi lên bản thật:** tăng `APP_VERSION`, chạy migration 0028, để Chạy thử trước.
+
 ## 25/12/2026 — (tài liệu, không đổi mã) Hướng dẫn sử dụng theo vai trò
 
 **Yêu cầu (nguyên văn):** "tài liệu hướng dẫn này chia ra làm các vai trò riêng để tạo, chi tiết mô tả theo luồng công việc thực tế của họ. rồi lần lượt chia mốc thời gian định kỳ commit và push

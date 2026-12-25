@@ -1,3 +1,5 @@
+import tuDongHoaRoutes from "./routes/tuDongHoa";
+import { chiaCa } from "./lib/tuDongHoa";
 import { Hono } from "hono";
 import type { Env } from "./types";
 import authRoutes from "./routes/auth";
@@ -31,6 +33,7 @@ app.route("/api/partner/muc-tieu", mucTieuRoutes);
 app.route("/api/auth", authRoutes);
 app.route("/api/khieu-nai", khieuNaiRoutes);
 app.route("/api/settings", settingsRoutes);
+app.route("/api/tu-dong-hoa", tuDongHoaRoutes);
 app.route("/api/users", usersRoutes);
 app.route("/api/thong-bao", thongBaoRoutes);
 app.route("/api/push", pushRoutes);
@@ -46,7 +49,8 @@ export default {
     // Cron moi gio (them 28/10/2026): dong bo tu dong CRM + Lada phat sinh cho ca ton (lib/dongBoTuDong.ts).
     if (event.cron === CRON_DONG_BO) {
       // Xong dong bo thi day anh chup du viec dang cho len App Nhiem vu eOffice (lib/congNhiemVu.ts).
-      ctx.waitUntil(chayDongBoTuDong(env).then(() => dayAnhChupNen(env)));
+      // TDH-048: chia ca tao ngoai gio lam viec TRUOC khi day anh chup viec sang App Nhiem vu (lib/tuDongHoa.ts).
+      ctx.waitUntil(chayDongBoTuDong(env).then(() => chiaCa(env).catch((e) => console.error("[tdh-chia-ca]", e))).then(() => dayAnhChupNen(env)));
       return;
     }
     // 0h VN (17 UTC, them 2026-12-06 vao CUNG trigger "0 17,20 * * *"): chi chot so cho cong App Muc tieu (lib/mucTieuPhanAnh.ts).

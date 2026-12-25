@@ -45,3 +45,8 @@ NV Sale, Tổng đài viên, CSKH, TN CSKH, QL, Admin, Viewer (quyền ở `TONG
 - Giao diện kiểu Apple, khung 3 cột (nav tím thương hiệu · menu phụ · nội dung); điện thoại 1 cột, popup thành tấm trượt từ đáy, không tràn ngang.
 - Dữ liệu CRM / Lada tự đồng bộ theo giờ cho ca tồn (không phụ thuộc người bấm).
 - Báo cáo đọc khối lượng lớn phải có index phù hợp (lịch sử ca hàng triệu dòng).
+
+## Bổ sung 25/12/2026 — Tự động hoá (TDH-048)
+
+- Admin đổi chế độ Tắt / Chạy thử / Bật từng quy tắc (bắt buộc lý do), chọn CSKH đang nhận ca. Admin và QL xem nhật ký 7 ngày.
+- CSKH có nút "Xử lý xong" khi quy tắc đang Bật; hộp xác nhận liệt kê 5 mục đánh giá sẽ ghi.

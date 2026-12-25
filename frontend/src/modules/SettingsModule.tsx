@@ -1,3 +1,4 @@
+import { TuDongHoaCard } from "../components/TuDongHoaCard";
 import { useHoiXacNhan } from "../components/HoiXacNhan";
 import { BangDemo } from "../gd/Bang";
 import { Fragment } from "react";
@@ -171,6 +172,7 @@ export function SettingsModule() {
       </div>
       <GoogleDriveCard />
       <AppNhiemVuCard />
+      <TuDongHoaCard suaDuoc />
       <NgayNghiCard />
     </div>
   );

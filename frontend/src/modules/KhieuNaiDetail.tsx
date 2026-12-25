@@ -416,6 +416,7 @@ export function KhieuNaiDetail({
   if (canThemTienTrinh) phu.push({ k: "log", label: t("gd.ct.ghiChu"), onClick: () => setEditing("log") });
   if (canDanhGia4Loi) phu.push({ k: "loi", label: t("detail.actions.danhGiaLoi"), onClick: () => setEditing("loi") });
   if (isQl) phu.push({ k: "ql", label: t("detail.actions.danhGiaQl"), onClick: () => setEditing("ql") });
+  if (hd.canXong) phu.push({ k: "xong", label: t("tuDongHoa.xuLyXong"), onClick: hd.moXong });
   if (hd.canDongCa) phu.push({ k: "dong", label: t("detail.action.dongCa"), onClick: hd.dongCa, title: !hd.dongCaReady ? t("detail.action.dongCaTitle") : undefined });
   if (hd.canChot) phu.push({ k: "chot", label: t("detail.action.chot"), onClick: hd.moChot, title: !hd.chotReady ? t("detail.action.chotTitle") : undefined });
   if (canXuLyDoiMay) phu.push({ k: "co", label: t("gd.ct.camCo"), onClick: () => setTam("co") });
@@ -436,6 +437,7 @@ export function KhieuNaiDetail({
   else if (kn.trang_thai === "Dang xu ly") {
     if (overdue && canThemTienTrinh) buoc = { b: t("gd.ct.buoc.giaiTrinh"), vai: t("gd.ct.phuTrach"), msg: t("gd.ct.msg.giaiTrinh"), k: "log", label: t("gd.ct.nut.ghiChuGiaiTrinh"), onClick: () => setEditing("log") };
     else if (choPhanLoai(kn) && canEditThongTin) buoc = { b: t("gd.ct.buoc.phanLoai"), vai: "CSKH", msg: t("gd.ct.msg.phanLoai"), k: "khach", label: t("taoNhanh.phanLoaiNgay"), onClick: () => setEditing("khach") };
+    else if (hd.canXong && vai !== "QL") buoc = { b: t("tuDongHoa.xuLyXong"), vai: "CSKH", msg: t("tuDongHoa.msgXong"), k: "xong", label: t("tuDongHoa.xuLyXong"), onClick: hd.moXong };
     else if (!duDanhGia(kn) && canDanhGia4Loi) buoc = { b: t("gd.ct.buoc.danhGia"), vai: "CSKH", msg: t("gd.ct.msg.danhGia", { n: soDaDanhGia(kn) }), k: "loi", label: t("detail.actions.danhGiaLoi"), onClick: () => setEditing("loi") };
     else if (duDanhGia(kn) && hd.canChot && vai !== "Admin") buoc = { b: t("gd.ct.buoc.chotThang"), vai: "QL", msg: t("gd.ct.msg.chotThang"), k: "chot", label: t("detail.action.chot"), onClick: hd.moChot };
     else if (duDanhGia(kn) && hd.canDongCa) buoc = { b: t("gd.ct.buoc.dongCa"), vai: "TN CSKH", msg: t("gd.ct.msg.dongCa"), k: "dong", label: t("detail.action.dongCa"), onClick: hd.dongCa };
@@ -2140,6 +2142,14 @@ function useHanhDong(kn: KhieuNai | undefined, user: AppUser, onDone: () => void
       );
     },
   });
+  // TDH-048: "Xu ly xong" chi hien khi quy tac ket_thuc dang BAT.
+  const [confirmXong, setConfirmXong] = useState(false);
+  const cheDo = useQuery({ queryKey: ["tdh-che-do"], queryFn: () => api.get<{ ket_thuc: string }>("/tu-dong-hoa/che-do"), staleTime: 60_000 });
+  const xong = useMutation({
+    mutationFn: () => api.post<{ ok: true; ket_thuc: boolean; ly_do: string | null }>(`/khieu-nai/${id}/xu-ly-xong`),
+    onSuccess: () => { setConfirmXong(false); onDone(); },
+    onError: (err) => { setConfirmXong(false); onError(err instanceof ApiError ? mapDongCaError(t, err.code) : t("detail.action.dongCaFailedDefault")); },
+  });
   const huy = useMutation({
     mutationFn: () => api.post<{ ok: true }>(`/khieu-nai/${id}/huy`, { ly_do_huy: lyDoHuy, ghi_chu: ghiChuHuy.trim() || undefined }),
     onSuccess: () => { setHuyOpen(false); onDone(); },
@@ -2148,8 +2158,9 @@ function useHanhDong(kn: KhieuNai | undefined, user: AppUser, onDone: () => void
 
   if (!kn) {
     const khong = () => {};
-    return { canDongCa: false, dongCaReady: false, dongCa: khong, canChot: false, chotReady: false, moChot: khong, canHuy: false, moHuy: khong, dialogs: null as ReactNode };
+    return { canXong: false, moXong: khong, canDongCa: false, dongCaReady: false, dongCa: khong, canChot: false, chotReady: false, moChot: khong, canHuy: false, moHuy: khong, dialogs: null as ReactNode };
   }
+  const canXong = cheDo.data?.ket_thuc === "bat" && kn.trang_thai === "Dang xu ly" && ["CSKH", "TN CSKH", "QL", "Admin"].includes(user.vai_tro ?? "");
   const canDongCa = (user.vai_tro === "TN CSKH" || user.vai_tro === "Admin") && kn.trang_thai === "Dang xu ly";
   const dongCaReady = dongCaChecklist(t, kn).every((c) => c.ok);
   // QL/Admin duoc chot thang tu "Dang xu ly" - bo qua buoc "Dong ca" cua TN CSKH (yeu cau ra soat
@@ -2189,6 +2200,24 @@ function useHanhDong(kn: KhieuNai | undefined, user: AppUser, onDone: () => void
           onCancel={() => setConfirmChot(false)}
         />
       )}
+      {confirmXong && (
+        <ConfirmBox
+          title={t("tuDongHoa.xuLyXong")}
+          body={
+            <div className="box" style={{ padding: "4px 18px" }}>
+              <div className="rf"><span className="rf-l">{t("detail.action.maDon")}</span><span className="rf-v mono">{kn.id}</span></div>
+              {([["detail.checklist.loiNsx", kn.loi_nha_san_xuat], ["detail.checklist.loiLapDat", kn.loi_lap_dat], ["detail.checklist.loiThaiDoKtv", kn.loi_thai_do_ktv], ["detail.checklist.loiQuyTrinhNskx", kn.loi_quy_trinh_nskx], ["detail.checklist.ketLuan", kn.ket_luan_khieu_nai]] as const).map(([k, v]) => (
+                <div key={k} className="rf"><span className="rf-l">{t(k)}</span><span className="rf-v">{!v || v === "Chua danh gia" ? `${translateDanhGia("Khong")} (${t("tuDongHoa.macDinh")})` : translateDanhGia(v)}</span></div>
+              ))}
+            </div>
+          }
+          note={<p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>{t("tuDongHoa.ghiChuXong")}</p>}
+          confirmLabel={t("tuDongHoa.xuLyXong")}
+          confirmDisabled={xong.isPending}
+          onConfirm={() => xong.mutate()}
+          onCancel={() => setConfirmXong(false)}
+        />
+      )}
       {huyOpen && (
         <ConfirmBox
           title={t("detail.action.huyTitle")}
@@ -2212,7 +2241,7 @@ function useHanhDong(kn: KhieuNai | undefined, user: AppUser, onDone: () => void
       )}
     </>
   );
-  return { canDongCa, dongCaReady, dongCa, canChot, chotReady, moChot, canHuy, moHuy: () => setHuyOpen(true), dialogs };
+  return { canXong, moXong: () => setConfirmXong(true), canDongCa, dongCaReady, dongCa, canChot, chotReady, moChot, canHuy, moHuy: () => setHuyOpen(true), dialogs };
 }
 
 // v1.091: hop xac nhan = tam truot cua khung (nut chinh tim / do khi nguy hiem), thay hop tu ve cu

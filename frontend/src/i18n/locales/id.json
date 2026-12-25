@@ -1394,5 +1394,6 @@
     "bc": {
       "chuyenDe": "Chuyên đề"
     }
-  }
+  },
+  "tuDongHoa": {"title": "Otomatisasi", "desc": "Sistem mengerjakan tugas standar; petugas menangani pengecualian. Uji coba hanya menulis log dan tidak mengubah data.", "dem": "7 hari: sistem {{lam}} · petugas {{nguoi}}", "daDoi": "Mode diubah", "loi": "Gagal mengubah ({{code}})", "nhanCa": "Centang petugas yang menerima kasus (hapus saat libur)", "lyDo": "Alasan mengubah mode (wajib)", "xacNhan": "Konfirmasi {{v}}", "huy": "Batal", "nhatKy": "Log 7 hari", "mau": "Sampel tinjauan QL", "coSua": "Diubah", "xuLyXong": "Selesai", "msgXong": "Tanpa kesalahan langsung ditutup; ada kesalahan atau VIP ke QL", "macDinh": "bawaan", "ghiChuXong": "Jika ada kesalahan, isi Evaluasi kesalahan dahulu. Kasus tanpa kesalahan dan bukan VIP langsung ditutup; sisanya ke QL.", "cheDo": {"tat": "Nonaktif", "thu": "Uji coba", "bat": "Aktif"}, "giai": {"tat": "Sistem berhenti; semua manual seperti semula.", "thu": "Sistem hanya mencatat apa yang akan dilakukan.", "bat": "Sistem akan menulis data nyata."}, "kq": {"lam": "Sistem", "de_nguoi": "Untuk petugas"}, "cot": {"ca": "Kasus", "quyTac": "Aturan", "ketQua": "Hasil", "cheDo": "Mode", "canCu": "Dasar", "mau": "Sampel", "nguoiSua": "Diubah petugas", "luc": "Waktu"}, "chia_ca": {"ten": "Bagi kasus otomatis", "moTa": "Kasus baru pada jam kerja diberikan ke CSKH dengan kasus terbuka paling sedikit"}, "ket_thuc": {"ten": "Tutup kasus tanpa kesalahan", "moTa": "Selesai menutup kasus, kecuali ada kesalahan, VIP, dan keluhan tingkat tinggi"}}
 }

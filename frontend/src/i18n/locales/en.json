@@ -1394,5 +1394,6 @@
     "bc": {
       "chuyenDe": "Chuyên đề"
     }
-  }
+  },
+  "tuDongHoa": {"title": "Automation", "desc": "The system handles standard work; staff handle exceptions. Trial only writes a log and changes no data.", "dem": "7 days: system {{lam}} · staff {{nguoi}}", "daDoi": "Mode changed", "loi": "Could not change ({{code}})", "nhanCa": "Tick staff who are receiving cases (untick when off)", "lyDo": "Reason for changing mode (required)", "xacNhan": "Confirm {{v}}", "huy": "Cancel", "nhatKy": "7-day log", "mau": "QL review sample", "coSua": "Changed", "xuLyXong": "Finish", "msgXong": "No fault closes right away; faults or VIP go to QL", "macDinh": "default", "ghiChuXong": "If any item has a fault, use Evaluate faults first. Cases with no fault and not VIP close immediately; the rest go to QL.", "cheDo": {"tat": "Off", "thu": "Trial", "bat": "On"}, "giai": {"tat": "The system stops; everything is manual as before.", "thu": "The system only logs what it would do.", "bat": "The system will write real data."}, "kq": {"lam": "System", "de_nguoi": "Left for staff"}, "cot": {"ca": "Case", "quyTac": "Rule", "ketQua": "Result", "cheDo": "Mode", "canCu": "Basis", "mau": "Sample", "nguoiSua": "Changed by staff", "luc": "Time"}, "chia_ca": {"ten": "Auto-assign cases", "moTa": "New cases in working hours go to the CSKH with the fewest open cases"}, "ket_thuc": {"ten": "Close no-fault cases", "moTa": "Finish closes the case, except faults, VIP and high-level complaints"}}
 }

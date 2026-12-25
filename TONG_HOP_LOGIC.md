@@ -33,6 +33,14 @@ Mỗi người chọn công ty mặc định (Lada / CRM / PLP) → nguồn mặ
   đóng / chốt (`QUA_HAN_GIAI_TRINH`) tới khi thêm dòng tiến trình có lý do + nội dung giải trình.
 - Mọi thay đổi trường / trạng thái ghi `khieu_nai_lich_su`.
 
+## 3b. Máy làm việc chuẩn (TDH-048) — Cài đặt › Tự động hoá, mặc định TẮT
+
+- 3 nấc Tắt · Chạy thử (chỉ ghi `tu_dong_hoa_log`) · Bật. Người ghi `may-tu-lam@khieunai.internal`.
+- **Tự chia ca**: ca "Chờ tiếp nhận" trong giờ làm việc → CSKH đang có ít ca mở nhất (Admin bỏ tick người nghỉ); ca ngoài giờ chia khi cron đầu giờ làm việc. Lịch sử ghi `tu_dong_giao`;
+  mốc `tiep_nhan` (báo cáo, App Mục tiêu) chỉ ghi khi CSKH thao tác lần đầu.
+- **Xử lý xong** (CSKH / TN CSKH / QL / Admin): mục chưa đánh giá = Không. Không lỗi, không VIP, không phải Khiếu nại cấp cao → kết thúc luôn (`danh_gia_ql` = Đã hoàn thành); còn lại → Chờ QL chốt.
+  Vẫn chặn khi quá hạn giải trình 24 giờ hoặc chưa phân loại vấn đề. 5% ca máy chốt đánh dấu mẫu để QL xem lại.
+
 ## 4. Tra cứu & nhận diện ca
 
 - Tạo ca: tra theo **ID CRM** (gọi DVBH qua Service Binding, lấy thông tin ca + lịch sử giải trình), **ID Lada** (API Ecolada),
