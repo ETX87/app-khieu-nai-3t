@@ -21,6 +21,8 @@ bảng "Hiệu suất theo nhân viên xử lý" dưới thẻ số; Vận hành
 **Kiểm thử (local, 1.500 ca giả lập):** không chọn ai → 45 báo cáo giống hệt bản v1.109 chạy song song; từng người / nhiều người / ca chưa có người × 2 tháng × 2 bộ lọc: bảng = thẻ số = số ca trong danh sách;
 tổng các dòng = dòng Cộng; tốc độ cộng từng người = toàn hệ thống. Giao diện 1440 / 1280 / 375px: thanh trên 1 dòng, không tràn ngang. Typecheck + build.
 
+**Đã lên bản thật** 25/12/2026 · v1.110 · commit `885a4a2`; `npm run deploy` (Version ID 05b5ea60). Kiểm thật: trang chủ 200, API mới khi chưa đăng nhập → 401; dữ liệu tháng 12 có 1.103 ca đã kết thúc, 142 ca tồn. Chưa mở màn Báo cáo thật bằng tài khoản đăng nhập.
+
 ## 25/12/2026 — 3TNV-2601315 (TDH-061, không đổi mã): cất bản gốc khoá TASK_FEED_KEY vào kho etx87-khoa
 
 **Yêu cầu:** Trợ lý Mây báo 03:30 25/12: khoá `TASK_FEED_KEY` của `tiepnhan` và `ccdc` trên Cloudflare chưa có bản gốc trong kho `etx87-khoa`.
