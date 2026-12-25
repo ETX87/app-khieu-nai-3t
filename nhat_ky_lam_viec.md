@@ -3,7 +3,7 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
-## 25/12/2026 — v1.111 (chưa lên bản thật): Nút Hướng dẫn trong app
+## 25/12/2026 — v1.111: Nút Hướng dẫn trong app
 
 **Yêu cầu (nguyên văn):** "Có, gắn nút" (trả lời câu hỏi có gắn nút Hướng dẫn vào trong app không) · "không thay đổi luồng và quy trình, không cần mã, chỉ cần commit."
 
@@ -15,6 +15,8 @@
 **Kiểm thử (local):** 7 vai × máy tính + điện thoại mở đúng tài liệu, ảnh đủ; mục lục 6 vai; PDF tải được. Typecheck + build.
 
 **Lưu ý:** trang `/huong-dan/` mở được không cần đăng nhập (chỉ có ảnh dữ liệu bịa, đã đặt noindex).
+
+**Đã lên bản thật** 25/12/2026 · v1.111 · commit `0ad13c5` (Version ID a5b469b8), theo yêu cầu "Đưa lên luôn". Mở trang hướng dẫn trên bản thật: hiện đúng.
 
 ## 25/12/2026 — (tài liệu, không đổi mã) Hướng dẫn sử dụng theo vai trò
 
